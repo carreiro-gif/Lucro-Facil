@@ -269,8 +269,9 @@ export const ProductPricingView: React.FC<ProductPricingViewProps> = ({
       snapshot: selectedEntry.snapshot,
       cfiConfig: cfi,
       options: activeSimOptions,
+      platformConfig,
     });
-  }, [selectedEntry, activeChannel, activeSimOptions, cfi]);
+  }, [selectedEntry, activeChannel, activeSimOptions, cfi, platformConfig]);
 
   if (products.length === 0) {
     return (

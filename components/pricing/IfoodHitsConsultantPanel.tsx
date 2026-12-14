@@ -16,7 +16,11 @@ import {
 import { formatMoney, formatPercent } from '../../constants';
 import { ChannelTheme, UNSELECTED_OPTION_CLASS } from './channelTheme';
 import { ProductPricingSnapshot } from './pricingCalc';
-import { ChannelSimOptions, SimulationResult } from './pricingSimulation';
+import {
+  ChannelSimOptions,
+  SimulationResult,
+  applyRecommendedDeliveryFee,
+} from './pricingSimulation';
 import {
   HitsFreightMode,
   HitsProfitGoalMode,
@@ -47,7 +51,11 @@ export const IfoodHitsConsultantPanel: React.FC<IfoodHitsConsultantPanelProps> =
   if (!hits) return null;
 
   const isPartner = simulation.deliveryMode === 'partner';
-  const baseStoreProfit = snapshot.profitReaisOnSuggested;
+  const baseStoreProfit = hits.storeReferenceProfitReais;
+  const positiveRecoveryTarget =
+    snapshot.profitReaisOnSuggested > 0.005
+      ? snapshot.profitReaisOnSuggested
+      : Math.max(0, Number((hits.storeReferencePrice * (targetMarginPct / 100)).toFixed(2)));
   const activeGoalMode = hits.profitGoalMode;
   const isManualPrice = options.simulatedProductPrice !== null;
 
@@ -66,8 +74,8 @@ export const IfoodHitsConsultantPanel: React.FC<IfoodHitsConsultantPanelProps> =
         mode === 'custom_reais' && targetVal !== undefined
           ? targetVal
           : mode === 'preserve_store_reais'
-          ? Number(baseStoreProfit.toFixed(2))
-          : prev.hitsTargetProfitReais ?? Number(baseStoreProfit.toFixed(2)),
+          ? Number((baseStoreProfit > 0 ? baseStoreProfit : positiveRecoveryTarget).toFixed(2))
+          : prev.hitsTargetProfitReais ?? Number(Math.max(0, positiveRecoveryTarget).toFixed(2)),
     }));
   };
 
@@ -131,8 +139,12 @@ export const IfoodHitsConsultantPanel: React.FC<IfoodHitsConsultantPanelProps> =
             <h5 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
               {!hits.hasViableSolution
                 ? 'Ajuste a meta para encontrar um preço viável no iFood Hits'
+                : hits.isEstimateOnly
+                ? `Estimativa preliminar no iFood Hits: ${formatMoney(hits.registrationPrice)}`
                 : isManualPrice
                 ? `Simulando preço manual de ${formatMoney(hits.registrationPrice)} no iFood Hits`
+                : hits.storeReferenceStatus !== 'profit' && activeGoalMode === 'preserve_store_reais'
+                ? `Ponto de equilíbrio no iFood Hits: ${formatMoney(hits.registrationPrice)}`
                 : `Seu preço recomendado no iFood é ${formatMoney(hits.registrationPrice)}`}
             </h5>
             <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
@@ -249,12 +261,50 @@ export const IfoodHitsConsultantPanel: React.FC<IfoodHitsConsultantPanelProps> =
           </div>
         )}
 
-        {simulation.totalMarketplaceFeesPct <= 0 && (
-          <div className="rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 px-3.5 py-2.5 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2">
-            <AlertTriangle size={14} className="shrink-0 mt-0.5" />
-            <span>
-              Taxas do iFood (comissão, pagamento online e antecipação) estão zeradas nos parâmetros salvos. Abra <strong>Parâmetros oficiais salvos</strong> abaixo para informar suas taxas contratuais reais.
-            </span>
+        {hits.isEstimateOnly && hits.missingContractualData.length > 0 && (
+          <div
+            data-testid="hits-missing-contractual-alert"
+            className="rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 px-3.5 py-3 text-xs text-amber-950 dark:text-amber-200 space-y-1.5"
+          >
+            <div className="flex items-start gap-2 font-bold">
+              <AlertTriangle size={14} className="shrink-0 mt-0.5 text-amber-700 dark:text-amber-400" />
+              <span>
+                Simulação exibida apenas como estimativa preliminar — faltam dados contratuais ou operacionais indispensáveis:
+              </span>
+            </div>
+            <ul className="list-disc pl-6 space-y-0.5">
+              {hits.missingContractualData.map((item, idx) => (
+                <li key={idx}>{item}</li>
+              ))}
+            </ul>
+            <p className="text-[11px] text-amber-800 dark:text-amber-300">
+              Abra <strong>Parâmetros oficiais salvos</strong> abaixo ou configure a modalidade de entrega para obter recomendação definitiva.
+            </p>
+          </div>
+        )}
+
+        {hits.storeReferenceStatus !== 'profit' && hits.storeLossAlert && (
+          <div
+            data-testid="hits-store-loss-alert"
+            className={`rounded-xl border px-3.5 py-3 text-xs flex flex-wrap items-center justify-between gap-3 ${
+              hits.storeReferenceStatus === 'loss'
+                ? 'border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-950/40 text-red-900 dark:text-red-200'
+                : 'border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 text-amber-950 dark:text-amber-200'
+            }`}
+          >
+            <div className="flex items-start gap-2 min-w-0 flex-1">
+              <AlertTriangle size={15} className="shrink-0 mt-0.5" />
+              <span>{hits.storeLossAlert}</span>
+            </div>
+            {hits.recoveryRegistrationPrice !== null && positiveRecoveryTarget > 0.005 && (
+              <button
+                type="button"
+                onClick={() => selectGoalMode('custom_reais', Number(positiveRecoveryTarget.toFixed(2)))}
+                className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+              >
+                Recuperar margem ({formatMoney(hits.recoveryRegistrationPrice)})
+              </button>
+            )}
           </div>
         )}
 
@@ -305,7 +355,13 @@ export const IfoodHitsConsultantPanel: React.FC<IfoodHitsConsultantPanelProps> =
             <span>Como você quer definir o lucro no iFood Hits?</span>
           </div>
           <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
-            Referência na loja: {formatMoney(hits.commercialComparison.storeReferencePrice)} (lucro {formatMoney(baseStoreProfit)})
+            Referência na loja ({hits.storeReferenceSource === 'practiced' ? 'praticado' : 'sugerido'}):{' '}
+            {formatMoney(hits.storeReferencePrice)}{' '}
+            {hits.storeReferenceStatus === 'loss'
+              ? `(prejuízo ${formatMoney(baseStoreProfit)})`
+              : hits.storeReferenceStatus === 'breakeven'
+              ? '(equilíbrio R$ 0,00)'
+              : `(lucro ${formatMoney(baseStoreProfit)})`}
           </span>
         </div>
 
@@ -319,7 +375,11 @@ export const IfoodHitsConsultantPanel: React.FC<IfoodHitsConsultantPanelProps> =
                 : UNSELECTED_OPTION_CLASS
             }`}
           >
-            <div className="text-xs font-bold leading-tight">Mesmo lucro da loja</div>
+            <div className="text-xs font-bold leading-tight">
+              {hits.storeReferenceStatus === 'profit'
+                ? 'Mesmo lucro da loja'
+                : 'Ponto de equilíbrio'}
+            </div>
             <div
               className={`text-[11px] mt-0.5 tabular-nums ${
                 activeGoalMode === 'preserve_store_reais'
@@ -327,7 +387,11 @@ export const IfoodHitsConsultantPanel: React.FC<IfoodHitsConsultantPanelProps> =
                   : 'text-slate-500 dark:text-slate-400'
               }`}
             >
-              Preserva {formatMoney(baseStoreProfit)}/un.
+              {hits.storeReferenceStatus === 'profit'
+                ? `Preserva ${formatMoney(baseStoreProfit)}/un.`
+                : hits.storeReferenceStatus === 'loss'
+                ? `Zera perda (loja: ${formatMoney(baseStoreProfit)})`
+                : 'Empate R$ 0,00 (sem lucro)'}
             </div>
           </button>
 
@@ -554,21 +618,20 @@ export const IfoodHitsConsultantPanel: React.FC<IfoodHitsConsultantPanelProps> =
             </div>
 
             {hits.deliveryConsultant.recommendedFreightMode &&
+              hits.deliveryConsultant.recommendedAppDeliveryFee !== null &&
               hits.deliveryConsultant.profitGainIfRecommendedReais > 0 && (
                 <button
                   type="button"
+                  data-testid="hits-apply-recommended-delivery-btn"
                   onClick={() =>
-                    onUpdateOptions((prev) => ({
-                      ...prev,
-                      hitsFreightMode: hits.deliveryConsultant.recommendedFreightMode as HitsFreightMode,
-                      hitsCustomDeliveryFee:
-                        hits.deliveryConsultant.recommendedAppDeliveryFee ?? prev.deliveryCostPaid,
-                    }))
+                    onUpdateOptions((prev) =>
+                      applyRecommendedDeliveryFee(prev, hits.deliveryConsultant)
+                    )
                   }
                   className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
                 >
                   <span>
-                    Aplicar taxa recomendada (+{formatMoney(hits.storeAbsorbedFreightPerOrder)}/pedido)
+                    Aplicar taxa recomendada: {formatMoney(hits.deliveryConsultant.recommendedAppDeliveryFee)} (recupera {formatMoney(hits.storeAbsorbedFreightPerOrder)}/pedido no frete)
                   </span>
                   <ArrowRight size={13} />
                 </button>
@@ -966,7 +1029,7 @@ export const IfoodHitsConsultantPanel: React.FC<IfoodHitsConsultantPanelProps> =
                         onClick={() => {
                           if (sc.applyFreightMode) {
                             onUpdateOptions((prev) => ({
-                              ...prev,
+                              ...applyRecommendedDeliveryFee(prev, hits.deliveryConsultant),
                               simulatedProductPrice: null,
                               hitsFreightMode: sc.applyFreightMode,
                               hitsProfitGoalMode: 'preserve_store_reais',

@@ -54,7 +54,7 @@ export const IFOOD_HITS_BRACKETS: readonly IfoodHitsBracket[] = [
 
 export const IFOOD_HITS_FREIGHT_SUBSIDY_CAP = 6.99;
 export const IFOOD_HITS_MIN_ELIGIBLE_PRICE = 15.0;
-export const IFOOD_HITS_MAX_ELIGIBLE_PRICE = 80.0;
+export const IFOOD_HITS_MAX_ELIGIBLE_PRICE = 60.0;
 
 export type HitsProgramEligibilityStatus =
   | 'eligible'
@@ -138,6 +138,7 @@ export interface HitsDeliveryConsultantAdvice {
 export interface HitsScenarioComparisonItem {
   id:
     | 'recommended_store_profit'
+    | 'recovery_margin'
     | 'same_store_pct'
     | 'reduced_margin'
     | 'custom_goal'
@@ -172,6 +173,20 @@ export interface IfoodHitsDetails {
   outOfRangeMessage: string | null;
   productAfterDiscount: number;
   feeBaseReais: number;
+
+  /** Referência real da loja utilizada no cálculo e comparação */
+  storeReferencePrice: number;
+  storeReferenceProfitReais: number;
+  storeReferenceProfitPct: number;
+  storeReferenceSource: 'practiced' | 'suggested';
+  storeReferenceStatus: 'profit' | 'breakeven' | 'loss';
+  storeLossAlert: string | null;
+  breakEvenRegistrationPrice: number | null;
+  recoveryRegistrationPrice: number | null;
+
+  /** Completude das taxas contratuais e parâmetros operacionais */
+  isEstimateOnly: boolean;
+  missingContractualData: string[];
 
   /** Detalhes de entrega e frete */
   freightMode: HitsFreightMode;
@@ -251,11 +266,11 @@ export function getIfoodHitsDiscountInfo(registrationPrice: number): IfoodHitsDi
   if (roundedPrice < IFOOD_HITS_MIN_ELIGIBLE_PRICE) {
     eligibilityStatus = 'below_min_program';
     eligibilityAlert =
-      'Atenção de elegibilidade: o preço calculado está abaixo de R$ 15,00 (piso documentado de elegibilidade do iFood Hits). O cupom de R$ 5,00 da tabela foi aplicado normalmente na simulação.';
+      'Atenção de elegibilidade: o preço calculado está abaixo de R$ 15,00 (fora da faixa oficial documentada de R$ 15,00 a R$ 60,00 do iFood Hits). O cupom de R$ 5,00 da tabela foi aplicado apenas para simulação, sem garantia de elegibilidade no programa.';
   } else if (roundedPrice > IFOOD_HITS_MAX_ELIGIBLE_PRICE) {
     eligibilityStatus = 'above_max_program';
     eligibilityAlert =
-      'Atenção de elegibilidade: o preço calculado supera R$ 80,00 (teto documentado de elegibilidade do iFood Hits). O cupom máximo configurado de R$ 12,00 foi mantido sem alterações.';
+      `Atenção de elegibilidade: o preço calculado (${formatBrl(roundedPrice)}) supera R$ 60,00 — este produto está fora da faixa oficial documentada de elegibilidade (R$ 15,00 a R$ 60,00) do iFood Hits e depende de validação no portal do iFood. O cupom máximo da tabela (${formatBrl(effectiveDiscount)}) foi mantido apenas para simulação.`;
   }
 
   return {
@@ -646,18 +661,19 @@ export function buildDeliveryConsultantAdvice(params: {
   }
 
   if (freight.storeAbsorbedFreightPerOrder > 0) {
+    const targetAppFee = roundToCents(courier);
     tips.push(
       `Sua loja está absorvendo ${formatBrl(freight.storeAbsorbedFreightPerOrder)} por pedido de entrega (${formatBrl(freight.storeAbsorbedFreight)} por produto${hasProration ? ` no rateio de ${freight.itemsPerOrder} itens` : ''}).`
     );
 
-    const recommendedFee = Math.max(courier, IFOOD_HITS_FREIGHT_SUBSIDY_CAP);
-    if (courier > IFOOD_HITS_FREIGHT_SUBSIDY_CAP) {
+    if (targetAppFee > IFOOD_HITS_FREIGHT_SUBSIDY_CAP) {
+      const expectedCustomerExcess = roundToCents(targetAppFee - IFOOD_HITS_FREIGHT_SUBSIDY_CAP);
       tips.push(
-        `Ajustando a taxa de entrega no app para ${formatBrl(recommendedFee)}, o cliente paga o excedente de ${formatBrl(roundToCents(recommendedFee - IFOOD_HITS_FREIGHT_SUBSIDY_CAP))} e você recupera ${formatBrl(freight.storeAbsorbedFreightPerOrder)} por pedido.`
+        `Configure a taxa total de entrega no aplicativo em ${formatBrl(targetAppFee)} (custo real do entregador). Assim, o Hits subsidia ${formatBrl(IFOOD_HITS_FREIGHT_SUBSIDY_CAP)}, o cliente paga ${formatBrl(expectedCustomerExcess)} de excedente e a loja recupera ${formatBrl(freight.storeAbsorbedFreightPerOrder)} por pedido.`
       );
     } else {
       tips.push(
-        `A taxa cobrada no app (${formatBrl(freight.appDeliveryFeePerOrder)}) está abaixo do custo real (${formatBrl(courier)}). Ajustando a taxa para ${formatBrl(courier)}, o Hits cobre 100% sem perda na loja.`
+        `A taxa total configurada no app (${formatBrl(freight.appDeliveryFeePerOrder)}) está abaixo do custo real (${formatBrl(targetAppFee)}). Ajustando a taxa total de entrega no app para ${formatBrl(targetAppFee)}, o Hits cobre 100% (${formatBrl(targetAppFee)}), o cliente paga R$ 0,00 de frete e a loja recupera ${formatBrl(freight.storeAbsorbedFreightPerOrder)} por pedido.`
       );
     }
 
@@ -679,9 +695,9 @@ export function buildDeliveryConsultantAdvice(params: {
         profitReais < 0
           ? 'Atenção: o frete absorvido levou o cenário a prejuízo'
           : `Loja absorvendo ${formatBrl(freight.storeAbsorbedFreightPerOrder)}/pedido no frete`,
-      summary: `Você paga ${formatBrl(courier)} ao entregador, o Hits cobre ${formatBrl(freight.freightSubsidyPerOrder)} e a loja absorve ${formatBrl(freight.storeAbsorbedFreightPerOrder)}/pedido (${formatBrl(freight.storeAbsorbedFreight)}/item).`,
+      summary: `Taxa no app de ${formatBrl(freight.appDeliveryFeePerOrder)} contra custo real de ${formatBrl(targetAppFee)}: o Hits subsidia ${formatBrl(freight.freightSubsidyPerOrder)} e a loja absorve ${formatBrl(freight.storeAbsorbedFreightPerOrder)}/pedido (${formatBrl(freight.storeAbsorbedFreight)}/item).`,
       recommendedFreightMode: 'customer_pays_excess',
-      recommendedAppDeliveryFee: courier,
+      recommendedAppDeliveryFee: targetAppFee,
       profitGainIfRecommendedReais: freight.storeAbsorbedFreight,
       tips,
     };
@@ -695,9 +711,9 @@ export function buildDeliveryConsultantAdvice(params: {
     return {
       status: 'atencao',
       headline: `Saldo positivo de frete de ${formatBrl(freight.freightSurplusPerOrder)}/pedido`,
-      summary: `Taxa no app de ${formatBrl(freight.appDeliveryFeePerOrder)} contra custo real de ${formatBrl(courier)}. O saldo de frete fica separado do lucro do produto.`,
-      recommendedFreightMode: 'customer_pays_excess',
-      recommendedAppDeliveryFee: courier,
+      summary: `Taxa no app de ${formatBrl(freight.appDeliveryFeePerOrder)} contra custo real de ${formatBrl(courier)}. O custo de entrega já está coberto e o saldo de frete fica separado do lucro do produto.`,
+      recommendedFreightMode: null,
+      recommendedAppDeliveryFee: null,
       profitGainIfRecommendedReais: 0,
       tips,
     };

@@ -8,12 +8,16 @@ import {
 } from './pricingCalc';
 import {
   IFOOD_HITS_FREIGHT_SUBSIDY_CAP,
+  IFOOD_HITS_MAX_ELIGIBLE_PRICE,
+  IFOOD_HITS_MIN_ELIGIBLE_PRICE,
+  buildDeliveryConsultantAdvice,
   calculateIfoodHitsFreightBreakdown,
   getIfoodHitsDiscountInfo,
 } from './ifoodHitsCalc';
 import {
   IFOOD_HITS_INCOMPATIBLE_PROMOS,
   applyPromoSelection,
+  applyRecommendedDeliveryFee,
   computeChannelSimulation,
   createDefaultSimOptions,
   isPromoIncompatibleWithIfoodHits,
@@ -84,19 +88,23 @@ function makeFixtures(cmv = 10, profitMargin = 20, fixedPriceStore = 0) {
   return { product, cfiConfig, platformConfig, cmv, totalCfiCost, snapshot };
 }
 
-test('1. Faixas de cupom atualizadas (até R$ 24,99 / 39,99 / 59,99 / 79,99 / acima de 79,99) e elegibilidade separada', () => {
+test('1. Faixas de cupom preservadas (5/8/10/12/12) e elegibilidade oficial separada (R$ 15,00 a R$ 60,00)', () => {
+  assert.equal(IFOOD_HITS_MIN_ELIGIBLE_PRICE, 15.0);
+  assert.equal(IFOOD_HITS_MAX_ELIGIBLE_PRICE, 60.0);
+
   const cases: Array<{ price: number; discount: number; eligible: 'eligible' | 'below_min_program' | 'above_max_program' }> = [
-    { price: 14.0, discount: 5.0, eligible: 'below_min_program' },
+    { price: 14.99, discount: 5.0, eligible: 'below_min_program' },
+    { price: 15.0, discount: 5.0, eligible: 'eligible' },
     { price: 24.99, discount: 5.0, eligible: 'eligible' },
     { price: 25.0, discount: 8.0, eligible: 'eligible' },
     { price: 39.99, discount: 8.0, eligible: 'eligible' },
     { price: 40.0, discount: 10.0, eligible: 'eligible' },
     { price: 59.99, discount: 10.0, eligible: 'eligible' },
     { price: 60.0, discount: 12.0, eligible: 'eligible' },
-    { price: 79.99, discount: 12.0, eligible: 'eligible' },
-    { price: 80.0, discount: 12.0, eligible: 'eligible' },
-    { price: 85.0, discount: 12.0, eligible: 'above_max_program' },
-    { price: 110.0, discount: 12.0, eligible: 'above_max_program' },
+    { price: 60.01, discount: 12.0, eligible: 'above_max_program' },
+    { price: 79.99, discount: 12.0, eligible: 'above_max_program' },
+    { price: 80.0, discount: 12.0, eligible: 'above_max_program' },
+    { price: 100.0, discount: 12.0, eligible: 'above_max_program' },
   ];
 
   for (const c of cases) {
@@ -107,6 +115,10 @@ test('1. Faixas de cupom atualizadas (até R$ 24,99 / 39,99 / 59,99 / 79,99 / ac
     assert.ok(Math.abs(info.productAfterDiscount - (c.price - c.discount)) < 1e-9);
     if (c.eligible !== 'eligible') {
       assert.ok(info.eligibilityAlert && info.eligibilityAlert.length > 0);
+      assert.ok(
+        !info.eligibilityAlert.toLowerCase().includes('aprovado'),
+        'Alerta fora da faixa não deve afirmar aprovação no programa'
+      );
     } else {
       assert.equal(info.eligibilityAlert, null);
     }
@@ -216,13 +228,14 @@ test('3. Precificação automática: preservar lucro da loja, mesmo % da loja, m
     assert.equal(Number(simCustomReais.productPrice.toFixed(2)), solvedDirect);
   }
 
-  // 3e. Preço para produto caro (> R$ 80,00): usa cupom de R$ 12,00 e alerta elegibilidade sem travar
+  // 3e. Preço para produto caro (> R$ 60,00 e > R$ 80,00): usa cupom de R$ 12,00 e alerta elegibilidade sem travar
   const highCmvFixtures = makeFixtures(32, 20);
   const highSim = computeChannelSimulation({
     channel: 'ifood',
     product: highCmvFixtures.product,
     snapshot: highCmvFixtures.snapshot,
     cfiConfig: highCmvFixtures.cfiConfig,
+    platformConfig: highCmvFixtures.platformConfig,
     options: applyPromoSelection(
       createDefaultSimOptions('ifood', highCmvFixtures.snapshot, highCmvFixtures.platformConfig),
       'ifood_hits'
@@ -231,6 +244,7 @@ test('3. Precificação automática: preservar lucro da loja, mesmo % da loja, m
   assert.ok(highSim.productPrice > 80);
   assert.equal(highSim.hits?.automaticDiscount, 12.0);
   assert.equal(highSim.hits?.eligibilityStatus, 'above_max_program');
+  assert.ok(highSim.hits?.eligibilityAlert?.includes('R$ 60,00'));
   assert.ok(Math.abs(highSim.profitReais - highCmvFixtures.snapshot.profitReaisOnSuggested) <= 0.01);
 
   // 3f. Meta matematicamente inviável (ex: 70% de lucro líquido quando taxas + CFI = ~42%)
@@ -520,3 +534,484 @@ test('7. Regressão: sair do Hits restaura simulação convencional exatamente, 
     assert.equal(otherSim.hits, undefined);
   }
 });
+
+test('8. Referência do lucro da loja: praticado (igual, maior, menor, zero, negativo) vs ausência de praticado', () => {
+  // Base: CMV = R$ 10,00, CFI = 30%, margem = 20% -> storePrice = R$ 20,00, profitSuggested = R$ 4,00
+  // 8a. Ausência de preço praticado (fixedPriceStore = 0) -> usa sugerido (R$ 4,00)
+  const noPracticed = makeFixtures(10, 20, 0);
+  const simNoPracticed = computeChannelSimulation({
+    channel: 'ifood',
+    product: noPracticed.product,
+    snapshot: noPracticed.snapshot,
+    cfiConfig: noPracticed.cfiConfig,
+    platformConfig: noPracticed.platformConfig,
+    options: applyPromoSelection(
+      createDefaultSimOptions('ifood', noPracticed.snapshot, noPracticed.platformConfig),
+      'ifood_hits'
+    ),
+  });
+  assert.equal(simNoPracticed.hits?.storeReferenceSource, 'suggested');
+  assert.equal(simNoPracticed.hits?.storeReferencePrice, 20.0);
+  assert.ok(Math.abs((simNoPracticed.hits?.storeReferenceProfitReais ?? 0) - 4.0) <= 0.01);
+  assert.ok(Math.abs(simNoPracticed.profitReais - 4.0) <= 0.01);
+
+  // 8b. Preço praticado igual ao sugerido (R$ 20,00) -> lucro R$ 4,00
+  const eqPracticed = makeFixtures(10, 20, 20.0);
+  const simEq = computeChannelSimulation({
+    channel: 'ifood',
+    product: eqPracticed.product,
+    snapshot: eqPracticed.snapshot,
+    cfiConfig: eqPracticed.cfiConfig,
+    platformConfig: eqPracticed.platformConfig,
+    options: applyPromoSelection(
+      createDefaultSimOptions('ifood', eqPracticed.snapshot, eqPracticed.platformConfig),
+      'ifood_hits'
+    ),
+  });
+  assert.equal(simEq.hits?.storeReferenceSource, 'practiced');
+  assert.equal(simEq.hits?.storeReferenceStatus, 'profit');
+  assert.ok(Math.abs(simEq.profitReais - 4.0) <= 0.01);
+
+  // 8c. Preço praticado MAIOR que o sugerido (R$ 26,00 -> lucro praticado = 26 - 10 - 7,80 = R$ 8,20)
+  const higherPracticed = makeFixtures(10, 20, 26.0);
+  const simHigher = computeChannelSimulation({
+    channel: 'ifood',
+    product: higherPracticed.product,
+    snapshot: higherPracticed.snapshot,
+    cfiConfig: higherPracticed.cfiConfig,
+    platformConfig: higherPracticed.platformConfig,
+    options: applyPromoSelection(
+      createDefaultSimOptions('ifood', higherPracticed.snapshot, higherPracticed.platformConfig),
+      'ifood_hits'
+    ),
+  });
+  assert.equal(simHigher.hits?.storeReferenceSource, 'practiced');
+  assert.equal(simHigher.hits?.storeReferencePrice, 26.0);
+  assert.ok(Math.abs((simHigher.hits?.storeReferenceProfitReais ?? 0) - 8.2) <= 0.01);
+  assert.ok(Math.abs(simHigher.profitReais - 8.2) <= 0.01);
+  assert.equal(simHigher.hits?.commercialComparison.storeReferencePrice, 26.0);
+
+  // 8d. Preço praticado MENOR que o sugerido, ainda positivo (R$ 18,00 -> lucro = 18 - 10 - 5,40 = R$ 2,60)
+  const lowerPracticed = makeFixtures(10, 20, 18.0);
+  const simLower = computeChannelSimulation({
+    channel: 'ifood',
+    product: lowerPracticed.product,
+    snapshot: lowerPracticed.snapshot,
+    cfiConfig: lowerPracticed.cfiConfig,
+    platformConfig: lowerPracticed.platformConfig,
+    options: applyPromoSelection(
+      createDefaultSimOptions('ifood', lowerPracticed.snapshot, lowerPracticed.platformConfig),
+      'ifood_hits'
+    ),
+  });
+  assert.equal(simLower.hits?.storeReferenceSource, 'practiced');
+  assert.equal(simLower.hits?.storeReferenceStatus, 'profit');
+  assert.ok(Math.abs((simLower.hits?.storeReferenceProfitReais ?? 0) - 2.6) <= 0.01);
+  assert.ok(Math.abs(simLower.profitReais - 2.6) <= 0.01);
+  assert.equal(simLower.hits?.commercialComparison.storeReferencePrice, 18.0);
+
+  // 8e. Preço praticado no ponto de equilíbrio exato (10 / 0.70 = 14.2857 -> ~14.29 -> lucro ~0)
+  const zeroPracticed = makeFixtures(10, 20, 14.29);
+  const simZero = computeChannelSimulation({
+    channel: 'ifood',
+    product: zeroPracticed.product,
+    snapshot: zeroPracticed.snapshot,
+    cfiConfig: zeroPracticed.cfiConfig,
+    platformConfig: zeroPracticed.platformConfig,
+    options: applyPromoSelection(
+      createDefaultSimOptions('ifood', zeroPracticed.snapshot, zeroPracticed.platformConfig),
+      'ifood_hits'
+    ),
+  });
+  assert.equal(simZero.hits?.storeReferenceStatus, 'breakeven');
+  assert.ok(simZero.hits?.storeLossAlert);
+  assert.ok(!simZero.statusHeadline.toLowerCase().includes('lucro preservado'));
+  assert.ok(simZero.statusHeadline.toLowerCase().includes('equilíbrio'));
+
+  // 8f. Preço praticado com PREJUÍZO já existente na loja (R$ 12,00 -> 12 - 10 - 3,60 = -R$ 1,60)
+  const lossPracticed = makeFixtures(10, 20, 12.0);
+  const baseLossOpts = applyPromoSelection(
+    createDefaultSimOptions('ifood', lossPracticed.snapshot, lossPracticed.platformConfig),
+    'ifood_hits'
+  );
+  const simLoss = computeChannelSimulation({
+    channel: 'ifood',
+    product: lossPracticed.product,
+    snapshot: lossPracticed.snapshot,
+    cfiConfig: lossPracticed.cfiConfig,
+    platformConfig: lossPracticed.platformConfig,
+    options: baseLossOpts,
+  });
+  assert.equal(simLoss.hits?.storeReferenceStatus, 'loss');
+  // Não esconde prejuízo com Math.max(0, ...)
+  assert.ok(Math.abs((simLoss.hits?.storeReferenceProfitReais ?? 0) - -1.6) <= 0.01);
+  assert.ok(simLoss.hits?.storeLossAlert);
+  assert.ok(simLoss.hits.storeLossAlert!.toLowerCase().includes('prejuízo'));
+  // Não afirma que Hits está preservando lucratividade
+  assert.ok(!simLoss.statusHeadline.toLowerCase().includes('lucro preservado'));
+  assert.ok(simLoss.statusHeadline.toLowerCase().includes('equilíbrio'));
+  assert.ok(Math.abs(simLoss.profitReais) <= 0.01);
+  // Apresenta preço de recuperação positivo (> equilíbrio)
+  assert.ok(simLoss.hits?.recoveryRegistrationPrice && simLoss.hits.recoveryRegistrationPrice > simLoss.productPrice);
+  assert.equal(
+    simLoss.hits?.scenarios.some((s) => s.id === 'recovery_margin' && s.isRecommended),
+    true
+  );
+
+  // Permite ao usuário definir meta positiva em reais ou percentual mesmo com loja em prejuízo
+  const simLossRecoverReais = computeChannelSimulation({
+    channel: 'ifood',
+    product: lossPracticed.product,
+    snapshot: lossPracticed.snapshot,
+    cfiConfig: lossPracticed.cfiConfig,
+    platformConfig: lossPracticed.platformConfig,
+    options: {
+      ...baseLossOpts,
+      hitsProfitGoalMode: 'custom_reais',
+      hitsTargetProfitReais: 5.0,
+    },
+  });
+  assert.ok(Math.abs(simLossRecoverReais.profitReais - 5.0) <= 0.01);
+
+  const simLossRecoverPct = computeChannelSimulation({
+    channel: 'ifood',
+    product: lossPracticed.product,
+    snapshot: lossPracticed.snapshot,
+    cfiConfig: lossPracticed.cfiConfig,
+    platformConfig: lossPracticed.platformConfig,
+    options: {
+      ...baseLossOpts,
+      hitsProfitGoalMode: 'custom_pct',
+      hitsTargetProfitPct: 20,
+    },
+  });
+  assert.ok(Math.abs(simLossRecoverPct.profitPctOnPrice - 20.0) <= 0.15);
+});
+
+test('9. Consultor de Entrega (R$ 4 / 6,99 / 7 / 10, absorção, excedente, custom_fee) e ação do botão', () => {
+  const { product, cfiConfig, platformConfig, snapshot } = makeFixtures(10, 20);
+  const base = createDefaultSimOptions('ifood', snapshot, platformConfig);
+
+  // 9a. Entregas R$ 4,00, 6,99, 7,00 e 10,00 com cliente pagando excedente -> custo coberto, sem recomendação desnecessária
+  for (const cost of [4.0, 6.99, 7.0, 10.0]) {
+    const simCovered = computeChannelSimulation({
+      channel: 'ifood',
+      product,
+      snapshot,
+      cfiConfig,
+      platformConfig,
+      options: {
+        ...applyPromoSelection({ ...base, deliveryCostPaid: cost }, 'ifood_hits'),
+        hitsFreightMode: 'customer_pays_excess',
+      },
+    });
+    assert.equal(simCovered.hits?.deliveryConsultant.status, 'adequada');
+    assert.equal(simCovered.hits?.deliveryConsultant.recommendedFreightMode, null);
+    assert.equal(simCovered.hits?.deliveryConsultant.recommendedAppDeliveryFee, null);
+    assert.equal(simCovered.hits?.deliveryConsultant.profitGainIfRecommendedReais, 0);
+  }
+
+  // 9b. Entrega R$ 4,00 com taxa customizada R$ 2,00 -> recomenda taxa total R$ 4,00 (NUNCA R$ 6,99!)
+  const opts4Custom2 = {
+    ...applyPromoSelection({ ...base, deliveryCostPaid: 4.0 }, 'ifood_hits'),
+    hitsFreightMode: 'custom_fee' as const,
+    hitsCustomDeliveryFee: 2.0,
+  };
+  const sim4Under = computeChannelSimulation({
+    channel: 'ifood',
+    product,
+    snapshot,
+    cfiConfig,
+    platformConfig,
+    options: opts4Custom2,
+  });
+  assert.equal(sim4Under.hits?.storeAbsorbedFreightPerOrder, 2.0);
+  assert.equal(sim4Under.hits?.deliveryConsultant.recommendedFreightMode, 'customer_pays_excess');
+  assert.equal(sim4Under.hits?.deliveryConsultant.recommendedAppDeliveryFee, 4.0);
+  assert.ok(sim4Under.hits?.deliveryConsultant.tips.some((t) => t.includes('R$ 4,00') || t.includes('4,00')));
+
+  // Aplicar recomendação para R$ 4,00 -> remove alerta, aplica modo e valor exato e recalcula preço/extrato
+  const applied4 = applyRecommendedDeliveryFee(opts4Custom2, sim4Under.hits!.deliveryConsultant);
+  assert.equal(applied4.hitsFreightMode, 'customer_pays_excess');
+  assert.equal(applied4.hitsCustomDeliveryFee, 4.0);
+  const sim4AfterApply = computeChannelSimulation({
+    channel: 'ifood',
+    product,
+    snapshot,
+    cfiConfig,
+    platformConfig,
+    options: applied4,
+  });
+  assert.equal(sim4AfterApply.hits?.appDeliveryFeePerOrder, 4.0);
+  assert.equal(sim4AfterApply.hits?.freightSubsidyPerOrder, 4.0);
+  assert.equal(sim4AfterApply.hits?.customerFreightPaidPerOrder, 0);
+  assert.equal(sim4AfterApply.hits?.storeAbsorbedFreightPerOrder, 0);
+  assert.ok(sim4AfterApply.productPrice < sim4Under.productPrice);
+  assert.equal(sim4AfterApply.hits?.deliveryConsultant.status, 'adequada');
+  assert.equal(sim4AfterApply.hits?.deliveryConsultant.recommendedFreightMode, null);
+
+  // 9c. Entrega R$ 10,00 com loja absorvendo excedente -> recomenda taxa TOTAL R$ 10,00 (não R$ 3,01)
+  const opts10Absorb = {
+    ...applyPromoSelection({ ...base, deliveryCostPaid: 10.0 }, 'ifood_hits'),
+    hitsFreightMode: 'store_absorbs_excess' as const,
+  };
+  const sim10Absorb = computeChannelSimulation({
+    channel: 'ifood',
+    product,
+    snapshot,
+    cfiConfig,
+    platformConfig,
+    options: opts10Absorb,
+  });
+  assert.equal(sim10Absorb.hits?.storeAbsorbedFreightPerOrder, 3.01);
+  assert.equal(sim10Absorb.hits?.deliveryConsultant.recommendedFreightMode, 'customer_pays_excess');
+  assert.equal(sim10Absorb.hits?.deliveryConsultant.recommendedAppDeliveryFee, 10.0);
+  assert.equal(sim10Absorb.hits?.deliveryConsultant.profitGainIfRecommendedReais, 3.01);
+
+  // Simular clique no botão "Aplicar taxa recomendada" (modo automático e modo manual)
+  const applied10 = applyRecommendedDeliveryFee(opts10Absorb, sim10Absorb.hits!.deliveryConsultant);
+  assert.equal(applied10.hitsFreightMode, 'customer_pays_excess');
+  assert.equal(applied10.hitsCustomDeliveryFee, 10.0);
+  const sim10AfterApply = computeChannelSimulation({
+    channel: 'ifood',
+    product,
+    snapshot,
+    cfiConfig,
+    platformConfig,
+    options: applied10,
+  });
+  assert.equal(sim10AfterApply.hits?.appDeliveryFeePerOrder, 10.0);
+  assert.equal(sim10AfterApply.hits?.customerFreightPaidPerOrder, 3.01);
+  assert.equal(sim10AfterApply.hits?.storeAbsorbedFreightPerOrder, 0);
+  assert.ok(sim10AfterApply.productPrice < sim10Absorb.productPrice);
+  assert.ok(!sim10AfterApply.hits?.summaryDescription.includes('loja absorve'));
+  assert.equal(sim10AfterApply.hits?.deliveryConsultant.status, 'adequada');
+  assert.equal(sim10AfterApply.hits?.deliveryConsultant.recommendedFreightMode, null);
+
+  // Com preço manual travado, aplicar recomendação aumenta o lucro líquido exatamente pelo valor recuperado
+  const opts10Manual = { ...opts10Absorb, simulatedProductPrice: 32.13 };
+  const sim10ManualBefore = computeChannelSimulation({
+    channel: 'ifood',
+    product,
+    snapshot,
+    cfiConfig,
+    platformConfig,
+    options: opts10Manual,
+  });
+  const sim10ManualAfter = computeChannelSimulation({
+    channel: 'ifood',
+    product,
+    snapshot,
+    cfiConfig,
+    platformConfig,
+    options: applyRecommendedDeliveryFee(opts10Manual, sim10ManualBefore.hits!.deliveryConsultant),
+  });
+  // Com preço manual travado, aplicar recomendação recupera +R$ 3,01 no repasse e +R$ 3,01 * (1 - CFI) no lucro
+  assert.ok(
+    Math.abs(sim10ManualAfter.netTransferToStore - sim10ManualBefore.netTransferToStore - 3.01) <= 0.01
+  );
+  assert.ok(
+    Math.abs(sim10ManualAfter.profitReais - sim10ManualBefore.profitReais - 3.01 * (1 - 0.3)) <= 0.01
+  );
+  assert.equal(sim10ManualAfter.hits?.deliveryConsultant.status, 'adequada');
+
+  // 9d. Taxa customizada igual (R$ 8,00) e superior (R$ 9,00 sobre R$ 6,00) -> não exibe recomendação desnecessária
+  const customEq = buildDeliveryConsultantAdvice({
+    freight: calculateIfoodHitsFreightBreakdown({
+      deliveryCostPaid: 8.0,
+      freightMode: 'custom_fee',
+      customDeliveryFee: 8.0,
+    }),
+    profitReais: 4.0,
+    targetStoreProfitReais: 4.0,
+    commissionPct: 12,
+    ownCommissionPct: 12,
+    recommendedPriceCurrentDelivery: 32.13,
+    recommendedPriceOptimalDelivery: 32.13,
+  });
+  assert.equal(customEq.status, 'adequada');
+  assert.equal(customEq.recommendedFreightMode, null);
+
+  const customSup = buildDeliveryConsultantAdvice({
+    freight: calculateIfoodHitsFreightBreakdown({
+      deliveryCostPaid: 6.0,
+      freightMode: 'custom_fee',
+      customDeliveryFee: 9.0,
+    }),
+    profitReais: 4.0,
+    targetStoreProfitReais: 4.0,
+    commissionPct: 12,
+    ownCommissionPct: 12,
+    recommendedPriceCurrentDelivery: 32.13,
+    recommendedPriceOptimalDelivery: 32.13,
+  });
+  assert.equal(customSup.status, 'atencao');
+  assert.equal(customSup.recommendedFreightMode, null);
+  assert.equal(customSup.profitGainIfRecommendedReais, 0);
+});
+
+test('10. Rateio completo dos 5 valores de frete e identidade de conciliação financeira com saldo positivo', () => {
+  const { product, cfiConfig, platformConfig, snapshot } = makeFixtures(10, 20);
+  const base = createDefaultSimOptions('ifood', snapshot, platformConfig);
+
+  // Caso A: Rateio 1, 2, 3 itens quando há saldo positivo de frete (taxa app R$ 9,00, custo R$ 6,00)
+  for (const n of [1, 2, 3]) {
+    const f = calculateIfoodHitsFreightBreakdown({
+      deliveryCostPaid: 6.0,
+      freightMode: 'custom_fee',
+      customDeliveryFee: 9.0,
+      itemsPerOrder: n,
+    });
+    assert.ok(Math.abs(f.courierCost - 6.0 / n) <= 1e-6);
+    assert.ok(Math.abs(f.freightSubsidy - 6.99 / n) <= 1e-4);
+    assert.ok(Math.abs(f.customerFreightPaid - 2.01 / n) <= 1e-4);
+    assert.equal(f.storeAbsorbedFreight, 0);
+    assert.ok(Math.abs(f.freightSurplus - 3.0 / n) <= 1e-6);
+
+    const sim = computeChannelSimulation({
+      channel: 'ifood',
+      product,
+      snapshot,
+      cfiConfig,
+      platformConfig,
+      options: {
+        ...applyPromoSelection({ ...base, deliveryCostPaid: 6.0 }, 'ifood_hits'),
+        hitsFreightMode: 'custom_fee',
+        hitsCustomDeliveryFee: 9.0,
+        hitsItemsPerOrder: n === 1 ? null : n,
+      },
+    });
+    const hits = sim.hits!;
+    // Identidade com saldo de frete separado:
+    // Repasse da plataforma - saldo positivo de frete (separado) - custo do entregador = netTransferToStore
+    const left = hits.platformNetTransferReais - hits.freightSurplusReais - sim.deliveryCostPaidToCourier;
+    assert.ok(Math.abs(left - sim.netTransferToStore) <= 0.01);
+    // Saldo positivo de frete não inflou o lucro do produto (permanece R$ 4,00)
+    assert.ok(Math.abs(sim.profitReais - 4.0) <= 0.01);
+  }
+});
+
+test('11. Verificação de taxas contratuais: zero explícito vs ausente/desconhecido sem inventar taxas', () => {
+  // 11a. Zero explícito na antecipação (ex: repasse em 30 dias = 0%) NÃO é tratado como dado ausente
+  const zeroAnticPlat: PlatformConfig = {
+    ifood: { fee: 12, onlinePayment: 3.2, anticipation: 0, delivery: 10, ciValue: 5 },
+    food99: { fee: 8.9, onlinePayment: 3.2, anticipation: 1.9, delivery: 5 },
+    keeta: { fee: 9.9, onlinePayment: 3.2, anticipation: 0, delivery: 4.5 },
+  };
+  const prod = {
+    id: 'p-zero-antic',
+    name: 'Burger 30 dias',
+    category: 'Burgers',
+    ingredients: [],
+    fixedPriceStore: 0,
+    order: 1,
+    pricing: { profitMargin: 20 },
+  } as Product;
+  const cfiCfg: CfiConfig = {
+    debitTax: 1.5,
+    creditTax: 3.5,
+    voucherTax: 0,
+    tax: 6,
+    royalties: 0,
+    marketing: 0,
+    profitMargin: 20,
+  };
+  const snapValidZero = computeProductPricingSnapshot(prod, 10, 30, zeroAnticPlat);
+  const simValidZero = computeChannelSimulation({
+    channel: 'ifood',
+    product: prod,
+    snapshot: snapValidZero,
+    cfiConfig: cfiCfg,
+    platformConfig: zeroAnticPlat,
+    options: applyPromoSelection(
+      createDefaultSimOptions('ifood', snapValidZero, zeroAnticPlat),
+      'ifood_hits'
+    ),
+  });
+  assert.equal(simValidZero.hits?.isEstimateOnly, false);
+  assert.equal(simValidZero.hits?.missingContractualData.length, 0);
+  assert.ok(simValidZero.hits?.recommendedRegistrationPrice !== null);
+
+  // 11b. Taxa de pagamento online ausente (undefined) -> identifica exatamente o dado faltante e marca como estimativa
+  const missingOnlinePlat = {
+    ifood: { fee: 12, onlinePayment: undefined as unknown as number, anticipation: 1.9, delivery: 10, ciValue: 5 },
+    food99: { fee: 8.9, onlinePayment: 3.2, anticipation: 1.9, delivery: 5 },
+    keeta: { fee: 9.9, onlinePayment: 3.2, anticipation: 0, delivery: 4.5 },
+  } as PlatformConfig;
+  const snapMissingOnline = computeProductPricingSnapshot(prod, 10, 30, missingOnlinePlat);
+  const simMissingOnline = computeChannelSimulation({
+    channel: 'ifood',
+    product: prod,
+    snapshot: snapMissingOnline,
+    cfiConfig: cfiCfg,
+    platformConfig: missingOnlinePlat,
+    options: applyPromoSelection(
+      createDefaultSimOptions('ifood', snapMissingOnline, missingOnlinePlat),
+      'ifood_hits'
+    ),
+  });
+  assert.equal(simMissingOnline.hits?.isEstimateOnly, true);
+  assert.equal(simMissingOnline.hits?.recommendedRegistrationPrice, null);
+  assert.ok(
+    simMissingOnline.hits?.missingContractualData.some((m) =>
+      m.toLowerCase().includes('pagamento online')
+    )
+  );
+  assert.ok(simMissingOnline.statusHeadline.toLowerCase().includes('estimativa'));
+
+  // 11c. Modalidade de entrega não definida ('none') + custo ausente sem fallback -> identifica ambos os dados faltantes
+  const missingDeliveryPlat = {
+    ...zeroAnticPlat,
+    ifood: { ...zeroAnticPlat.ifood, delivery: undefined as unknown as number },
+  } as PlatformConfig;
+  const snapNoDelivery = computeProductPricingSnapshot(prod, 10, 30, missingDeliveryPlat);
+  const simNoDelivery = computeChannelSimulation({
+    channel: 'ifood',
+    product: prod,
+    snapshot: snapNoDelivery,
+    cfiConfig: cfiCfg,
+    platformConfig: missingDeliveryPlat,
+    options: {
+      ...applyPromoSelection(
+        createDefaultSimOptions('ifood', snapNoDelivery, missingDeliveryPlat),
+        'ifood_hits'
+      ),
+      deliveryMode: 'none',
+      deliveryCostPaid: undefined as unknown as number,
+    },
+  });
+  assert.equal(simNoDelivery.hits?.isEstimateOnly, true);
+  assert.ok(
+    simNoDelivery.hits?.missingContractualData.some((m) =>
+      m.toLowerCase().includes('modalidade de entrega')
+    )
+  );
+  assert.ok(
+    simNoDelivery.hits?.missingContractualData.some((m) =>
+      m.toLowerCase().includes('custo da entrega')
+    )
+  );
+
+  // 11d. Todas as taxas zeradas (0 + 0 + 0) -> marca como estimativa, não como recomendação definitiva
+  const allZeroPlat: PlatformConfig = {
+    ifood: { fee: 0, onlinePayment: 0, anticipation: 0, delivery: 10, ciValue: 5 },
+    food99: { fee: 8.9, onlinePayment: 3.2, anticipation: 1.9, delivery: 5 },
+    keeta: { fee: 9.9, onlinePayment: 3.2, anticipation: 0, delivery: 4.5 },
+  };
+  const snapAllZero = computeProductPricingSnapshot(prod, 10, 30, allZeroPlat);
+  const simAllZero = computeChannelSimulation({
+    channel: 'ifood',
+    product: prod,
+    snapshot: snapAllZero,
+    cfiConfig: cfiCfg,
+    platformConfig: allZeroPlat,
+    options: applyPromoSelection(
+      createDefaultSimOptions('ifood', snapAllZero, allZeroPlat),
+      'ifood_hits'
+    ),
+  });
+  assert.equal(simAllZero.hits?.isEstimateOnly, true);
+  assert.equal(simAllZero.hits?.recommendedRegistrationPrice, null);
+  assert.ok(simAllZero.statusHeadline.toLowerCase().includes('estimativa'));
+});
+

@@ -6,6 +6,7 @@ import {
   calculateStorePrice,
 } from './pricingCalc';
 import {
+  HitsDeliveryConsultantAdvice,
   HitsFreightMode,
   HitsProfitGoalMode,
   HitsScenarioComparisonItem,
@@ -149,6 +150,28 @@ export function applyPromoSelection(
   };
 }
 
+/**
+ * Aplica exatamente a taxa total e o modo recomendados pelo Consultor de Entrega do iFood Hits.
+ */
+export function applyRecommendedDeliveryFee(
+  prev: ChannelSimOptions,
+  advice: HitsDeliveryConsultantAdvice
+): ChannelSimOptions {
+  if (
+    !advice.recommendedFreightMode ||
+    advice.recommendedAppDeliveryFee === null ||
+    advice.profitGainIfRecommendedReais <= 0
+  ) {
+    return prev;
+  }
+
+  return {
+    ...prev,
+    hitsFreightMode: advice.recommendedFreightMode,
+    hitsCustomDeliveryFee: advice.recommendedAppDeliveryFee,
+  };
+}
+
 export type PriceScaleTier =
   | 'nao_recomendado'
   | 'media_mercado'
@@ -266,6 +289,10 @@ export function createDefaultSimOptions(
 
   if (channel === 'ifood') {
     const isPartnerAlready = snapshot.ifood.fee >= 20;
+    const refStoreProfit =
+      snapshot.practicedPrice > 0
+        ? snapshot.practicedProfitReais
+        : snapshot.profitReaisOnSuggested;
     return {
       deliveryMode: isPartnerAlready ? 'partner' : 'own',
       freightMode: 'free',
@@ -280,7 +307,9 @@ export function createDefaultSimOptions(
       commissionPctOverride: isPartnerAlready ? snapshot.ifood.fee : undefined,
       simulatedProductPrice: null,
       hitsProfitGoalMode: 'preserve_store_reais',
-      hitsTargetProfitReais: Number(snapshot.profitReaisOnSuggested.toFixed(2)),
+      hitsTargetProfitReais: Number(
+        (refStoreProfit > 0 ? refStoreProfit : Math.max(0, snapshot.profitReaisOnSuggested)).toFixed(2)
+      ),
       hitsTargetProfitPct: snapshot.profitMargin,
       hitsFreightMode: 'customer_pays_excess',
       hitsCustomDeliveryFee: isPartnerAlready ? 0 : snapshot.ifood.delivery,
@@ -358,8 +387,9 @@ export function computeChannelSimulation(params: {
   snapshot: ProductPricingSnapshot;
   cfiConfig: CfiConfig;
   options: ChannelSimOptions;
+  platformConfig?: PlatformConfig;
 }): SimulationResult {
-  const { channel, product, snapshot, cfiConfig, options } = params;
+  const { channel, product, snapshot, cfiConfig, options, platformConfig } = params;
   const cmvReais = snapshot.cmv;
   const totalCfiCostPct = snapshot.totalCfiCost;
   const targetMarginPct = snapshot.profitMargin;
@@ -368,12 +398,16 @@ export function computeChannelSimulation(params: {
   const gaps: string[] = [];
 
   // 1. Taxas do canal (mantém 0 na loja física)
-  const commissionPct =
+  const rawCommissionPct =
     options.commissionPctOverride !== undefined
       ? options.commissionPctOverride
       : resolveChannelCommissionPct(channel, options.deliveryMode, snapshot);
+  const commissionPct =
+    typeof rawCommissionPct === 'number' && Number.isFinite(rawCommissionPct) && rawCommissionPct >= 0
+      ? rawCommissionPct
+      : 0;
 
-  const onlinePaymentPct =
+  const rawOnlinePaymentPct =
     channel === 'loja'
       ? 0
       : channel === 'ifood'
@@ -381,8 +415,12 @@ export function computeChannelSimulation(params: {
       : channel === 'food99'
       ? snapshot.food99.onlinePayment
       : snapshot.keeta.onlinePayment;
+  const onlinePaymentPct =
+    typeof rawOnlinePaymentPct === 'number' && Number.isFinite(rawOnlinePaymentPct) && rawOnlinePaymentPct >= 0
+      ? rawOnlinePaymentPct
+      : 0;
 
-  const anticipationPct =
+  const rawAnticipationPct =
     channel === 'loja'
       ? 0
       : channel === 'ifood'
@@ -390,6 +428,10 @@ export function computeChannelSimulation(params: {
       : channel === 'food99'
       ? snapshot.food99.anticipation
       : snapshot.keeta.anticipation;
+  const anticipationPct =
+    typeof rawAnticipationPct === 'number' && Number.isFinite(rawAnticipationPct) && rawAnticipationPct >= 0
+      ? rawAnticipationPct
+      : 0;
 
   const totalMarketplaceFeesPct = commissionPct + onlinePaymentPct + anticipationPct;
 
@@ -399,6 +441,7 @@ export function computeChannelSimulation(params: {
       product,
       snapshot,
       options,
+      platformConfig,
       cmvReais,
       totalCfiCostPct,
       targetMarginPct,
@@ -752,10 +795,19 @@ function evaluateHitsUnitNumbers(params: {
   };
 }
 
+function formatReais(val: number): string {
+  return val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+}
+
+function isValidConfiguredRate(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0;
+}
+
 function computeIfoodHitsChannelSimulation(params: {
   product: Product;
   snapshot: ProductPricingSnapshot;
   options: ChannelSimOptions;
+  platformConfig?: PlatformConfig;
   cmvReais: number;
   totalCfiCostPct: number;
   targetMarginPct: number;
@@ -769,6 +821,7 @@ function computeIfoodHitsChannelSimulation(params: {
     product,
     snapshot,
     options,
+    platformConfig,
     cmvReais,
     totalCfiCostPct,
     targetMarginPct,
@@ -780,20 +833,121 @@ function computeIfoodHitsChannelSimulation(params: {
   } = params;
 
   const gaps: string[] = [];
-  const baseRequiredStoreRevenue = calculateStorePrice(cmvReais, totalCfiCostPct, targetMarginPct);
-  const baseStoreProfitReais = Math.max(0, snapshot.profitReaisOnSuggested);
-  const storeReferencePrice =
-    practicedStorePrice > 0 ? practicedStorePrice : baseRequiredStoreRevenue;
+  const missingContractualData: string[] = [];
 
-  if (totalMarketplaceFeesPct <= 0) {
-    gaps.push(
-      'Nenhuma taxa contratual do iFood está cadastrada (comissão, pagamento online e antecipação estão em 0%). Informe as taxas reais para obter recomendação fiel.'
+  // Verificação individual das 5 informações contratuais/operacionais sem confundir zero configurado com dado ausente
+  const rawProdIfood = product.pricing?.ifood;
+  const rawPlatIfood = platformConfig?.ifood;
+
+  const rawFeeSource =
+    options.commissionPctOverride !== undefined
+      ? options.commissionPctOverride
+      : rawProdIfood?.fee !== undefined
+      ? rawProdIfood.fee
+      : rawPlatIfood !== undefined
+      ? rawPlatIfood.fee
+      : snapshot.ifood.fee;
+  if (!isValidConfiguredRate(rawFeeSource)) {
+    missingContractualData.push('Comissão contratual do iFood não informada');
+  }
+
+  const rawOnlineSource =
+    rawProdIfood?.onlinePayment !== undefined
+      ? rawProdIfood.onlinePayment
+      : rawPlatIfood !== undefined
+      ? rawPlatIfood.onlinePayment
+      : snapshot.ifood.onlinePayment;
+  if (!isValidConfiguredRate(rawOnlineSource)) {
+    missingContractualData.push('Taxa de pagamento online do iFood não cadastrada');
+  }
+
+  const rawAnticipationSource =
+    rawProdIfood?.anticipation !== undefined
+      ? rawProdIfood.anticipation
+      : rawPlatIfood !== undefined
+      ? rawPlatIfood.anticipation
+      : snapshot.ifood.anticipation;
+  if (!isValidConfiguredRate(rawAnticipationSource)) {
+    missingContractualData.push('Taxa de antecipação de recebíveis do iFood não informada');
+  }
+
+  const hasValidDeliveryMode =
+    options.deliveryMode === 'own' || options.deliveryMode === 'partner';
+  if (!hasValidDeliveryMode) {
+    missingContractualData.push(
+      'Modalidade de entrega do iFood não selecionada (Entrega própria ou Entrega parceira)'
     );
+  }
+
+  const rawDeliverySource =
+    options.deliveryCostPaid !== undefined
+      ? options.deliveryCostPaid
+      : rawProdIfood?.delivery !== undefined
+      ? rawProdIfood.delivery
+      : rawPlatIfood?.delivery;
+  if (!isValidConfiguredRate(rawDeliverySource)) {
+    missingContractualData.push(
+      options.deliveryMode === 'partner'
+        ? 'Eventual custo logístico adicional da Entrega Parceira não informado'
+        : 'Custo da entrega própria (entregador) não informado'
+    );
+  }
+
+  if (
+    isValidConfiguredRate(rawFeeSource) &&
+    isValidConfiguredRate(rawOnlineSource) &&
+    isValidConfiguredRate(rawAnticipationSource) &&
+    totalMarketplaceFeesPct <= 0
+  ) {
+    missingContractualData.push(
+      'Todas as taxas contratuais do iFood (comissão, pagamento online e antecipação) estão em 0%. Confirme as taxas reais do contrato para obter recomendação definitiva.'
+    );
+  } else if (isValidConfiguredRate(rawFeeSource) && rawFeeSource <= 0) {
+    missingContractualData.push(
+      'Comissão contratual do iFood está em 0%. Verifique os parâmetros contratuais da loja antes de adotar este preço.'
+    );
+  }
+
+  const isEstimateOnly = missingContractualData.length > 0;
+  for (const missingItem of missingContractualData) {
+    gaps.push(missingItem);
+  }
+
+  // Referência real da loja (praticado quando válido; sugerido quando não houver praticado)
+  // Sem Math.max(0, ...) para não mascarar prejuízo já existente na loja!
+  const hasValidPracticedPrice = snapshot.practicedPrice > 0;
+  const storeReferenceSource: 'practiced' | 'suggested' = hasValidPracticedPrice
+    ? 'practiced'
+    : 'suggested';
+  const storeReferencePrice = hasValidPracticedPrice
+    ? snapshot.practicedPrice
+    : snapshot.storePrice;
+  const storeReferenceProfitReais = hasValidPracticedPrice
+    ? snapshot.practicedProfitReais
+    : snapshot.profitReaisOnSuggested;
+  const storeReferenceProfitPct = hasValidPracticedPrice
+    ? snapshot.practicedProfitPct
+    : targetMarginPct;
+
+  const storeReferenceStatus: 'profit' | 'breakeven' | 'loss' =
+    storeReferenceProfitReais < -0.005
+      ? 'loss'
+      : storeReferenceProfitReais <= 0.005
+      ? 'breakeven'
+      : 'profit';
+
+  let storeLossAlert: string | null = null;
+  if (storeReferenceStatus === 'loss') {
+    storeLossAlert = `Alerta de prejuízo na loja: com o preço praticado atual de ${formatReais(storeReferencePrice)}, este produto já apresenta prejuízo de ${formatReais(storeReferenceProfitReais)} (${storeReferenceProfitPct.toFixed(1).replace('.', ',')}%). O iFood Hits não deve repetir esse prejuízo — o ponto de equilíbrio apenas zera a perda; defina uma meta positiva para recuperar margem.`;
+    gaps.push(storeLossAlert);
+  } else if (storeReferenceStatus === 'breakeven') {
+    storeLossAlert = `Atenção: na referência atual da loja (${formatReais(storeReferencePrice)}), o lucro é de R$ 0,00 (equilíbrio). O cálculo base no iFood Hits indica apenas o ponto de equilíbrio — selecione uma meta positiva em R$ ou % para gerar lucro.`;
+    gaps.push(storeLossAlert);
   }
 
   const isPartnerDelivery = options.deliveryMode === 'partner';
   const freight = calculateIfoodHitsFreightBreakdown({
-    deliveryCostPaid: options.deliveryCostPaid,
+    deliveryCostPaid: isValidConfiguredRate(rawDeliverySource) ? rawDeliverySource : 0,
     isPartnerDelivery,
     freightMode: options.hitsFreightMode ?? 'customer_pays_excess',
     customDeliveryFee: options.hitsCustomDeliveryFee,
@@ -807,15 +961,6 @@ function computeIfoodHitsChannelSimulation(params: {
       ? 'manual_price'
       : options.hitsProfitGoalMode ?? 'preserve_store_reais';
 
-  // Preço recomendado padrão: preserva o lucro configurado da loja (considerando eventual dreno de frete)
-  const storePreservingSolvedPrice = solveIfoodHitsPriceForTargetProfitReais({
-    cmvReais,
-    totalCfiCostPct,
-    totalMarketplaceFeesPct,
-    targetProfitReais: baseStoreProfitReais,
-    storeFreightDrainReais,
-  });
-
   const sameStorePctSolvedPrice = solveIfoodHitsPriceForTargetProfitPercent({
     cmvReais,
     totalCfiCostPct,
@@ -823,6 +968,48 @@ function computeIfoodHitsChannelSimulation(params: {
     targetProfitPct: targetMarginPct,
     storeFreightDrainReais,
   });
+
+  const breakEvenSolvedPrice = solveIfoodHitsPriceForTargetProfitReais({
+    cmvReais,
+    totalCfiCostPct,
+    totalMarketplaceFeesPct,
+    targetProfitReais: 0,
+    storeFreightDrainReais,
+  });
+
+  // Quando a loja está em lucro positivo, preserva exatamente o lucro real de referência;
+  // quando está em prejuízo ou equilíbrio, o piso padrão resolve o ponto de equilíbrio (R$ 0,00)
+  // sem jamais rotulá-lo como "lucro preservado", e calcula separadamente o preço de recuperação.
+  const storePreservingSolvedPrice =
+    storeReferenceStatus === 'profit'
+      ? solveIfoodHitsPriceForTargetProfitReais({
+          cmvReais,
+          totalCfiCostPct,
+          totalMarketplaceFeesPct,
+          targetProfitReais: storeReferenceProfitReais,
+          storeFreightDrainReais,
+        })
+      : breakEvenSolvedPrice;
+
+  const positiveRecoveryTargetReais =
+    snapshot.profitReaisOnSuggested > 0.005
+      ? snapshot.profitReaisOnSuggested
+      : storeReferencePrice > 0 && targetMarginPct > 0
+      ? (storeReferencePrice * targetMarginPct) / 100
+      : 0;
+
+  const recoveryRegistrationPrice =
+    storeReferenceStatus === 'profit'
+      ? storePreservingSolvedPrice
+      : positiveRecoveryTargetReais > 0.005
+      ? solveIfoodHitsPriceForTargetProfitReais({
+          cmvReais,
+          totalCfiCostPct,
+          totalMarketplaceFeesPct,
+          targetProfitReais: positiveRecoveryTargetReais,
+          storeFreightDrainReais,
+        })
+      : sameStorePctSolvedPrice;
 
   let activeGoalSolvedPrice: number | null = storePreservingSolvedPrice;
   if (profitGoalMode === 'same_store_pct') {
@@ -840,7 +1027,11 @@ function computeIfoodHitsChannelSimulation(params: {
       cmvReais,
       totalCfiCostPct,
       totalMarketplaceFeesPct,
-      targetProfitReais: options.hitsTargetProfitReais ?? baseStoreProfitReais,
+      targetProfitReais:
+        options.hitsTargetProfitReais ??
+        (storeReferenceStatus === 'profit'
+          ? storeReferenceProfitReais
+          : positiveRecoveryTargetReais),
       storeFreightDrainReais,
     });
   }
@@ -855,8 +1046,14 @@ function computeIfoodHitsChannelSimulation(params: {
     gaps.push(infeasibleSolutionMessage);
   }
 
+  const recommendedRegistrationPrice = isEstimateOnly
+    ? null
+    : storeReferenceStatus === 'profit'
+    ? storePreservingSolvedPrice
+    : recoveryRegistrationPrice ?? breakEvenSolvedPrice;
+
   const requiredPriceForConfiguredMargin =
-    storePreservingSolvedPrice ?? activeGoalSolvedPrice ?? snapshot.ifood.price;
+    recoveryRegistrationPrice ?? storePreservingSolvedPrice ?? activeGoalSolvedPrice ?? snapshot.ifood.price;
 
   const productPrice =
     options.simulatedProductPrice !== null
@@ -912,9 +1109,9 @@ function computeIfoodHitsChannelSimulation(params: {
   const cmvPctOnPrice = productPrice > 0 ? (cmvReais / productPrice) * 100 : 0;
   const cfiPctOnPrice = productPrice > 0 ? (cfiReais / productPrice) * 100 : 0;
   const profitPctOnStoreBase =
-    baseRequiredStoreRevenue > 0 ? (profitReais / baseRequiredStoreRevenue) * 100 : profitPctOnPrice;
+    storeReferencePrice > 0 ? (profitReais / storeReferencePrice) * 100 : profitPctOnPrice;
 
-  // Comparação comercial: preço pago pelo cliente no Hits vs loja física
+  // Comparação comercial: preço pago pelo cliente no Hits vs referência real da loja física
   const commercialComparison = compareHitsVsStorePrice({
     storeReferencePrice,
     registrationPrice: productPrice,
@@ -926,18 +1123,21 @@ function computeIfoodHitsChannelSimulation(params: {
   }
 
   // Preço recomendado na melhor entrega (sem absorção de frete pela loja)
+  const optimalDeliveryTargetReais =
+    storeReferenceStatus === 'profit' ? storeReferenceProfitReais : 0;
   const optimalDeliveryPrice = solveIfoodHitsPriceForTargetProfitReais({
     cmvReais,
     totalCfiCostPct,
     totalMarketplaceFeesPct,
-    targetProfitReais: baseStoreProfitReais,
+    targetProfitReais: optimalDeliveryTargetReais,
     storeFreightDrainReais: 0,
   });
 
   const deliveryConsultant = buildDeliveryConsultantAdvice({
     freight,
     profitReais,
-    targetStoreProfitReais: baseStoreProfitReais,
+    targetStoreProfitReais:
+      storeReferenceStatus === 'profit' ? storeReferenceProfitReais : positiveRecoveryTargetReais,
     commissionPct,
     ownCommissionPct: snapshot.ifood.fee,
     recommendedPriceCurrentDelivery: storePreservingSolvedPrice,
@@ -1023,16 +1223,54 @@ function computeIfoodHitsChannelSimulation(params: {
     });
   };
 
-  pushScenario({
-    id: 'recommended_store_profit',
-    label: 'Recomendado (Lucro da loja)',
-    subtitle: `Preserva ${baseStoreProfitReais.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} líquidos`,
-    isRecommended: true,
-    isActive: profitGoalMode === 'preserve_store_reais',
-    solvedPrice: storePreservingSolvedPrice,
-    applyMode: 'preserve_store_reais',
-    note: 'Preserva o ganho unitário em R$ sem sacrificar a margem da loja.',
-  });
+  if (storeReferenceStatus === 'profit') {
+    pushScenario({
+      id: 'recommended_store_profit',
+      label:
+        storeReferenceSource === 'practiced'
+          ? 'Recomendado (Lucro praticado na loja)'
+          : 'Recomendado (Lucro sugerido da loja)',
+      subtitle: `Preserva ${formatReais(storeReferenceProfitReais)} líquidos`,
+      isRecommended: !isEstimateOnly,
+      isActive: profitGoalMode === 'preserve_store_reais',
+      solvedPrice: storePreservingSolvedPrice,
+      applyMode: 'preserve_store_reais',
+      note:
+        storeReferenceSource === 'practiced'
+          ? 'Preserva o lucro líquido real obtido no preço praticado da loja.'
+          : 'Preserva o ganho unitário sugerido da loja em R$.',
+    });
+  } else {
+    pushScenario({
+      id: 'recommended_store_profit',
+      label: 'Ponto de equilíbrio (R$ 0,00)',
+      subtitle: 'Apenas zera custos e taxas (sem lucro)',
+      isRecommended: false,
+      isActive: profitGoalMode === 'preserve_store_reais',
+      solvedPrice: breakEvenSolvedPrice,
+      applyMode: 'preserve_store_reais',
+      note:
+        storeReferenceStatus === 'loss'
+          ? `Na loja o produto tem prejuízo de ${formatReais(storeReferenceProfitReais)}. Este valor apenas empata (não gera lucro).`
+          : 'A referência da loja está zerada; este valor apenas empata custos e taxas.',
+    });
+
+    if (recoveryRegistrationPrice !== null && positiveRecoveryTargetReais > 0.005) {
+      pushScenario({
+        id: 'recovery_margin',
+        label: `Recuperar margem (${formatReais(positiveRecoveryTargetReais)}/un.)`,
+        subtitle: `Retoma a meta positiva de ${targetMarginPct.toFixed(1).replace('.', ',')}% na loja`,
+        isRecommended: !isEstimateOnly,
+        isActive:
+          profitGoalMode === 'custom_reais' &&
+          Math.abs((options.hitsTargetProfitReais ?? 0) - positiveRecoveryTargetReais) < 0.05,
+        solvedPrice: recoveryRegistrationPrice,
+        applyMode: 'custom_reais',
+        applyTargetValue: Number(positiveRecoveryTargetReais.toFixed(2)),
+        note: 'Recomendado para sair do prejuízo/empate e gerar lucro líquido real.',
+      });
+    }
+  }
 
   pushScenario({
     id: 'same_store_pct',
@@ -1073,23 +1311,29 @@ function computeIfoodHitsChannelSimulation(params: {
     (profitGoalMode === 'custom_pct' &&
       Math.abs((options.hitsTargetProfitPct ?? 0) - reducedMarginTarget) >= 0.05)
   ) {
-    pushScenario({
-      id: 'custom_goal',
-      label:
-        profitGoalMode === 'custom_reais'
-          ? `Meta personalizada (${(options.hitsTargetProfitReais ?? baseStoreProfitReais).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })})`
-          : `Meta personalizada (${(options.hitsTargetProfitPct ?? targetMarginPct).toFixed(1).replace('.', ',')}%)`,
-      subtitle: 'Configuração atual selecionada',
-      isRecommended: false,
-      isActive: true,
-      solvedPrice: activeGoalSolvedPrice,
-      applyMode: profitGoalMode,
-      applyTargetValue:
-        profitGoalMode === 'custom_reais'
-          ? options.hitsTargetProfitReais
-          : options.hitsTargetProfitPct,
-      note: 'Cenário calculado para a meta personalizada informada.',
-    });
+    const isAlreadyRecoveryRow =
+      storeReferenceStatus !== 'profit' &&
+      profitGoalMode === 'custom_reais' &&
+      Math.abs((options.hitsTargetProfitReais ?? 0) - positiveRecoveryTargetReais) < 0.05;
+    if (!isAlreadyRecoveryRow) {
+      pushScenario({
+        id: 'custom_goal',
+        label:
+          profitGoalMode === 'custom_reais'
+            ? `Meta personalizada (${formatReais(options.hitsTargetProfitReais ?? positiveRecoveryTargetReais)})`
+            : `Meta personalizada (${(options.hitsTargetProfitPct ?? targetMarginPct).toFixed(1).replace('.', ',')}%)`,
+        subtitle: 'Configuração atual selecionada',
+        isRecommended: false,
+        isActive: true,
+        solvedPrice: activeGoalSolvedPrice,
+        applyMode: profitGoalMode,
+        applyTargetValue:
+          profitGoalMode === 'custom_reais'
+            ? options.hitsTargetProfitReais
+            : options.hitsTargetProfitPct,
+        note: 'Cenário calculado para a meta personalizada informada.',
+      });
+    }
   }
 
   if (
@@ -1105,11 +1349,13 @@ function computeIfoodHitsChannelSimulation(params: {
       isActive: true,
       solvedPrice: productPrice,
       note:
-        profitReais < 0
+        profitReais < -0.005
           ? 'Gera prejuízo na operação.'
-          : profitReais + 0.01 < baseStoreProfitReais
-          ? 'Lucro inferior ao recomendado para preservar a loja.'
-          : 'Lucro acima ou igual à referência da loja.',
+          : profitReais <= 0.005
+          ? 'Apenas atinge o ponto de equilíbrio (lucro zero).'
+          : storeReferenceStatus === 'profit' && profitReais + 0.01 < storeReferenceProfitReais
+          ? 'Lucro inferior à referência atual da loja.'
+          : 'Lucro positivo acima ou igual à referência da loja.',
     });
   }
 
@@ -1127,20 +1373,20 @@ function computeIfoodHitsChannelSimulation(params: {
     pushScenario({
       id: 'recommended_delivery',
       label: 'Entrega recomendada (cliente paga excedente)',
-      subtitle: `Recupera ${freight.storeAbsorbedFreightPerOrder.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}/pedido`,
+      subtitle: `Recupera ${formatReais(freight.storeAbsorbedFreightPerOrder)}/pedido`,
       isRecommended: false,
       isActive: false,
       solvedPrice: optimalDeliveryPrice,
       drain: 0,
       customFreight: recFreight.customerFreightPaidPerOrder,
       applyFreightMode: 'customer_pays_excess',
-      note: 'Ao repassar o excedente acima de R$ 6,99 ao cliente, o preço cai e o lucro é preservado.',
+      note: 'Ao configurar a taxa total real no app, a loja deixa de absorver o frete e recupera margem.',
     });
   }
 
   const refMeta = Math.max(targetMarginPct, 15);
   let scaleTier: PriceScaleTier = 'nao_recomendado';
-  if (profitReais <= 0) {
+  if (profitReais <= 0.005) {
     scaleTier = 'nao_recomendado';
   } else if (profitPctOnPrice > 40) {
     scaleTier = 'esplendido';
@@ -1159,20 +1405,13 @@ function computeIfoodHitsChannelSimulation(params: {
       ? 'Esplêndido! Lucro acima de 40%.'
       : scaleTier === 'magnifico'
       ? 'Magnífico! Acima da sua meta no Hits.'
+      : storeReferenceSource === 'practiced'
+      ? 'Lucro praticado preservado no iFood Hits'
       : 'Lucro preservado no iFood Hits';
   let statusDescription =
     scaleTier === 'esplendido'
       ? 'Rentabilidade excepcional no iFood Hits: lucro líquido acima de 40% após cupom, taxas e custos.'
-      : `Para manter seu lucro atual, recomendamos cadastrar ${productPrice.toLocaleString('pt-BR', {
-          style: 'currency',
-          currency: 'BRL',
-        })} (o cliente pagará ${productChargedToCustomer.toLocaleString('pt-BR', {
-          style: 'currency',
-          currency: 'BRL',
-        })} com cupom de ${discountInfo.automaticDiscount.toLocaleString('pt-BR', {
-          style: 'currency',
-          currency: 'BRL',
-        })}).`;
+      : `Para manter seu lucro atual (${formatReais(storeReferenceProfitReais)}), recomendamos cadastrar ${formatReais(productPrice)} (o cliente pagará ${formatReais(productChargedToCustomer)} com cupom de ${formatReais(discountInfo.automaticDiscount)}).`;
 
   if (!hasViableSolution) {
     tone = 'loss';
@@ -1181,6 +1420,11 @@ function computeIfoodHitsChannelSimulation(params: {
     statusDescription =
       infeasibleSolutionMessage ||
       'A soma de taxas do iFood, CFI e margem desejada impede solução positiva.';
+  } else if (isEstimateOnly) {
+    tone = profitReais < -0.005 ? 'loss' : 'warning';
+    promoOutcome = profitReais < -0.005 ? 'prejuizo' : 'abaixo_meta';
+    statusHeadline = 'Estimativa preliminar no iFood Hits (dados contratuais pendentes)';
+    statusDescription = `Faltam informações contratuais indispensáveis (${missingContractualData.join('; ')}). O valor de ${formatReais(productPrice)} é apenas uma estimativa e não constitui recomendação financeira definitiva.`;
   } else if (cmvReais <= 0 && productPrice <= 0) {
     tone = 'warning';
     promoOutcome = 'abaixo_meta';
@@ -1191,26 +1435,37 @@ function computeIfoodHitsChannelSimulation(params: {
     tone = 'loss';
     promoOutcome = 'prejuizo';
     statusHeadline = 'Atenção: este cenário gera prejuízo';
-    statusDescription = `Cada venda neste valor no iFood Hits consome ${Math.abs(profitReais).toLocaleString('pt-BR', {
-      style: 'currency',
-      currency: 'BRL',
-    })} do seu caixa após CMV, CFI, frete e taxas.`;
+    statusDescription = `Cada venda neste valor no iFood Hits consome ${formatReais(Math.abs(profitReais))} do seu caixa após CMV, CFI, frete e taxas.`;
+  } else if (storeReferenceStatus === 'loss' && profitGoalMode === 'preserve_store_reais') {
+    tone = 'warning';
+    promoOutcome = 'abaixo_meta';
+    statusHeadline = 'Ponto de equilíbrio no iFood Hits (loja já opera em prejuízo)';
+    statusDescription =
+      recoveryRegistrationPrice !== null
+        ? `Seu preço praticado na loja (${formatReais(storeReferencePrice)}) gera prejuízo de ${formatReais(storeReferenceProfitReais)}. O valor de ${formatReais(productPrice)} apenas zera a perda (ponto de equilíbrio). Para recuperar margem (${formatReais(positiveRecoveryTargetReais)}/un.), cadastre ${formatReais(recoveryRegistrationPrice)}.`
+        : `Seu preço praticado na loja (${formatReais(storeReferencePrice)}) gera prejuízo de ${formatReais(storeReferenceProfitReais)}. Este valor apenas atinge o ponto de equilíbrio (R$ 0,00). Defina uma meta positiva para gerar lucro.`;
+  } else if (storeReferenceStatus === 'breakeven' && profitGoalMode === 'preserve_store_reais') {
+    tone = 'warning';
+    promoOutcome = 'abaixo_meta';
+    statusHeadline = 'Ponto de equilíbrio no iFood Hits (lucro R$ 0,00)';
+    statusDescription = `A referência atual da loja (${formatReais(storeReferencePrice)}) está no ponto de equilíbrio (R$ 0,00). O preço ${formatReais(productPrice)} apenas empata custos e taxas; escolha uma meta positiva em R$ ou % para gerar lucro.`;
+  } else if (profitReais <= 0.005) {
+    tone = 'warning';
+    promoOutcome = 'abaixo_meta';
+    statusHeadline = 'No limite do ponto de equilíbrio (R$ 0,00)';
+    statusDescription = `O preço ${formatReais(productPrice)} apenas empata custos e taxas (lucro zero). Defina uma meta positiva para gerar lucro líquido.`;
   } else if (profitPctOnStoreBase + 0.05 < targetMarginPct) {
     tone = 'warning';
     promoOutcome = 'abaixo_meta';
     statusHeadline =
-      profitReais <= 0.01
-        ? 'No limite do ponto de equilíbrio'
+      storeReferenceSource === 'practiced' && profitGoalMode === 'preserve_store_reais'
+        ? 'Lucro praticado preservado (abaixo da meta configurada)'
         : 'Margem abaixo da meta no iFood Hits';
     statusDescription =
-      storePreservingSolvedPrice !== null
-        ? `Neste cenário seu lucro cai para ${profitReais.toLocaleString('pt-BR', {
-            style: 'currency',
-            currency: 'BRL',
-          })}. Para preservar o lucro da loja, o preço recomendado no iFood é ${storePreservingSolvedPrice.toLocaleString(
-            'pt-BR',
-            { style: 'currency', currency: 'BRL' }
-          )}.`
+      storeReferenceSource === 'practiced' && profitGoalMode === 'preserve_store_reais'
+        ? `O preço ${formatReais(productPrice)} preserva exatamente os ${formatReais(storeReferenceProfitReais)} do seu preço praticado na loja (${storeReferenceProfitPct.toFixed(1).replace('.', ',')}%), embora esteja abaixo da meta ideal configurada (${targetMarginPct.toFixed(1).replace('.', ',')}%).`
+        : recoveryRegistrationPrice !== null
+        ? `Neste cenário seu lucro cai para ${formatReais(profitReais)}. Para preservar o lucro configurado da loja, o preço recomendado no iFood é ${formatReais(recoveryRegistrationPrice)}.`
         : 'O lucro está abaixo da meta configurada para a loja.';
   }
 
@@ -1279,6 +1534,16 @@ function computeIfoodHitsChannelSimulation(params: {
       outOfRangeMessage: discountInfo.outOfRangeMessage,
       productAfterDiscount: discountInfo.productAfterDiscount,
       feeBaseReais,
+      storeReferencePrice,
+      storeReferenceProfitReais,
+      storeReferenceProfitPct,
+      storeReferenceSource,
+      storeReferenceStatus,
+      storeLossAlert,
+      breakEvenRegistrationPrice: breakEvenSolvedPrice,
+      recoveryRegistrationPrice,
+      isEstimateOnly,
+      missingContractualData,
       freightMode: freight.freightMode,
       itemsPerOrder: freight.itemsPerOrder,
       hasConfiguredItemsPerOrder: freight.hasConfiguredItemsPerOrder,
@@ -1301,7 +1566,7 @@ function computeIfoodHitsChannelSimulation(params: {
       productOnlyProfitReais,
       productOnlyProfitPctOnPrice,
       profitGoalMode,
-      recommendedRegistrationPrice: storePreservingSolvedPrice,
+      recommendedRegistrationPrice,
       hasViableSolution,
       infeasibleSolutionMessage,
       commercialComparison,
