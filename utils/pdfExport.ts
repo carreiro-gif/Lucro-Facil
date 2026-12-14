@@ -2,6 +2,7 @@ import jsPDF from 'jspdf';
 import autoTable, { UserOptions } from 'jspdf-autotable';
 import { Product, Combo, Ingredient, Expense, MonthlyData, CfiConfig, PlatformConfig, MenuCategory, SalesTransaction, CategoryRankingItem, RealtimeMonthMetrics } from '../types';
 import { isJuridicaExpense } from './expenseUtils';
+import { computeProductPricingSnapshot } from '../components/pricing/pricingCalc';
 
 // Formatters
 export const formatCurrency = (val: number): string => {
@@ -124,9 +125,10 @@ export const exportPricingReport = (params: {
   cfiTotal: number;
   menuCategories: MenuCategory[];
   products: Product[];
+  platformConfig: PlatformConfig;
   getProductCMV: (prod: Product) => number;
 }) => {
-  const { storeName, cfiTotal, menuCategories, products, getProductCMV } = params;
+  const { storeName, cfiTotal, menuCategories, products, platformConfig, getProductCMV } = params;
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
   
   const startY = drawDocumentHeader(
@@ -152,18 +154,6 @@ export const exportPricingReport = (params: {
 
   const tableBody: any[] = [];
 
-  const calculateStorePrice = (cmv: number, profitMargin: number) => {
-    const totalDeductions = (cfiTotal + profitMargin) / 100;
-    if (totalDeductions >= 1) return 0;
-    return cmv / (1 - totalDeductions);
-  };
-
-  const calculateMarketplacePrice = (pvLoja: number, feesPct: number, delivery: number, ci: number, coupon: number) => {
-    const denominator = 1 - (feesPct / 100);
-    if (denominator <= 0) return 0;
-    return (pvLoja + delivery + ci + coupon) / denominator;
-  };
-
   const catNames = [...sortedCategories.map(c => c.name), 'Sem Categoria'];
 
   catNames.forEach(catName => {
@@ -173,87 +163,60 @@ export const exportPricingReport = (params: {
     // Category Header Row spanning all columns
     tableBody.push([
       { 
-        content: `📂 ${catName.toUpperCase()} (${groupProds.length} ${groupProds.length === 1 ? 'item' : 'itens'})`, 
+        content: `CATEGORIA: ${catName.toUpperCase()} (${groupProds.length} ${groupProds.length === 1 ? 'item' : 'itens'})`, 
         colSpan: 25, 
         styles: { 
           fillColor: [230, 235, 245], 
           textColor: [26, 26, 46], 
           fontStyle: 'bold', 
           fontSize: 7.5,
-          halign: 'left'
+          halign: 'left',
+          cellPadding: { top: 1.8, right: 2, bottom: 1.8, left: 2 }
         } 
       }
     ]);
 
     groupProds.forEach(prod => {
       const cmv = getProductCMV(prod);
-      const margin = prod.pricing?.profitMargin !== undefined ? prod.pricing.profitMargin : 20;
-      const pvLoja = calculateStorePrice(cmv, margin);
-
-      // iFood
-      const ifoodFee = prod.pricing?.ifood?.fee ?? 12;
-      const ifoodOnline = prod.pricing?.ifood?.onlinePayment ?? 3.2;
-      const ifoodAntec = prod.pricing?.ifood?.anticipation ?? 2;
-      const ifoodDelivery = prod.pricing?.ifood?.delivery ?? 0;
-      const ifoodCoupon = prod.pricing?.ifood?.coupon ?? 0;
-      const ifoodCI = prod.pricing?.ifood?.ciValue ?? 0;
-      const ifoodTotalFee = ifoodFee + ifoodOnline + ifoodAntec;
-      const pvIfood = calculateMarketplacePrice(pvLoja, ifoodTotalFee, ifoodDelivery, 0, ifoodCoupon);
-      const pvCI = calculateMarketplacePrice(pvLoja, ifoodTotalFee, ifoodDelivery, ifoodCI, ifoodCoupon);
-
-      // 99Food
-      const food99Fee = prod.pricing?.food99?.fee ?? 12;
-      const food99Online = prod.pricing?.food99?.onlinePayment ?? 3.2;
-      const food99Delivery = prod.pricing?.food99?.delivery ?? 0;
-      const food99Antec = prod.pricing?.food99?.anticipation ?? 1.9;
-      const food99Coupon = prod.pricing?.food99?.coupon ?? 0;
-      const food99TotalFee = food99Fee + food99Online + food99Antec;
-      const pvFood99 = calculateMarketplacePrice(pvLoja, food99TotalFee, food99Delivery, 0, food99Coupon);
-
-      // Keeta
-      const keetaFee = prod.pricing?.keeta?.fee ?? 12;
-      const keetaOnline = prod.pricing?.keeta?.onlinePayment ?? 3.2;
-      const keetaDelivery = prod.pricing?.keeta?.delivery ?? 0;
-      const keetaAntec = prod.pricing?.keeta?.anticipation ?? 0;
-      const keetaCoupon = prod.pricing?.keeta?.coupon ?? 0;
-      const keetaTotalFee = keetaFee + keetaOnline + keetaAntec;
-      const pvKeeta = calculateMarketplacePrice(pvLoja, keetaTotalFee, keetaDelivery, 0, keetaCoupon);
+      const snap = computeProductPricingSnapshot(prod, cmv, cfiTotal, platformConfig);
 
       tableBody.push([
         prod.name,
-        formatCurrency(cmv),
+        formatCurrency(snap.cmv),
         formatPct(cfiTotal),
-        formatPct(margin),
-        formatCurrency(pvLoja),
+        formatPct(snap.profitMargin),
+        formatCurrency(snap.storePrice),
         // iFood
-        formatPct(ifoodFee),
-        formatPct(ifoodOnline),
-        formatPct(ifoodAntec),
-        formatCurrency(ifoodDelivery),
-        formatCurrency(ifoodCoupon),
-        formatCurrency(pvIfood),
-        formatCurrency(ifoodCI),
-        formatCurrency(pvCI),
+        formatPct(snap.ifood.fee),
+        formatPct(snap.ifood.onlinePayment),
+        formatPct(snap.ifood.anticipation),
+        formatCurrency(snap.ifood.delivery),
+        formatCurrency(snap.ifood.coupon),
+        formatCurrency(snap.ifood.price),
+        formatCurrency(snap.ifood.ciValue),
+        formatCurrency(snap.ifood.ciPrice),
         // 99Food
-        formatPct(food99Fee),
-        formatPct(food99Online),
-        formatCurrency(food99Delivery),
-        formatPct(food99Antec),
-        formatCurrency(food99Coupon),
-        formatCurrency(pvFood99),
+        formatPct(snap.food99.fee),
+        formatPct(snap.food99.onlinePayment),
+        formatCurrency(snap.food99.delivery),
+        formatPct(snap.food99.anticipation),
+        formatCurrency(snap.food99.coupon),
+        formatCurrency(snap.food99.price),
         // Keeta
-        formatPct(keetaFee),
-        formatPct(keetaOnline),
-        formatCurrency(keetaDelivery),
-        formatPct(keetaAntec),
-        formatCurrency(keetaCoupon),
-        formatCurrency(pvKeeta),
+        formatPct(snap.keeta.fee),
+        formatPct(snap.keeta.onlinePayment),
+        formatCurrency(snap.keeta.delivery),
+        formatPct(snap.keeta.anticipation),
+        formatCurrency(snap.keeta.coupon),
+        formatCurrency(snap.keeta.price),
       ]);
     });
   });
 
   autoTable(doc, {
     startY: startY,
+    rowPageBreak: 'avoid',
+    tableWidth: 282,
     head: [[
       { content: 'Produto', styles: { halign: 'left' } },
       'CMV+Emb', 'CFI %', 'Lucro %', 'PV Loja',
@@ -264,32 +227,76 @@ export const exportPricingReport = (params: {
     body: tableBody,
     theme: 'grid',
     styles: {
-      fontSize: 5.5,
-      cellPadding: 1.2,
+      fontSize: 5.3,
+      cellPadding: { top: 1.3, right: 0.6, bottom: 1.3, left: 0.6 },
       textColor: [31, 41, 55],
       lineColor: [220, 225, 230],
       lineWidth: 0.2,
-      halign: 'center'
+      halign: 'center',
+      valign: 'middle',
+      overflow: 'linebreak'
     },
     headStyles: {
       fillColor: [26, 26, 46],
       textColor: [255, 255, 255],
       fontStyle: 'bold',
-      fontSize: 5.5,
-      halign: 'center'
+      fontSize: 5.0,
+      cellPadding: { top: 1.6, right: 0.5, bottom: 1.6, left: 0.5 },
+      halign: 'center',
+      valign: 'middle'
     },
     alternateRowStyles: {
       fillColor: [250, 250, 252]
     },
     columnStyles: {
-      0: { halign: 'left', fontStyle: 'bold', cellWidth: 28 },
-      4: { fontStyle: 'bold', fillColor: [240, 244, 255] },
-      10: { fontStyle: 'bold', textColor: [180, 20, 20] },
-      12: { fontStyle: 'bold', textColor: [120, 20, 150] },
-      18: { fontStyle: 'bold', textColor: [150, 100, 0] },
-      24: { fontStyle: 'bold', textColor: [20, 120, 30] }
+      0: { halign: 'left', fontStyle: 'bold', cellWidth: 34.0 },
+      1: { cellWidth: 12.0 },
+      2: { cellWidth: 9.0 },
+      3: { cellWidth: 9.5 },
+      4: { fontStyle: 'bold', fillColor: [240, 244, 255], cellWidth: 12.0 },
+      5: { cellWidth: 9.5 },
+      6: { cellWidth: 9.5 },
+      7: { cellWidth: 9.5 },
+      8: { cellWidth: 10.3 },
+      9: { cellWidth: 10.3 },
+      10: { fontStyle: 'bold', textColor: [180, 20, 20], cellWidth: 12.0 },
+      11: { cellWidth: 10.0 },
+      12: { fontStyle: 'bold', textColor: [120, 20, 150], cellWidth: 12.0 },
+      13: { cellWidth: 9.0 },
+      14: { cellWidth: 9.5 },
+      15: { cellWidth: 10.3 },
+      16: { cellWidth: 9.5 },
+      17: { cellWidth: 10.3 },
+      18: { fontStyle: 'bold', textColor: [150, 100, 0], cellWidth: 12.0 },
+      19: { cellWidth: 9.5 },
+      20: { cellWidth: 9.5 },
+      21: { cellWidth: 10.3 },
+      22: { cellWidth: 9.5 },
+      23: { cellWidth: 10.3 },
+      24: { fontStyle: 'bold', textColor: [20, 120, 30], cellWidth: 12.7 }
     },
-    margin: { left: 10, right: 10, bottom: 16 }
+    margin: { left: 7.5, right: 7.5, bottom: 16 },
+    didDrawCell: (data) => {
+      if (data.row.section !== 'body') return;
+      if (data.column.index !== data.table.columns.length - 1) return;
+
+      const bodyRows = data.table.body;
+      const nextRow = bodyRows[data.row.index + 1];
+      const nextNextRow = bodyRows[data.row.index + 2];
+      if (!nextRow || !nextNextRow) return;
+
+      const isNextCategoryHeader = nextRow.cells?.[0]?.colSpan === 25;
+      if (!isNextCategoryHeader) return;
+
+      const pageHeight = doc.internal.pageSize.getHeight();
+      const bottomMargin = data.table.settings.margin.bottom || 16;
+      const remainingAfterCurrent = pageHeight - bottomMargin - (data.cursor.y + data.row.height);
+      const minNeededForHeaderAndFirstItem = nextRow.height + nextNextRow.height;
+
+      if (remainingAfterCurrent < minNeededForHeaderAndFirstItem) {
+        data.cursor.y = pageHeight - bottomMargin;
+      }
+    }
   });
 
   applyFooters(doc);

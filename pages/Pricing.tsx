@@ -634,6 +634,7 @@ const Pricing: React.FC = () => {
                 cfiTotal: totalCfiCost,
                 menuCategories: menuCategories || [],
                 products: sortedProducts,
+                platformConfig,
                 getProductCMV,
               });
             }}
