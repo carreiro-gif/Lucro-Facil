@@ -280,18 +280,48 @@ export const ChannelResultPanel: React.FC<ChannelResultPanelProps> = ({
             {formatMoney(sim.customerPaysTotal)}
           </div>
           <div className="text-xs text-slate-600 dark:text-slate-300 space-y-1 mt-3 pt-2.5 border-t border-slate-200 dark:border-slate-800">
+            {sim.promoType === 'ifood_hits' && sim.hits && (
+              <>
+                <div className="flex justify-between gap-2">
+                  <span>Preço no cardápio:</span>
+                  <strong className="text-slate-900 dark:text-white">
+                    {formatMoney(sim.hits.registrationPrice)}
+                  </strong>
+                </div>
+                {sim.hits.automaticDiscount > 0 && (
+                  <div className="flex justify-between gap-2 text-red-600 dark:text-red-400">
+                    <span>Cupom Hits:</span>
+                    <strong>− {formatMoney(sim.hits.automaticDiscount)}</strong>
+                  </div>
+                )}
+              </>
+            )}
             <div className="flex justify-between gap-2">
-              <span>Valor do produto:</span>
+              <span>{sim.promoType === 'ifood_hits' ? 'Produto após desconto:' : 'Valor do produto:'}</span>
               <strong className="text-slate-900 dark:text-white">
                 {formatMoney(sim.productChargedToCustomer)}
               </strong>
             </div>
             {sim.freightChargedToCustomer > 0 && (
               <div className="flex justify-between gap-2">
-                <span>Frete cobrado:</span>
+                <span>
+                  {sim.promoType === 'ifood_hits' ? 'Frete (excedente):' : 'Frete cobrado:'}
+                </span>
                 <strong className="text-slate-900 dark:text-white">
                   + {formatMoney(sim.freightChargedToCustomer)}
                 </strong>
+              </div>
+            )}
+            {sim.promoType === 'ifood_hits' && sim.hits && sim.hits.storeAbsorbedFreightReais > 0 && (
+              <div className="flex justify-between gap-2 text-amber-700 dark:text-amber-400">
+                <span>Frete absorvido p/ loja:</span>
+                <strong>− {formatMoney(sim.hits.storeAbsorbedFreightReais)}</strong>
+              </div>
+            )}
+            {sim.promoType === 'ifood_hits' && sim.hits && sim.hits.freightSurplusReais > 0 && (
+              <div className="flex justify-between gap-2 text-emerald-700 dark:text-emerald-400">
+                <span>Saldo de frete (separado):</span>
+                <strong>+ {formatMoney(sim.hits.freightSurplusReais)}</strong>
               </div>
             )}
           </div>

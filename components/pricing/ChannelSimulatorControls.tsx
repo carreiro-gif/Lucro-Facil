@@ -20,11 +20,14 @@ import {
   FreightMode,
   PromoType,
   SimulationResult,
+  applyPromoSelection,
+  isPromoIncompatibleWithIfoodHits,
   resolveChannelCommissionPct,
   solvePriceForTargetProfitPercent,
   solvePriceForTargetProfitReais,
 } from './pricingSimulation';
 import { SyncedNumberInput } from './SyncedNumberInput';
+import { IfoodHitsConsultantPanel } from './IfoodHitsConsultantPanel';
 
 interface ChannelSimulatorControlsProps {
   channel: PricingChannelKey;
@@ -167,10 +170,7 @@ export const ChannelSimulatorControls: React.FC<ChannelSimulatorControlsProps> =
   };
 
   const handleSelectPromo = (promoType: PromoType) => {
-    onUpdateOptions((prev) => ({
-      ...prev,
-      promoType,
-    }));
+    onUpdateOptions((prev) => applyPromoSelection(prev, promoType));
   };
 
   const canSaveAsPracticedStore =
@@ -241,6 +241,7 @@ export const ChannelSimulatorControls: React.FC<ChannelSimulatorControlsProps> =
           { id: 'store_coupon', label: 'Cupom da loja', hint: '100% loja' },
           { id: 'smart_campaign', label: 'Campanha inteligente', hint: 'Investimento CI' },
           { id: 'ifood_coupon', label: 'Cupom do iFood', hint: '100% iFood' },
+          { id: 'ifood_hits', label: 'iFood Hits', hint: 'Desconto + frete' },
         ]
       : channel === 'food99'
       ? [
@@ -254,6 +255,8 @@ export const ChannelSimulatorControls: React.FC<ChannelSimulatorControlsProps> =
           { id: 'store_coupon', label: 'Cupom da loja', hint: '100% loja' },
           { id: 'platform_coupon', label: 'Cupom Keeta', hint: 'Subsídio configurável' },
         ];
+
+  const isHitsActive = channel === 'ifood' && options.promoType === 'ifood_hits';
 
   return (
     <section
@@ -283,13 +286,16 @@ export const ChannelSimulatorControls: React.FC<ChannelSimulatorControlsProps> =
         )}
       </div>
 
-      {/* 1. PREÇO SIMULADO VS PREÇO PRATICADO SALVO */}
+      {/* 1. PREÇO SIMULADO VS PREÇO PRATICADO SALVO (APENAS MODO CONVENCIONAL) */}
+      {!isHitsActive && (
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
         {/* Preço simulado */}
         <div className="lg:col-span-7 space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <label className="text-xs font-bold text-slate-700 dark:text-slate-200">
-              Preço simulado ({theme.label})
+              {isHitsActive
+                ? 'Preço de cadastro no iFood Hits'
+                : `Preço simulado (${theme.label})`}
             </label>
             {hasCustomSimulatedPrice && (
               <button
@@ -422,6 +428,7 @@ export const ChannelSimulatorControls: React.FC<ChannelSimulatorControlsProps> =
           </div>
         </div>
       </div>
+      )}
 
       {/* 2. MODALIDADE DE ENTREGA */}
       <div className="space-y-2.5 pt-4 border-t border-slate-100 dark:border-slate-800">
@@ -462,8 +469,8 @@ export const ChannelSimulatorControls: React.FC<ChannelSimulatorControlsProps> =
         </div>
       </div>
 
-      {/* 3. FRETE E LOGÍSTICA (QUANDO HÁ ENTREGA) */}
-      {options.deliveryMode !== 'none' && (
+      {/* 3. FRETE E LOGÍSTICA (MODO CONVENCIONAL QUANDO HÁ ENTREGA) */}
+      {!isHitsActive && options.deliveryMode !== 'none' && (
         <div className="space-y-3 pt-4 border-t border-slate-100 dark:border-slate-800">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200">
             <Truck size={14} className={theme.accentTextClass} />
@@ -593,27 +600,44 @@ export const ChannelSimulatorControls: React.FC<ChannelSimulatorControlsProps> =
               ? 'grid-cols-2'
               : promoChoices.length === 3
               ? 'grid-cols-1 sm:grid-cols-3'
+              : promoChoices.length >= 5
+              ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-5'
               : 'grid-cols-2 sm:grid-cols-4'
           }`}
         >
           {promoChoices.map((promo) => {
             const selected = options.promoType === promo.id;
+            const disabled = isHitsActive && isPromoIncompatibleWithIfoodHits(promo.id);
             return (
               <button
                 key={promo.id}
                 type="button"
+                disabled={disabled}
                 onClick={() => handleSelectPromo(promo.id)}
-                className={`min-h-[48px] px-3 py-2 rounded-xl border text-left transition-all cursor-pointer ${
-                  selected ? theme.selectedButtonClass : UNSELECTED_OPTION_CLASS
+                title={
+                  disabled
+                    ? 'Desabilitado enquanto o iFood Hits está ativo. Saia do Hits para usar promoções convencionais.'
+                    : undefined
+                }
+                className={`min-h-[48px] px-3 py-2 rounded-xl border text-left transition-all ${
+                  disabled
+                    ? 'bg-slate-100 dark:bg-slate-800/40 border-slate-200 dark:border-slate-800 text-slate-400 dark:text-slate-500 opacity-60 cursor-not-allowed'
+                    : selected
+                    ? `${theme.selectedButtonClass} cursor-pointer`
+                    : `${UNSELECTED_OPTION_CLASS} cursor-pointer`
                 }`}
               >
                 <div className="text-xs font-bold leading-tight">{promo.label}</div>
                 <div
                   className={`text-[11px] mt-0.5 ${
-                    selected ? theme.activeSubtext : 'text-slate-500 dark:text-slate-400'
+                    disabled
+                      ? 'text-slate-400 dark:text-slate-500'
+                      : selected
+                      ? theme.activeSubtext
+                      : 'text-slate-500 dark:text-slate-400'
                   }`}
                 >
-                  {promo.hint}
+                  {disabled ? 'Incompatível c/ Hits' : promo.hint}
                 </div>
               </button>
             );
@@ -753,9 +777,21 @@ export const ChannelSimulatorControls: React.FC<ChannelSimulatorControlsProps> =
             </div>
           </div>
         )}
+        {isHitsActive && simulation.hits && (
+          <IfoodHitsConsultantPanel
+            snapshot={snapshot}
+            options={options}
+            simulation={simulation}
+            theme={theme}
+            targetMarginPct={targetMarginPct}
+            onUpdateOptions={onUpdateOptions}
+            onExitHits={() => handleSelectPromo('none')}
+          />
+        )}
       </div>
 
-      {/* 5. SIMULAÇÃO POR LUCRO DESEJADO (R$ E %) */}
+      {/* 5. SIMULAÇÃO POR LUCRO DESEJADO (R$ E % — MODO CONVENCIONAL) */}
+      {!isHitsActive && (
       <div
         data-testid="desired-profit-controls"
         className="space-y-3 pt-4 border-t border-slate-100 dark:border-slate-800"
@@ -858,6 +894,7 @@ export const ChannelSimulatorControls: React.FC<ChannelSimulatorControlsProps> =
           </div>
         </div>
       </div>
+      )}
     </section>
   );
 };

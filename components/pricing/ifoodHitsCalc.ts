@@ -1,0 +1,788 @@
+export interface IfoodHitsBracket {
+  id: string;
+  minPrice: number;
+  maxPrice: number;
+  discount: number;
+  label: string;
+}
+
+/**
+ * Tabela oficial progressiva de cupons do iFood Hits (por limite superior):
+ * - Até R$ 24,99 -> R$ 5,00
+ * - Até R$ 39,99 -> R$ 8,00
+ * - Até R$ 59,99 -> R$ 10,00
+ * - Até R$ 79,99 -> R$ 12,00
+ * - Acima de R$ 79,99 -> R$ 12,00
+ */
+export const IFOOD_HITS_BRACKETS: readonly IfoodHitsBracket[] = [
+  {
+    id: 'faixa_1',
+    minPrice: 0.01,
+    maxPrice: 24.99,
+    discount: 5.0,
+    label: 'Até R$ 24,99',
+  },
+  {
+    id: 'faixa_2',
+    minPrice: 25.0,
+    maxPrice: 39.99,
+    discount: 8.0,
+    label: 'R$ 25,00 a R$ 39,99',
+  },
+  {
+    id: 'faixa_3',
+    minPrice: 40.0,
+    maxPrice: 59.99,
+    discount: 10.0,
+    label: 'R$ 40,00 a R$ 59,99',
+  },
+  {
+    id: 'faixa_4',
+    minPrice: 60.0,
+    maxPrice: 79.99,
+    discount: 12.0,
+    label: 'R$ 60,00 a R$ 79,99',
+  },
+  {
+    id: 'faixa_5',
+    minPrice: 80.0,
+    maxPrice: Number.POSITIVE_INFINITY,
+    discount: 12.0,
+    label: 'Acima de R$ 79,99',
+  },
+] as const;
+
+export const IFOOD_HITS_FREIGHT_SUBSIDY_CAP = 6.99;
+export const IFOOD_HITS_MIN_ELIGIBLE_PRICE = 15.0;
+export const IFOOD_HITS_MAX_ELIGIBLE_PRICE = 80.0;
+
+export type HitsProgramEligibilityStatus =
+  | 'eligible'
+  | 'below_min_program'
+  | 'above_max_program'
+  | 'zero';
+
+export type HitsFreightMode =
+  | 'customer_pays_excess'
+  | 'store_absorbs_excess'
+  | 'custom_fee';
+
+export type HitsProfitGoalMode =
+  | 'preserve_store_reais'
+  | 'same_store_pct'
+  | 'custom_pct'
+  | 'custom_reais'
+  | 'manual_price';
+
+export interface IfoodHitsDiscountInfo {
+  registrationPrice: number;
+  hasAutomaticBracket: boolean;
+  automaticDiscount: number;
+  bracket: IfoodHitsBracket | null;
+  productAfterDiscount: number;
+  eligibilityStatus: HitsProgramEligibilityStatus;
+  eligibilityAlert: string | null;
+  /** Mantido para compatibilidade com consumidores existentes */
+  outOfRangeMessage: string | null;
+}
+
+export interface IfoodHitsFreightBreakdown {
+  isPartnerDelivery: boolean;
+  freightMode: HitsFreightMode;
+  itemsPerOrder: number;
+  hasConfiguredItemsPerOrder: boolean;
+
+  /** Valores por pedido */
+  courierCostPerOrder: number;
+  appDeliveryFeePerOrder: number;
+  subsidyCap: number;
+  freightSubsidyPerOrder: number;
+  freightExcessPerOrder: number;
+  customerFreightPaidPerOrder: number;
+  storeAbsorbedFreightPerOrder: number;
+  freightSurplusPerOrder: number;
+  freightNetBalancePerOrder: number;
+
+  /** Valores alocados por unidade (com rateio por média de produtos por pedido) */
+  courierCost: number;
+  freightSubsidy: number;
+  freightExcess: number;
+  customerFreightPaid: number;
+  storeAbsorbedFreight: number;
+  freightSurplus: number;
+  freightNetBalance: number;
+
+  excessResponsibilityLabel: string;
+}
+
+export interface HitsCommercialComparison {
+  storeReferencePrice: number;
+  registrationPrice: number;
+  customerProductPaid: number;
+  isBelowStorePrice: boolean;
+  differenceVsStoreReais: number;
+  recommendedFloorRegistrationPrice: number | null;
+  alertMessage: string | null;
+}
+
+export interface HitsDeliveryConsultantAdvice {
+  status: 'adequada' | 'atencao' | 'prejuizo_frete';
+  headline: string;
+  summary: string;
+  recommendedFreightMode: HitsFreightMode | null;
+  recommendedAppDeliveryFee: number | null;
+  profitGainIfRecommendedReais: number;
+  tips: string[];
+}
+
+export interface HitsScenarioComparisonItem {
+  id:
+    | 'recommended_store_profit'
+    | 'same_store_pct'
+    | 'reduced_margin'
+    | 'custom_goal'
+    | 'current_manual'
+    | 'recommended_delivery';
+  label: string;
+  subtitle: string;
+  isRecommended: boolean;
+  isActive: boolean;
+  feasible: boolean;
+  registrationPrice: number | null;
+  automaticDiscount: number;
+  customerProductPrice: number | null;
+  customerFreight: number;
+  profitReais: number | null;
+  profitPct: number | null;
+  storeFreightAbsorbed: number;
+  freightSurplus: number;
+  applyMode?: HitsProfitGoalMode;
+  applyTargetValue?: number;
+  applyFreightMode?: HitsFreightMode;
+  note: string;
+}
+
+export interface IfoodHitsDetails {
+  registrationPrice: number;
+  automaticDiscount: number;
+  hasAutomaticBracket: boolean;
+  bracketLabel: string | null;
+  eligibilityStatus: HitsProgramEligibilityStatus;
+  eligibilityAlert: string | null;
+  outOfRangeMessage: string | null;
+  productAfterDiscount: number;
+  feeBaseReais: number;
+
+  /** Detalhes de entrega e frete */
+  freightMode: HitsFreightMode;
+  itemsPerOrder: number;
+  hasConfiguredItemsPerOrder: boolean;
+  courierCostPerOrder: number;
+  appDeliveryFeePerOrder: number;
+  freightSubsidyCap: number;
+  freightSubsidyPerOrder: number;
+  freightExcessPerOrder: number;
+  customerFreightPaidPerOrder: number;
+  storeAbsorbedFreightPerOrder: number;
+  freightSurplusPerOrder: number;
+
+  /** Valores alocados ao item simulado */
+  freightSubsidyReais: number;
+  freightExcessReais: number;
+  storeAbsorbedFreightReais: number;
+  freightSurplusReais: number;
+  freightNetBalanceReais: number;
+  excessResponsibilityLabel: string;
+
+  /** Repasses e lucro separado do produto */
+  productNetTransferReais: number;
+  platformNetTransferReais: number;
+  productOnlyProfitReais: number;
+  productOnlyProfitPctOnPrice: number;
+
+  /** Metas e consultoria */
+  profitGoalMode: HitsProfitGoalMode;
+  recommendedRegistrationPrice: number | null;
+  hasViableSolution: boolean;
+  infeasibleSolutionMessage: string | null;
+  commercialComparison: HitsCommercialComparison;
+  deliveryConsultant: HitsDeliveryConsultantAdvice;
+  scenarios: HitsScenarioComparisonItem[];
+
+  summaryDescription: string;
+}
+
+export function roundToCents(value: number): number {
+  return Math.round((Number.isFinite(value) ? value : 0) * 100) / 100;
+}
+
+/**
+ * Identifica a faixa automática de cupom do iFood Hits pelo preço de cadastro,
+ * separando a regra da tabela de cupons da elegibilidade oficial do programa.
+ */
+export function getIfoodHitsDiscountInfo(registrationPrice: number): IfoodHitsDiscountInfo {
+  const safePrice = Math.max(0, Number.isFinite(registrationPrice) ? registrationPrice : 0);
+  const roundedPrice = roundToCents(safePrice);
+
+  if (roundedPrice <= 0) {
+    return {
+      registrationPrice: 0,
+      hasAutomaticBracket: false,
+      automaticDiscount: 0,
+      bracket: null,
+      productAfterDiscount: 0,
+      eligibilityStatus: 'zero',
+      eligibilityAlert: 'Informe um preço de cadastro ou uma meta de lucro para calcular o iFood Hits.',
+      outOfRangeMessage: null,
+    };
+  }
+
+  const matched =
+    IFOOD_HITS_BRACKETS.find(
+      (b) => roundedPrice >= b.minPrice && roundedPrice <= b.maxPrice
+    ) || IFOOD_HITS_BRACKETS[IFOOD_HITS_BRACKETS.length - 1];
+
+  const effectiveDiscount = Math.min(safePrice, matched.discount);
+  const productAfterDiscount = Math.max(0, safePrice - effectiveDiscount);
+
+  let eligibilityStatus: HitsProgramEligibilityStatus = 'eligible';
+  let eligibilityAlert: string | null = null;
+
+  if (roundedPrice < IFOOD_HITS_MIN_ELIGIBLE_PRICE) {
+    eligibilityStatus = 'below_min_program';
+    eligibilityAlert =
+      'Atenção de elegibilidade: o preço calculado está abaixo de R$ 15,00 (piso documentado de elegibilidade do iFood Hits). O cupom de R$ 5,00 da tabela foi aplicado normalmente na simulação.';
+  } else if (roundedPrice > IFOOD_HITS_MAX_ELIGIBLE_PRICE) {
+    eligibilityStatus = 'above_max_program';
+    eligibilityAlert =
+      'Atenção de elegibilidade: o preço calculado supera R$ 80,00 (teto documentado de elegibilidade do iFood Hits). O cupom máximo configurado de R$ 12,00 foi mantido sem alterações.';
+  }
+
+  return {
+    registrationPrice: safePrice,
+    hasAutomaticBracket: true,
+    automaticDiscount: effectiveDiscount,
+    bracket: matched,
+    productAfterDiscount,
+    eligibilityStatus,
+    eligibilityAlert,
+    outOfRangeMessage: eligibilityAlert,
+  };
+}
+
+/**
+ * Calcula separadamente custo real da entrega, taxa cobrada no app, subsídio do Hits (até R$ 6,99),
+ * excedente, parcela paga pelo cliente, parcela absorvida pela loja, saldo positivo e rateio por item.
+ */
+export function calculateIfoodHitsFreightBreakdown(params: {
+  deliveryCostPaid: number;
+  isPartnerDelivery?: boolean;
+  freightMode?: HitsFreightMode;
+  customDeliveryFee?: number;
+  itemsPerOrder?: number | null;
+}): IfoodHitsFreightBreakdown {
+  const {
+    deliveryCostPaid,
+    isPartnerDelivery = false,
+    freightMode = 'customer_pays_excess',
+    customDeliveryFee,
+    itemsPerOrder: rawItemsPerOrder = null,
+  } = params;
+
+  const hasConfiguredItemsPerOrder =
+    rawItemsPerOrder !== null && Number.isFinite(rawItemsPerOrder) && rawItemsPerOrder > 0;
+  const itemsPerOrder = hasConfiguredItemsPerOrder
+    ? Math.max(1, Number(rawItemsPerOrder))
+    : 1;
+
+  if (isPartnerDelivery) {
+    const partnerLogisticsCost = Math.max(
+      0,
+      Number.isFinite(deliveryCostPaid) ? deliveryCostPaid : 0
+    );
+    const allocatedCourier = partnerLogisticsCost / itemsPerOrder;
+    return {
+      isPartnerDelivery: true,
+      freightMode,
+      itemsPerOrder,
+      hasConfiguredItemsPerOrder,
+      courierCostPerOrder: partnerLogisticsCost,
+      appDeliveryFeePerOrder: 0,
+      subsidyCap: IFOOD_HITS_FREIGHT_SUBSIDY_CAP,
+      freightSubsidyPerOrder: 0,
+      freightExcessPerOrder: 0,
+      customerFreightPaidPerOrder: 0,
+      storeAbsorbedFreightPerOrder: partnerLogisticsCost,
+      freightSurplusPerOrder: 0,
+      freightNetBalancePerOrder: -partnerLogisticsCost,
+      courierCost: allocatedCourier,
+      freightSubsidy: 0,
+      freightExcess: 0,
+      customerFreightPaid: 0,
+      storeAbsorbedFreight: allocatedCourier,
+      freightSurplus: 0,
+      freightNetBalance: -allocatedCourier,
+      excessResponsibilityLabel:
+        partnerLogisticsCost > 0
+          ? 'Entrega parceira iFood + taxa logística contratual adicional'
+          : 'Entrega parceira iFood (logística operada via comissão contratual)',
+    };
+  }
+
+  const courierCostPerOrder = Math.max(
+    0,
+    Number.isFinite(deliveryCostPaid) ? deliveryCostPaid : 0
+  );
+
+  let appDeliveryFeePerOrder = courierCostPerOrder;
+  if (freightMode === 'store_absorbs_excess') {
+    appDeliveryFeePerOrder = Math.min(courierCostPerOrder, IFOOD_HITS_FREIGHT_SUBSIDY_CAP);
+  } else if (freightMode === 'custom_fee') {
+    appDeliveryFeePerOrder = Math.max(
+      0,
+      Number.isFinite(customDeliveryFee) ? Number(customDeliveryFee) : courierCostPerOrder
+    );
+  }
+
+  const freightSubsidyPerOrder = roundToCents(
+    Math.min(appDeliveryFeePerOrder, IFOOD_HITS_FREIGHT_SUBSIDY_CAP)
+  );
+  const customerFreightPaidPerOrder = roundToCents(
+    Math.max(0, appDeliveryFeePerOrder - IFOOD_HITS_FREIGHT_SUBSIDY_CAP)
+  );
+  const freightExcessPerOrder = roundToCents(
+    Math.max(0, courierCostPerOrder - IFOOD_HITS_FREIGHT_SUBSIDY_CAP)
+  );
+
+  const freightCollectedPerOrder = freightSubsidyPerOrder + customerFreightPaidPerOrder;
+  const freightNetBalancePerOrder = roundToCents(
+    freightCollectedPerOrder - courierCostPerOrder
+  );
+  const storeAbsorbedFreightPerOrder = roundToCents(Math.max(0, -freightNetBalancePerOrder));
+  const freightSurplusPerOrder = roundToCents(Math.max(0, freightNetBalancePerOrder));
+
+  let excessResponsibilityLabel = 'Sem custo de entrega informado';
+  if (freightSurplusPerOrder > 0) {
+    excessResponsibilityLabel = 'Cliente paga acima do custo (saldo positivo de frete)';
+  } else if (storeAbsorbedFreightPerOrder > 0 && customerFreightPaidPerOrder > 0) {
+    excessResponsibilityLabel = 'Dividido entre cliente e loja';
+  } else if (storeAbsorbedFreightPerOrder > 0) {
+    excessResponsibilityLabel = 'Loja absorve o excedente';
+  } else if (customerFreightPaidPerOrder > 0) {
+    excessResponsibilityLabel = 'Cliente paga o excedente';
+  } else if (courierCostPerOrder > 0) {
+    excessResponsibilityLabel = '100% coberto pelo Hits (sem excedente)';
+  }
+
+  return {
+    isPartnerDelivery: false,
+    freightMode,
+    itemsPerOrder,
+    hasConfiguredItemsPerOrder,
+    courierCostPerOrder,
+    appDeliveryFeePerOrder,
+    subsidyCap: IFOOD_HITS_FREIGHT_SUBSIDY_CAP,
+    freightSubsidyPerOrder,
+    freightExcessPerOrder,
+    customerFreightPaidPerOrder,
+    storeAbsorbedFreightPerOrder,
+    freightSurplusPerOrder,
+    freightNetBalancePerOrder,
+    courierCost: courierCostPerOrder / itemsPerOrder,
+    freightSubsidy: freightSubsidyPerOrder / itemsPerOrder,
+    freightExcess: freightExcessPerOrder / itemsPerOrder,
+    customerFreightPaid: customerFreightPaidPerOrder / itemsPerOrder,
+    storeAbsorbedFreight: storeAbsorbedFreightPerOrder / itemsPerOrder,
+    freightSurplus: freightSurplusPerOrder / itemsPerOrder,
+    freightNetBalance: freightNetBalancePerOrder / itemsPerOrder,
+    excessResponsibilityLabel,
+  };
+}
+
+/**
+ * Resolve o menor preço de cadastro que, após aplicar o cupom automático correspondente à faixa,
+ * entrega pelo menos `minAfterDiscountPrice`, validando matematicamente se o preço pertence à faixa.
+ */
+export function solveIfoodHitsRegistrationPriceForAfterDiscount(
+  minAfterDiscountPrice: number
+): number | null {
+  if (!Number.isFinite(minAfterDiscountPrice) || minAfterDiscountPrice < 0) return null;
+
+  const candidates: number[] = [];
+
+  for (const bracket of IFOOD_HITS_BRACKETS) {
+    const floorForDiscount = Math.max(bracket.minPrice, minAfterDiscountPrice + bracket.discount);
+    const rounded = roundToCents(floorForDiscount);
+
+    if (rounded >= bracket.minPrice && rounded <= bracket.maxPrice) {
+      const check = getIfoodHitsDiscountInfo(rounded);
+      if (
+        check.bracket?.id === bracket.id &&
+        check.productAfterDiscount + 0.01 >= minAfterDiscountPrice
+      ) {
+        candidates.push(rounded);
+      }
+    }
+  }
+
+  if (candidates.length === 0) return null;
+  return Math.min(...candidates);
+}
+
+/**
+ * Resolve o preço de cadastro no iFood Hits necessário para atingir determinado repasse líquido do produto,
+ * considerando comissão, pagamento online e antecipação incidentes após o cupom.
+ */
+export function solveIfoodHitsPriceForRequiredStoreTransfer(
+  requiredProductNetTransfer: number,
+  totalMarketplaceFeesPct: number
+): number | null {
+  const kApp = 1 - totalMarketplaceFeesPct / 100;
+  if (kApp <= 0) return null;
+  const requiredAfterDiscount = Math.max(0, requiredProductNetTransfer) / kApp;
+  return solveIfoodHitsRegistrationPriceForAfterDiscount(requiredAfterDiscount);
+}
+
+/**
+ * Resolve o preço de cadastro no iFood Hits para atingir um lucro líquido desejado em reais (R$).
+ * Considera eventual custo logístico líquido absorvido pela loja (`storeFreightDrainReais`).
+ * Nunca utiliza eventual saldo positivo de frete para reduzir artificialmente o preço do produto.
+ */
+export function solveIfoodHitsPriceForTargetProfitReais(params: {
+  cmvReais: number;
+  totalCfiCostPct: number;
+  totalMarketplaceFeesPct: number;
+  targetProfitReais: number;
+  storeFreightDrainReais?: number;
+}): number | null {
+  const {
+    cmvReais,
+    totalCfiCostPct,
+    totalMarketplaceFeesPct,
+    targetProfitReais,
+    storeFreightDrainReais = 0,
+  } = params;
+  const kCfi = 1 - totalCfiCostPct / 100;
+  const kApp = 1 - totalMarketplaceFeesPct / 100;
+  if (kCfi <= 0 || kApp <= 0) return null;
+
+  const requiredNetTransfer = (cmvReais + targetProfitReais) / kCfi;
+  const requiredProductNetTransfer = requiredNetTransfer + Math.max(0, storeFreightDrainReais);
+  if (requiredProductNetTransfer < 0) return null;
+
+  const requiredAfterDiscount = requiredProductNetTransfer / kApp;
+  return solveIfoodHitsRegistrationPriceForAfterDiscount(requiredAfterDiscount);
+}
+
+/**
+ * Resolve o preço de cadastro no iFood Hits para atingir um lucro líquido desejado em percentual (%)
+ * sobre o preço de cadastro no cardápio do iFood, validando consistência de faixa com tolerância <= R$ 0,01.
+ */
+export function solveIfoodHitsPriceForTargetProfitPercent(params: {
+  cmvReais: number;
+  totalCfiCostPct: number;
+  totalMarketplaceFeesPct: number;
+  targetProfitPct: number;
+  storeFreightDrainReais?: number;
+}): number | null {
+  const {
+    cmvReais,
+    totalCfiCostPct,
+    totalMarketplaceFeesPct,
+    targetProfitPct,
+    storeFreightDrainReais = 0,
+  } = params;
+
+  const kCfi = 1 - totalCfiCostPct / 100;
+  const kApp = 1 - totalMarketplaceFeesPct / 100;
+  const m = targetProfitPct / 100;
+  const denominator = kApp * kCfi - m;
+  if (denominator <= 0) return null;
+
+  const drain = Math.max(0, storeFreightDrainReais);
+  const candidates: number[] = [];
+
+  for (const bracket of IFOOD_HITS_BRACKETS) {
+    const rawCandidate =
+      (cmvReais + (bracket.discount * kApp + drain) * kCfi) / denominator;
+    const rounded = roundToCents(rawCandidate);
+
+    if (rounded >= bracket.minPrice && rounded <= bracket.maxPrice) {
+      const check = getIfoodHitsDiscountInfo(rounded);
+      if (check.bracket?.id === bracket.id) {
+        const netProd = check.productAfterDiscount * kApp;
+        const netStore = netProd - drain;
+        const cfi = Math.max(0, netStore) * (totalCfiCostPct / 100);
+        const profit = netStore - cfi - cmvReais;
+        const expectedProfit = rounded * m;
+        if (Math.abs(profit - expectedProfit) <= 0.02 || rounded === bracket.minPrice) {
+          candidates.push(rounded);
+        }
+      }
+    }
+  }
+
+  if (candidates.length === 0) return null;
+  return Math.min(...candidates);
+}
+
+export function compareHitsVsStorePrice(params: {
+  storeReferencePrice: number;
+  registrationPrice: number;
+  customerProductPaid: number;
+}): HitsCommercialComparison {
+  const { storeReferencePrice, registrationPrice, customerProductPaid } = params;
+  const diff = customerProductPaid - storeReferencePrice;
+  const isBelowStorePrice = storeReferencePrice > 0 && customerProductPaid + 0.005 < storeReferencePrice;
+  const recommendedFloorRegistrationPrice =
+    storeReferencePrice > 0
+      ? solveIfoodHitsRegistrationPriceForAfterDiscount(storeReferencePrice)
+      : null;
+
+  let alertMessage: string | null = null;
+  if (isBelowStorePrice) {
+    const absDiff = Math.abs(diff);
+    alertMessage =
+      recommendedFloorRegistrationPrice !== null
+        ? `Alerta comercial: no iFood Hits o cliente pagará ${formatBrl(customerProductPaid)} pelo produto, ou seja, ${formatBrl(absDiff)} abaixo do preço na loja (${formatBrl(storeReferencePrice)}). Se não for uma ação intencional, recomendamos cadastrar a partir de ${formatBrl(recommendedFloorRegistrationPrice)}.`
+        : `Alerta comercial: no iFood Hits o cliente pagará ${formatBrl(customerProductPaid)}, valor ${formatBrl(absDiff)} menor do que na loja física (${formatBrl(storeReferencePrice)}).`;
+  }
+
+  return {
+    storeReferencePrice,
+    registrationPrice,
+    customerProductPaid,
+    isBelowStorePrice,
+    differenceVsStoreReais: diff,
+    recommendedFloorRegistrationPrice,
+    alertMessage,
+  };
+}
+
+export function buildDeliveryConsultantAdvice(params: {
+  freight: IfoodHitsFreightBreakdown;
+  profitReais: number;
+  targetStoreProfitReais: number;
+  commissionPct: number;
+  ownCommissionPct: number;
+  recommendedPriceCurrentDelivery: number | null;
+  recommendedPriceOptimalDelivery: number | null;
+}): HitsDeliveryConsultantAdvice {
+  const {
+    freight,
+    profitReais,
+    targetStoreProfitReais,
+    commissionPct,
+    ownCommissionPct,
+    recommendedPriceCurrentDelivery,
+    recommendedPriceOptimalDelivery,
+  } = params;
+
+  const tips: string[] = [];
+
+  if (freight.isPartnerDelivery) {
+    const extraCommissionPct = Math.max(0, commissionPct - ownCommissionPct);
+    let summary = `Na Entrega Parceira/Full, a comissão contratual configurada é de ${commissionPct.toFixed(1).replace('.', ',')}%`;
+    if (extraCommissionPct > 0) {
+      summary += ` (+${extraCommissionPct.toFixed(1).replace('.', ',')} p.p. em relação à entrega própria de ${ownCommissionPct.toFixed(1).replace('.', ',')}%)`;
+    }
+    summary += '.';
+
+    if (freight.courierCostPerOrder > 0) {
+      summary += ` Além disso, há taxa logística adicional informada de ${formatBrl(freight.courierCostPerOrder)}/pedido.`;
+      tips.push(
+        `Atenção: além da comissão de ${commissionPct.toFixed(1).replace('.', ',')}%, existe custo logístico adicional de ${formatBrl(freight.courierCostPerOrder)} por pedido (${formatBrl(freight.storeAbsorbedFreight)}/item no rateio atual).`
+      );
+    } else {
+      tips.push(
+        `A entrega Full não tem custo zero: a comissão contratual de ${commissionPct.toFixed(1).replace('.', ',')}% substitui a logística própria e reduz o repasse líquido por pedido.`
+      );
+    }
+
+    tips.push(
+      `No programa iFood Hits, o frete grátis exibido ao cliente considera a regra de subsídio de até ${formatBrl(IFOOD_HITS_FREIGHT_SUBSIDY_CAP)}. Confira no portal do iFood se há cobrança extra para sua distância.`
+    );
+
+    if (
+      recommendedPriceCurrentDelivery !== null &&
+      recommendedPriceOptimalDelivery !== null &&
+      recommendedPriceCurrentDelivery > recommendedPriceOptimalDelivery + 0.05
+    ) {
+      tips.push(
+        `Para manter o mesmo lucro nesta modalidade, o preço de cadastro precisa subir para ${formatBrl(recommendedPriceCurrentDelivery)}.`
+      );
+    }
+
+    return {
+      status: profitReais < 0 ? 'prejuizo_frete' : 'adequada',
+      headline:
+        freight.courierCostPerOrder > 0
+          ? 'Entrega Parceira com custo adicional informado'
+          : 'Entrega Parceira / Full configurada',
+      summary,
+      recommendedFreightMode: null,
+      recommendedAppDeliveryFee: null,
+      profitGainIfRecommendedReais: 0,
+      tips,
+    };
+  }
+
+  // Entrega própria
+  const courier = freight.courierCostPerOrder;
+  const hasProration = freight.hasConfiguredItemsPerOrder && freight.itemsPerOrder > 1;
+
+  if (courier > IFOOD_HITS_FREIGHT_SUBSIDY_CAP) {
+    tips.push(
+      `A entrega custa ${formatBrl(courier)}. O iFood Hits cobre até ${formatBrl(IFOOD_HITS_FREIGHT_SUBSIDY_CAP)}, gerando um excedente de ${formatBrl(freight.freightExcessPerOrder)} por pedido.`
+    );
+  } else if (courier > 0) {
+    tips.push(
+      `Sua entrega custa ${formatBrl(courier)} e fica integralmente dentro do teto de ${formatBrl(IFOOD_HITS_FREIGHT_SUBSIDY_CAP)} do iFood Hits.`
+    );
+  } else {
+    tips.push(
+      'Custo do entregador zerado na simulação. Se você paga diária ou taxa por entrega ao motoboy, informe o custo real por pedido para não superestimar o lucro.'
+    );
+  }
+
+  if (freight.storeAbsorbedFreightPerOrder > 0) {
+    tips.push(
+      `Sua loja está absorvendo ${formatBrl(freight.storeAbsorbedFreightPerOrder)} por pedido de entrega (${formatBrl(freight.storeAbsorbedFreight)} por produto${hasProration ? ` no rateio de ${freight.itemsPerOrder} itens` : ''}).`
+    );
+
+    const recommendedFee = Math.max(courier, IFOOD_HITS_FREIGHT_SUBSIDY_CAP);
+    if (courier > IFOOD_HITS_FREIGHT_SUBSIDY_CAP) {
+      tips.push(
+        `Ajustando a taxa de entrega no app para ${formatBrl(recommendedFee)}, o cliente paga o excedente de ${formatBrl(roundToCents(recommendedFee - IFOOD_HITS_FREIGHT_SUBSIDY_CAP))} e você recupera ${formatBrl(freight.storeAbsorbedFreightPerOrder)} por pedido.`
+      );
+    } else {
+      tips.push(
+        `A taxa cobrada no app (${formatBrl(freight.appDeliveryFeePerOrder)}) está abaixo do custo real (${formatBrl(courier)}). Ajustando a taxa para ${formatBrl(courier)}, o Hits cobre 100% sem perda na loja.`
+      );
+    }
+
+    if (!freight.hasConfiguredItemsPerOrder && freight.storeAbsorbedFreightPerOrder > 0) {
+      const simulated2Items = roundToCents(freight.storeAbsorbedFreightPerOrder / 2);
+      tips.push(
+        `Se a média real da sua loja for de 2 produtos por pedido, o impacto logístico cai para ${formatBrl(simulated2Items)} por item. Selecione o rateio apenas se essa média for real na sua operação.`
+      );
+    }
+
+    const status =
+      profitReais < 0 || profitReais + 0.05 < targetStoreProfitReais
+        ? 'prejuizo_frete'
+        : 'atencao';
+
+    return {
+      status,
+      headline:
+        profitReais < 0
+          ? 'Atenção: o frete absorvido levou o cenário a prejuízo'
+          : `Loja absorvendo ${formatBrl(freight.storeAbsorbedFreightPerOrder)}/pedido no frete`,
+      summary: `Você paga ${formatBrl(courier)} ao entregador, o Hits cobre ${formatBrl(freight.freightSubsidyPerOrder)} e a loja absorve ${formatBrl(freight.storeAbsorbedFreightPerOrder)}/pedido (${formatBrl(freight.storeAbsorbedFreight)}/item).`,
+      recommendedFreightMode: 'customer_pays_excess',
+      recommendedAppDeliveryFee: courier,
+      profitGainIfRecommendedReais: freight.storeAbsorbedFreight,
+      tips,
+    };
+  }
+
+  if (freight.freightSurplusPerOrder > 0) {
+    tips.push(
+      `A taxa cobrada no app (${formatBrl(freight.appDeliveryFeePerOrder)}) supera o custo real do entregador (${formatBrl(courier)}), gerando saldo positivo de frete de ${formatBrl(freight.freightSurplusPerOrder)}/pedido (${formatBrl(freight.freightSurplus)}/item) — exibido separado para não mascarar o lucro do produto.`
+    );
+
+    return {
+      status: 'atencao',
+      headline: `Saldo positivo de frete de ${formatBrl(freight.freightSurplusPerOrder)}/pedido`,
+      summary: `Taxa no app de ${formatBrl(freight.appDeliveryFeePerOrder)} contra custo real de ${formatBrl(courier)}. O saldo de frete fica separado do lucro do produto.`,
+      recommendedFreightMode: 'customer_pays_excess',
+      recommendedAppDeliveryFee: courier,
+      profitGainIfRecommendedReais: 0,
+      tips,
+    };
+  }
+
+  if (!freight.hasConfiguredItemsPerOrder && courier > 0) {
+    tips.push(
+      `Premissa atual: 1 produto por pedido (custo de entrega ${formatBrl(courier)}/pedido). O rateio não foi aplicado automaticamente para não distorcer sua margem.`
+    );
+  } else if (hasProration && courier > 0) {
+    tips.push(
+      `Rateio ativo: média de ${freight.itemsPerOrder} produtos/pedido reduz o custo logístico de referência para ${formatBrl(freight.courierCost)} por produto.`
+    );
+  }
+
+  return {
+    status: 'adequada',
+    headline: 'Configuração de entrega preserva 100% do lucro do produto',
+    summary:
+      courier === 0
+        ? 'Nenhum custo logístico informado para esta entrega.'
+        : freight.customerFreightPaidPerOrder > 0
+        ? `Entrega de ${formatBrl(courier)}: o Hits cobre ${formatBrl(freight.freightSubsidyPerOrder)} e o cliente paga ${formatBrl(freight.customerFreightPaidPerOrder)} de excedente (custo líquido R$ 0,00 para a loja).`
+        : `Entrega de ${formatBrl(courier)} 100% coberta pelo teto de ${formatBrl(IFOOD_HITS_FREIGHT_SUBSIDY_CAP)} do iFood Hits, sem custo para cliente nem para a loja.`,
+    recommendedFreightMode: null,
+    recommendedAppDeliveryFee: null,
+    profitGainIfRecommendedReais: 0,
+    tips,
+  };
+}
+
+function formatBrl(value: number): string {
+  return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+}
+
+/**
+ * Gera a descrição automática do Bloco 4 do extrato refletindo os valores reais da simulação.
+ */
+export function buildIfoodHitsSummaryDescription(params: {
+  discountInfo: IfoodHitsDiscountInfo;
+  freight: IfoodHitsFreightBreakdown;
+  isPartnerDelivery: boolean;
+}): string {
+  const { discountInfo, freight, isPartnerDelivery } = params;
+
+  const discountPart = discountInfo.hasAutomaticBracket
+    ? `cupom automático de ${formatBrl(discountInfo.automaticDiscount)} (${discountInfo.bracket?.label})`
+    : `sem cupom aplicado`;
+
+  const rateioPart =
+    freight.hasConfiguredItemsPerOrder && freight.itemsPerOrder > 1
+      ? ` com rateio de ${freight.itemsPerOrder} produtos/pedido`
+      : '';
+
+  if (isPartnerDelivery) {
+    return freight.courierCostPerOrder > 0
+      ? `Neste produto você ativou o iFood Hits com Entrega Parceira, ${discountPart} e custo logístico adicional de ${formatBrl(freight.courierCostPerOrder)}/pedido${rateioPart}.`
+      : `Neste produto você ativou o iFood Hits com Entrega Parceira iFood e ${discountPart}.`;
+  }
+
+  if (freight.courierCostPerOrder <= 0 && freight.appDeliveryFeePerOrder <= 0) {
+    return `Neste produto você ativou o iFood Hits, ${discountPart} e entrega própria sem custo informado ao entregador (subsídio disponível de até ${formatBrl(IFOOD_HITS_FREIGHT_SUBSIDY_CAP)}).`;
+  }
+
+  const parts: string[] = [
+    `Neste produto você ativou o iFood Hits, ${discountPart}`,
+    `entrega com custo de ${formatBrl(freight.courierCostPerOrder)}${rateioPart}`,
+    `subsídio Hits de ${formatBrl(freight.freightSubsidyPerOrder)} (teto de ${formatBrl(IFOOD_HITS_FREIGHT_SUBSIDY_CAP)})`,
+  ];
+
+  if (freight.customerFreightPaidPerOrder > 0) {
+    parts.push(`cliente paga ${formatBrl(freight.customerFreightPaidPerOrder)} de frete`);
+  } else {
+    parts.push(`frete grátis para o cliente`);
+  }
+
+  if (freight.storeAbsorbedFreightPerOrder > 0) {
+    parts.push(
+      `loja absorve ${formatBrl(freight.storeAbsorbedFreightPerOrder)}/pedido (${formatBrl(freight.storeAbsorbedFreight)}/item)`
+    );
+  } else if (freight.freightSurplusPerOrder > 0) {
+    parts.push(
+      `saldo positivo de frete de ${formatBrl(freight.freightSurplusPerOrder)}/pedido separado do lucro do produto`
+    );
+  }
+
+  return `${parts.join(', ')}.`;
+}
