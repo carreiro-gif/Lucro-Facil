@@ -639,7 +639,7 @@ const AppContent: React.FC<AppContentProps> = ({ onLogout, bgColor, onBgColorCha
       dna: 'CFI da Empresa',
       ingredients: 'Insumos / Receitas',
       products: 'Ficha Técnica (CMV)',
-      pricing: 'Preço de Venda',
+      pricing: 'Precificação',
       profit: 'Lucro Atual',
       'xande-report': 'Relatório do Xande',
       'buffet-simulator': 'À Vontade / Buffet',

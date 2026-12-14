@@ -611,6 +611,7 @@ const Combos: React.FC = () => {
                       <th className="px-6 py-4 text-center">Itens</th>
                       <th className="px-6 py-4 text-center">Lucro Estim.</th>
                       <th className="px-6 py-4 text-right">CMV Combo</th>
+                      <th className="px-6 py-4 text-right text-emerald-700 dark:text-emerald-400">Preço Sugerido</th>
                       <th className="px-6 py-4 text-right">PV Loja</th>
                       <th className="px-6 py-4 text-right text-[#E53935]">
                           <div className="flex items-center justify-end gap-1">
@@ -657,7 +658,7 @@ const Combos: React.FC = () => {
                     if ((combos || []).length === 0) {
                       return (
                         <tr>
-                            <td colSpan={10} className="px-6 py-8 text-center text-gray-500 font-medium">Nenhum combo cadastrado. Clique em &quot;NOVO COMBO&quot; para montar o seu primeiro combo!</td>
+                            <td colSpan={11} className="px-6 py-8 text-center text-gray-500 font-medium">Nenhum combo cadastrado. Clique em &quot;NOVO COMBO&quot; para montar o seu primeiro combo!</td>
                         </tr>
                       );
                     }
@@ -665,7 +666,7 @@ const Combos: React.FC = () => {
                     if (displayedCombosCount === 0) {
                       return (
                         <tr>
-                            <td colSpan={10} className="px-6 py-8 text-center text-gray-500 font-medium">Nenhum combo encontrado para os filtros selecionados.</td>
+                            <td colSpan={11} className="px-6 py-8 text-center text-gray-500 font-medium">Nenhum combo encontrado para os filtros selecionados.</td>
                         </tr>
                       );
                     }
@@ -682,7 +683,7 @@ const Combos: React.FC = () => {
                       return (
                         <React.Fragment key={cat}>
                           <tr className={`${catColorInfo.lightBg} border-y ${catColorInfo.border} select-none`}>
-                            <td colSpan={10} className={`px-6 py-2 font-bold text-xs uppercase tracking-wider ${catColorInfo.highlight}`}>
+                            <td colSpan={11} className={`px-6 py-2 font-bold text-xs uppercase tracking-wider ${catColorInfo.highlight}`}>
                               <div className="flex items-center gap-3">
                                 {selectedViewCategory === 'Todos' && searchQuery === '' && (
                                   <div className="flex flex-col opacity-50 hover:opacity-100 transition-opacity">
@@ -722,6 +723,10 @@ const Combos: React.FC = () => {
                             const pvLojaSuggested = deductions < 1 ? cmv / (1 - deductions) : 0;
                             const hasFixedPrice = !!(combo.fixedPriceStore && combo.fixedPriceStore > 0);
                             const pvLojaVal = hasFixedPrice ? combo.fixedPriceStore : pvLojaSuggested;
+                            const roundedSuggestedCents = Math.round(pvLojaSuggested * 100);
+                            const roundedStoreCents = Math.round((combo.fixedPriceStore || 0) * 100);
+                            const isBelowSuggested = hasFixedPrice && roundedSuggestedCents > 0 && roundedStoreCents < roundedSuggestedCents;
+                            const diffBelowSuggested = isBelowSuggested ? (roundedSuggestedCents - roundedStoreCents) / 100 : 0;
                             
                             const calcMarketplace = (base: number, feesPct: number, del: number, ci: number, cpn: number) => {
                                 const denominator = 1 - (feesPct / 100);
@@ -798,9 +803,29 @@ const Combos: React.FC = () => {
                                   <td className="px-6 py-4 text-right font-mono text-gray-600 dark:text-gray-300">R$ {cmv.toFixed(2)}</td>
                                   <td className="px-6 py-4 text-right font-mono">
                                     <div className="flex flex-col items-end">
-                                      <span className="font-bold text-gray-900 dark:text-white">R$ {pvLojaVal.toFixed(2)}</span>
+                                      <span className="font-bold text-emerald-700 dark:text-emerald-400">R$ {pvLojaSuggested.toFixed(2)}</span>
+                                      <span className="text-[9px] text-gray-400 dark:text-gray-500 font-medium uppercase tracking-wider select-none">
+                                        Meta {formatPercent(combo.profitMargin)}
+                                      </span>
+                                    </div>
+                                  </td>
+                                  <td className="px-6 py-4 text-right font-mono">
+                                    <div className="flex flex-col items-end">
+                                      <span className={`font-bold ${isBelowSuggested ? 'text-amber-600 dark:text-amber-400' : 'text-gray-900 dark:text-white'}`}>
+                                        R$ {pvLojaVal.toFixed(2)}
+                                      </span>
                                       {hasFixedPrice ? (
-                                        <span className="text-[9px] text-emerald-600 dark:text-emerald-400 font-bold uppercase tracking-wider select-none">Definitivo</span>
+                                        isBelowSuggested ? (
+                                          <span
+                                            className="inline-flex items-center gap-1 text-[9px] text-amber-600 dark:text-amber-400 font-bold uppercase tracking-wider select-none"
+                                            title={`Preço definitivo está R$ ${diffBelowSuggested.toFixed(2)} abaixo do preço sugerido (R$ ${pvLojaSuggested.toFixed(2)})`}
+                                          >
+                                            <AlertTriangle size={10} className="shrink-0" />
+                                            <span>-R$ {diffBelowSuggested.toFixed(2)}</span>
+                                          </span>
+                                        ) : (
+                                          <span className="text-[9px] text-emerald-600 dark:text-emerald-400 font-bold uppercase tracking-wider select-none">Definitivo</span>
+                                        )
                                       ) : (
                                         <span className="text-[9px] text-gray-400 font-medium uppercase tracking-wider select-none">Sugerido</span>
                                       )}

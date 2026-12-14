@@ -60,24 +60,63 @@ interface SidebarProps {
 
 const DEFAULT_MENU_SECTIONS = [
   {
-    title: 'GERAL',
-    ids: ['dashboard', 'pricing', 'billing', 'sales-import', 'profit', 'xande-report']
+    title: 'VISÃO GERAL',
+    ids: ['dashboard']
   },
   {
-    title: 'OPERACIONAL',
-    ids: ['collaborators', 'expenses', 'variable-costs', 'accounts-receivable', 'categories', 'dna', 'purchase-entry', 'ingredients', 'products', 'combos', 'shopping-list', 'integrations']
+    title: 'CARDÁPIO E PRECIFICAÇÃO',
+    ids: ['pricing', 'products', 'ingredients', 'combos', 'categories', 'smart-offers', 'buffet-simulator']
   },
   {
-    title: 'ESTRATÉGICO',
-    ids: ['buffet-simulator', 'smart-offers', 'smart-simulator', 'calculator', 'break-even']
+    title: 'FINANCEIRO E RESULTADOS',
+    ids: ['billing', 'profit', 'dna', 'expenses', 'variable-costs', 'break-even', 'accounts-receivable', 'xande-report']
+  },
+  {
+    title: 'OPERAÇÃO E COMPRAS',
+    ids: ['sales-import', 'purchase-entry', 'shopping-list', 'collaborators']
+  },
+  {
+    title: 'FERRAMENTAS E SIMULAÇÕES',
+    ids: ['smart-simulator', 'calculator']
+  },
+  {
+    title: 'INTEGRAÇÕES',
+    ids: ['integrations']
   },
   {
     title: 'SUPORTE',
-    ids: ['help', 'my-plan']
+    ids: ['help']
+  },
+  {
+    title: 'ADMINISTRATIVO',
+    ids: ['my-plan', 'backup-system']
   }
 ];
 
-const MENU_ITEM_MAP: Record<string, { label: string; icon: React.ComponentType<{ size?: number; className?: string }> }> = {
+const SECTION_SHORT_LABELS: Record<string, string> = {
+  'VISÃO GERAL': 'Visão',
+  'CARDÁPIO E PRECIFICAÇÃO': 'Card.',
+  'FINANCEIRO E RESULTADOS': 'Fin.',
+  'OPERAÇÃO E COMPRAS': 'Oper.',
+  'FERRAMENTAS E SIMULAÇÕES': 'Ferr.',
+  'INTEGRAÇÕES': 'Integ.',
+  'SUPORTE': 'Sup.',
+  'ADMINISTRATIVO': 'Adm.',
+  'GERAL': 'Ger.',
+  'OPERACIONAL': 'Oper.',
+  'ESTRATÉGICO': 'Estr.'
+};
+
+const getSectionShortLabel = (title: string): string => {
+  return SECTION_SHORT_LABELS[title] || (title.length > 5 ? `${title.slice(0, 4)}.` : title);
+};
+
+const getDefaultSection = (id: string): string => {
+  const defaultSec = DEFAULT_MENU_SECTIONS.find(sec => sec.ids.includes(id));
+  return defaultSec ? defaultSec.title : 'SUPORTE';
+};
+
+const MENU_ITEM_MAP: Record<string, { label: string; icon: React.ComponentType<{ size?: number; className?: string }>; adminOnly?: boolean }> = {
   dashboard: { label: 'Dashboard', icon: LayoutDashboard },
   billing: { label: 'Faturamento', icon: DollarSign },
   'sales-import': { label: 'Integrar Vendas', icon: Upload },
@@ -98,23 +137,31 @@ const MENU_ITEM_MAP: Record<string, { label: string; icon: React.ComponentType<{
   'buffet-simulator': { label: 'Buffet & À Vontade', icon: UtensilsCrossed },
   'smart-offers': { label: 'Ofertas Inteligentes', icon: Zap },
   'smart-simulator': { label: 'Simular Descontos', icon: Percent },
-  pricing: { label: 'Preço de Venda', icon: Calculator },
+  pricing: { label: 'Precificação', icon: Calculator },
   calculator: { label: 'Calculadora', icon: Calculator },
   'break-even': { label: 'Ponto de Equilíbrio', icon: Target },
   help: { label: 'Central de Ajuda', icon: HelpCircle },
   'my-plan': { label: 'Meu Plano / Financeiro', icon: ShieldCheck },
+  'backup-system': { label: 'Backup do Sistema', icon: HardDrive, adminOnly: true },
 };
 
 const validateMenuSections = (sections: any[]): { title: string; ids: string[] }[] => {
-  if (!Array.isArray(sections)) return DEFAULT_MENU_SECTIONS;
-  
+  if (!Array.isArray(sections) || sections.length === 0) return DEFAULT_MENU_SECTIONS;
+
   const allValidIds = Object.keys(MENU_ITEM_MAP);
   const foundIds = new Set<string>();
-  
+  const seenTitles = new Set<string>();
+
   const validated = sections.map(sec => {
     if (!sec || typeof sec !== 'object' || !sec.title || !Array.isArray(sec.ids)) {
       return null;
     }
+    const normalizedTitle = String(sec.title).trim().toUpperCase();
+    if (!normalizedTitle || seenTitles.has(normalizedTitle)) {
+      return null;
+    }
+    seenTitles.add(normalizedTitle);
+
     const cleanIds = sec.ids.filter((id: any) => {
       if (typeof id === 'string' && allValidIds.includes(id) && !foundIds.has(id)) {
         foundIds.add(id);
@@ -123,26 +170,14 @@ const validateMenuSections = (sections: any[]): { title: string; ids: string[] }
       return false;
     });
     return {
-      title: String(sec.title).toUpperCase(),
+      title: normalizedTitle,
       ids: cleanIds
     };
   }).filter(Boolean) as { title: string; ids: string[] }[];
 
-  const requiredTitles = ['GERAL', 'OPERACIONAL', 'ESTRATÉGICO', 'SUPORTE'];
-  requiredTitles.forEach(title => {
-    if (!validated.some(v => v.title === title)) {
-      validated.push({ title, ids: [] });
-    }
-  });
+  if (validated.length === 0) return DEFAULT_MENU_SECTIONS;
 
-  const getDefaultSection = (id: string): string => {
-    if (['dashboard', 'pricing', 'billing', 'sales-import', 'profit', 'xande-report'].includes(id)) return 'GERAL';
-    if (['collaborators', 'expenses', 'variable-costs', 'accounts-receivable', 'categories', 'dna', 'purchase-entry', 'ingredients', 'products', 'combos', 'shopping-list', 'integrations'].includes(id)) return 'OPERACIONAL';
-    if (['buffet-simulator', 'smart-offers', 'smart-simulator', 'calculator', 'break-even'].includes(id)) return 'ESTRATÉGICO';
-    if (['help', 'my-plan'].includes(id)) return 'SUPORTE';
-    return 'SUPORTE';
-  };
-
+  // Incorpora eventuais itens novos/ausentes sem sobrescrever títulos ou ordem já salvos pelo usuário
   allValidIds.forEach(id => {
     if (!foundIds.has(id)) {
       const defSectionTitle = getDefaultSection(id);
@@ -150,8 +185,9 @@ const validateMenuSections = (sections: any[]): { title: string; ids: string[] }
       if (targetSec) {
         targetSec.ids.push(id);
       } else {
-        validated[0].ids.push(id);
+        validated.push({ title: defSectionTitle, ids: [id] });
       }
+      foundIds.add(id);
     }
   });
 
@@ -203,6 +239,15 @@ const Sidebar: React.FC<SidebarProps> = ({
     return DEFAULT_MENU_SECTIONS;
   });
 
+  const isAdmin = profile?.role === 'admin';
+
+  const isItemVisible = (itemId: string): boolean => {
+    const itemConfig = MENU_ITEM_MAP[itemId];
+    if (!itemConfig) return false;
+    if (itemConfig.adminOnly && !isAdmin) return false;
+    return true;
+  };
+
   const handleResetMenu = () => {
     if (window.confirm('Deseja restaurar a ordem padrão dos menus?')) {
       setMenuSections(DEFAULT_MENU_SECTIONS);
@@ -211,7 +256,11 @@ const Sidebar: React.FC<SidebarProps> = ({
   };
 
   const handleMoveItemToSection = (itemId: string, targetSection: string) => {
+    if (!isItemVisible(itemId)) return;
+
     setMenuSections(prev => {
+      if (!prev.some(sec => sec.title === targetSection)) return prev;
+
       let foundItem: string | null = null;
       const cleanSections = prev.map(section => {
         if (section.ids.includes(itemId)) {
@@ -242,21 +291,35 @@ const Sidebar: React.FC<SidebarProps> = ({
   };
 
   const handleReorderItem = (itemId: string, direction: 'up' | 'down') => {
+    if (!isItemVisible(itemId)) return;
+
     setMenuSections(prev => {
       const sectionIndex = prev.findIndex(section => section.ids.includes(itemId));
       if (sectionIndex === -1) return prev;
 
       const section = prev[sectionIndex];
       const index = section.ids.indexOf(itemId);
-      
-      if (direction === 'up' && index === 0) {
-        if (sectionIndex > 0) {
-          const prevSection = prev[sectionIndex - 1];
+      const visibleIndices = section.ids
+        .map((id, i) => (isItemVisible(id) ? i : -1))
+        .filter(i => i !== -1);
+      const posInVisible = visibleIndices.indexOf(index);
+      if (posInVisible === -1) return prev;
+
+      const isSectionAccessible = (sec: { title: string; ids: string[] }) =>
+        sec.ids.length === 0 || sec.ids.some(isItemVisible);
+
+      if (direction === 'up' && posInVisible === 0) {
+        let prevIdx = sectionIndex - 1;
+        while (prevIdx >= 0 && !isSectionAccessible(prev[prevIdx])) {
+          prevIdx--;
+        }
+        if (prevIdx >= 0) {
+          const prevSection = prev[prevIdx];
           const newPrevIds = [...prevSection.ids, itemId];
           const newCurrIds = section.ids.filter(id => id !== itemId);
-          
+
           const updated = prev.map((sec, idx) => {
-            if (idx === sectionIndex - 1) return { ...sec, ids: newPrevIds };
+            if (idx === prevIdx) return { ...sec, ids: newPrevIds };
             if (idx === sectionIndex) return { ...sec, ids: newCurrIds };
             return sec;
           });
@@ -265,15 +328,19 @@ const Sidebar: React.FC<SidebarProps> = ({
         }
         return prev;
       }
-      
-      if (direction === 'down' && index === section.ids.length - 1) {
-        if (sectionIndex < prev.length - 1) {
-          const nextSection = prev[sectionIndex + 1];
+
+      if (direction === 'down' && posInVisible === visibleIndices.length - 1) {
+        let nextIdx = sectionIndex + 1;
+        while (nextIdx < prev.length && !isSectionAccessible(prev[nextIdx])) {
+          nextIdx++;
+        }
+        if (nextIdx < prev.length) {
+          const nextSection = prev[nextIdx];
           const newNextIds = [itemId, ...nextSection.ids];
           const newCurrIds = section.ids.filter(id => id !== itemId);
-          
+
           const updated = prev.map((sec, idx) => {
-            if (idx === sectionIndex + 1) return { ...sec, ids: newNextIds };
+            if (idx === nextIdx) return { ...sec, ids: newNextIds };
             if (idx === sectionIndex) return { ...sec, ids: newCurrIds };
             return sec;
           });
@@ -284,8 +351,10 @@ const Sidebar: React.FC<SidebarProps> = ({
       }
 
       const newIds = [...section.ids];
-      const targetIndex = direction === 'up' ? index - 1 : index + 1;
-      
+      const targetIndex = direction === 'up'
+        ? visibleIndices[posInVisible - 1]
+        : visibleIndices[posInVisible + 1];
+
       const temp = newIds[index];
       newIds[index] = newIds[targetIndex];
       newIds[targetIndex] = temp;
@@ -481,26 +550,30 @@ const Sidebar: React.FC<SidebarProps> = ({
         </div>
         
         <nav className="relative z-10 flex-1 px-3 py-6 space-y-6 overflow-y-auto sidebar-v2-modern-scroll">
-          {menuSections.map((section, idx) => {
-            if (section.ids.length === 0 && !isOrganizing) return null;
-            
+          {menuSections.map((section) => {
+            const visibleIds = section.ids.filter(isItemVisible);
+            const hasHiddenOnlyItems = section.ids.length > 0 && visibleIds.length === 0;
+            if (hasHiddenOnlyItems) return null;
+            if (visibleIds.length === 0 && !isOrganizing) return null;
+
             return (
-              <div key={idx} className="space-y-1.5 pb-2">
+              <div key={section.title} className="space-y-1.5 pb-2">
                 <h3 className={`px-3 text-[11px] font-bold ${textSecondary} uppercase tracking-wider mb-2 flex items-center justify-between`}>
                   <span>{section.title}</span>
                   {isOrganizing && (
                     <span className="text-[9px] lowercase font-normal opacity-60 italic">
-                      ({section.ids.length} itens)
+                      ({visibleIds.length} {visibleIds.length === 1 ? 'item' : 'itens'})
                     </span>
                   )}
                 </h3>
-                {section.ids.map((itemId) => {
+                {visibleIds.map((itemId) => {
                   const itemConfig = MENU_ITEM_MAP[itemId];
                   if (!itemConfig) return null;
-                  
+                  if (itemConfig.adminOnly && !isAdmin) return null;
+
                   const Icon = itemConfig.icon;
                   const isActive = activeTab === itemId;
-                  
+
                   return (
                     <div 
                       key={itemId}
@@ -513,6 +586,7 @@ const Sidebar: React.FC<SidebarProps> = ({
                       <button
                         disabled={isOrganizing}
                         onClick={() => {
+                          if (itemConfig.adminOnly && !isAdmin) return;
                           setActiveTab(itemId);
                           onClose?.();
                         }}
@@ -552,13 +626,20 @@ const Sidebar: React.FC<SidebarProps> = ({
                             value={section.title}
                             onChange={(e) => handleMoveItemToSection(itemId, e.target.value)}
                             title="Mover de Seção"
-                            className="text-[9px] font-bold bg-transparent border-0 text-current hover:text-brand-yellow cursor-pointer outline-none max-w-[50px] p-0 pr-1 select-none leading-none"
+                            className="text-[9px] font-bold bg-transparent border-0 text-current hover:text-brand-yellow cursor-pointer outline-none max-w-[56px] p-0 pr-1 select-none leading-none"
                             style={{ colorScheme: isSidebarDark ? 'dark' : 'light' }}
                           >
-                            <option value="GERAL" className={isSidebarDark ? 'bg-gray-950 text-white' : 'bg-white text-gray-900'}>Ger.</option>
-                            <option value="OPERACIONAL" className={isSidebarDark ? 'bg-gray-950 text-white' : 'bg-white text-gray-900'}>Oper.</option>
-                            <option value="ESTRATÉGICO" className={isSidebarDark ? 'bg-gray-950 text-white' : 'bg-white text-gray-900'}>Estr.</option>
-                            <option value="SUPORTE" className={isSidebarDark ? 'bg-gray-950 text-white' : 'bg-white text-gray-900'}>Sup.</option>
+                            {menuSections
+                              .filter(sec => sec.ids.length === 0 || sec.ids.some(isItemVisible))
+                              .map(sec => (
+                                <option
+                                  key={sec.title}
+                                  value={sec.title}
+                                  className={isSidebarDark ? 'bg-gray-950 text-white' : 'bg-white text-gray-900'}
+                                >
+                                  {getSectionShortLabel(sec.title)}
+                                </option>
+                              ))}
                           </select>
                         </div>
                       )}
@@ -568,34 +649,6 @@ const Sidebar: React.FC<SidebarProps> = ({
               </div>
             );
           })}
-
-          {profile?.role === 'admin' && (
-            <div className="space-y-1.5 pb-2 pt-2 border-t border-dashed border-gray-400/20">
-              <h3 className={`px-3 text-[11px] font-bold ${textSecondary} uppercase tracking-wider mb-2`}>
-                ADMINISTRATIVO
-              </h3>
-              <div className="w-full flex items-center gap-1 rounded-lg transition-all duration-200 relative p-0.5 group">
-                {activeTab === 'backup-system' && (
-                  <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-brand-yellow rounded-r-md" />
-                )}
-                <button
-                  disabled={isOrganizing}
-                  onClick={() => {
-                    setActiveTab('backup-system');
-                    onClose?.();
-                  }}
-                  className={`flex-1 flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 text-left ${
-                    activeTab === 'backup-system'
-                      ? `${activeBg} ${textPrimary} font-bold`
-                      : `${textSecondary} ${hoverBg} hover:${isSidebarDark ? 'text-white' : 'text-gray-900'}`
-                  }`}
-                >
-                  <HardDrive size={18} className={`shrink-0 ${activeTab === 'backup-system' ? 'text-brand-yellow' : 'text-current'}`} />
-                  <span className="text-[14px] truncate">Backup do Sistema</span>
-                </button>
-              </div>
-            </div>
-          )}
         </nav>
 
         <div className={`relative z-10 p-4 border-t ${borderClass} space-y-3`}>
