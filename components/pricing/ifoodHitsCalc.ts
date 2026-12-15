@@ -67,6 +67,11 @@ export type HitsFreightMode =
   | 'store_absorbs_excess'
   | 'custom_fee';
 
+export type HitsFreightSubsidyPolicy =
+  | 'confirmed_credit'
+  | 'consumer_benefit_no_store_credit'
+  | 'unconfirmed_rule';
+
 export type HitsProfitGoalMode =
   | 'preserve_store_reais'
   | 'same_store_pct'
@@ -89,6 +94,7 @@ export interface IfoodHitsDiscountInfo {
 export interface IfoodHitsFreightBreakdown {
   isPartnerDelivery: boolean;
   freightMode: HitsFreightMode;
+  subsidyPolicy: HitsFreightSubsidyPolicy;
   itemsPerOrder: number;
   hasConfiguredItemsPerOrder: boolean;
 
@@ -96,6 +102,11 @@ export interface IfoodHitsFreightBreakdown {
   courierCostPerOrder: number;
   appDeliveryFeePerOrder: number;
   subsidyCap: number;
+  /** Benefício promocional de frete exibido/concedido ao consumidor no app (até R$ 6,99) */
+  consumerFreightBenefitPerOrder: number;
+  /** Crédito financeiro efetivamente repassado à loja (somente quando confirmado contratualmente) */
+  confirmedFreightCreditPerOrder: number;
+  /** Alias financeiro de confirmedFreightCreditPerOrder (nunca inclui benefício não repassado) */
   freightSubsidyPerOrder: number;
   freightExcessPerOrder: number;
   customerFreightPaidPerOrder: number;
@@ -105,6 +116,8 @@ export interface IfoodHitsFreightBreakdown {
 
   /** Valores alocados por unidade (com rateio por média de produtos por pedido) */
   courierCost: number;
+  consumerFreightBenefit: number;
+  confirmedFreightCredit: number;
   freightSubsidy: number;
   freightExcess: number;
   customerFreightPaid: number;
@@ -190,11 +203,14 @@ export interface IfoodHitsDetails {
 
   /** Detalhes de entrega e frete */
   freightMode: HitsFreightMode;
+  freightSubsidyPolicy: HitsFreightSubsidyPolicy;
   itemsPerOrder: number;
   hasConfiguredItemsPerOrder: boolean;
   courierCostPerOrder: number;
   appDeliveryFeePerOrder: number;
   freightSubsidyCap: number;
+  consumerFreightBenefitPerOrder: number;
+  confirmedFreightCreditPerOrder: number;
   freightSubsidyPerOrder: number;
   freightExcessPerOrder: number;
   customerFreightPaidPerOrder: number;
@@ -202,16 +218,21 @@ export interface IfoodHitsDetails {
   freightSurplusPerOrder: number;
 
   /** Valores alocados ao item simulado */
+  consumerFreightBenefitReais: number;
+  confirmedFreightCreditReais: number;
   freightSubsidyReais: number;
   freightExcessReais: number;
+  customerFreightAllocatedReais: number;
   storeAbsorbedFreightReais: number;
   freightSurplusReais: number;
   freightNetBalanceReais: number;
   excessResponsibilityLabel: string;
 
-  /** Repasses e lucro separado do produto */
+  /** Repasses, CFI e lucro separado do produto */
   productNetTransferReais: number;
   platformNetTransferReais: number;
+  cfiBaseReais: number;
+  cfiPctOnRegistrationPrice: number;
   productOnlyProfitReais: number;
   productOnlyProfitPctOnPrice: number;
 
@@ -286,8 +307,9 @@ export function getIfoodHitsDiscountInfo(registrationPrice: number): IfoodHitsDi
 }
 
 /**
- * Calcula separadamente custo real da entrega, taxa cobrada no app, subsídio do Hits (até R$ 6,99),
- * excedente, parcela paga pelo cliente, parcela absorvida pela loja, saldo positivo e rateio por item.
+ * Calcula separadamente custo real da entrega, taxa cobrada no app, benefício concedido ao consumidor (até R$ 6,99),
+ * crédito efetivamente repassado à loja (conforme política contratual), excedente, parcela paga pelo cliente,
+ * parcela absorvida pela loja, saldo positivo e rateio por item.
  */
 export function calculateIfoodHitsFreightBreakdown(params: {
   deliveryCostPaid: number;
@@ -295,6 +317,7 @@ export function calculateIfoodHitsFreightBreakdown(params: {
   freightMode?: HitsFreightMode;
   customDeliveryFee?: number;
   itemsPerOrder?: number | null;
+  subsidyPolicy?: HitsFreightSubsidyPolicy;
 }): IfoodHitsFreightBreakdown {
   const {
     deliveryCostPaid,
@@ -302,6 +325,7 @@ export function calculateIfoodHitsFreightBreakdown(params: {
     freightMode = 'customer_pays_excess',
     customDeliveryFee,
     itemsPerOrder: rawItemsPerOrder = null,
+    subsidyPolicy = 'unconfirmed_rule',
   } = params;
 
   const hasConfiguredItemsPerOrder =
@@ -319,11 +343,14 @@ export function calculateIfoodHitsFreightBreakdown(params: {
     return {
       isPartnerDelivery: true,
       freightMode,
+      subsidyPolicy,
       itemsPerOrder,
       hasConfiguredItemsPerOrder,
       courierCostPerOrder: partnerLogisticsCost,
       appDeliveryFeePerOrder: 0,
       subsidyCap: IFOOD_HITS_FREIGHT_SUBSIDY_CAP,
+      consumerFreightBenefitPerOrder: 0,
+      confirmedFreightCreditPerOrder: 0,
       freightSubsidyPerOrder: 0,
       freightExcessPerOrder: 0,
       customerFreightPaidPerOrder: 0,
@@ -331,6 +358,8 @@ export function calculateIfoodHitsFreightBreakdown(params: {
       freightSurplusPerOrder: 0,
       freightNetBalancePerOrder: -partnerLogisticsCost,
       courierCost: allocatedCourier,
+      consumerFreightBenefit: 0,
+      confirmedFreightCredit: 0,
       freightSubsidy: 0,
       freightExcess: 0,
       customerFreightPaid: 0,
@@ -359,9 +388,15 @@ export function calculateIfoodHitsFreightBreakdown(params: {
     );
   }
 
-  const freightSubsidyPerOrder = roundToCents(
+  // Benefício exibido ao consumidor no app (teto R$ 6,99) — NÃO equivale automaticamente a caixa para a loja
+  const consumerFreightBenefitPerOrder = roundToCents(
     Math.min(appDeliveryFeePerOrder, IFOOD_HITS_FREIGHT_SUBSIDY_CAP)
   );
+  // Crédito financeiro efetivo só entra no repasse/lucro quando confirmado contratualmente
+  const confirmedFreightCreditPerOrder =
+    subsidyPolicy === 'confirmed_credit' ? consumerFreightBenefitPerOrder : 0;
+  const freightSubsidyPerOrder = confirmedFreightCreditPerOrder;
+
   const customerFreightPaidPerOrder = roundToCents(
     Math.max(0, appDeliveryFeePerOrder - IFOOD_HITS_FREIGHT_SUBSIDY_CAP)
   );
@@ -369,7 +404,7 @@ export function calculateIfoodHitsFreightBreakdown(params: {
     Math.max(0, courierCostPerOrder - IFOOD_HITS_FREIGHT_SUBSIDY_CAP)
   );
 
-  const freightCollectedPerOrder = freightSubsidyPerOrder + customerFreightPaidPerOrder;
+  const freightCollectedPerOrder = confirmedFreightCreditPerOrder + customerFreightPaidPerOrder;
   const freightNetBalancePerOrder = roundToCents(
     freightCollectedPerOrder - courierCostPerOrder
   );
@@ -379,6 +414,22 @@ export function calculateIfoodHitsFreightBreakdown(params: {
   let excessResponsibilityLabel = 'Sem custo de entrega informado';
   if (freightSurplusPerOrder > 0) {
     excessResponsibilityLabel = 'Cliente paga acima do custo (saldo positivo de frete)';
+  } else if (subsidyPolicy === 'unconfirmed_rule' && (courierCostPerOrder > 0 || appDeliveryFeePerOrder > 0)) {
+    excessResponsibilityLabel =
+      'Regra de subsídio não informada (estimativa conservadora sem crédito garantido à loja)';
+  } else if (
+    subsidyPolicy === 'consumer_benefit_no_store_credit' &&
+    (courierCostPerOrder > 0 || appDeliveryFeePerOrder > 0)
+  ) {
+    if (customerFreightPaidPerOrder > 0 && storeAbsorbedFreightPerOrder > 0) {
+      excessResponsibilityLabel =
+        'Benefício ao consumidor sem crédito à loja (cliente paga excedente; loja arca até R$ 6,99)';
+    } else if (storeAbsorbedFreightPerOrder > 0) {
+      excessResponsibilityLabel =
+        'Benefício ao consumidor sem crédito à loja (loja arca com a entrega)';
+    } else if (customerFreightPaidPerOrder > 0) {
+      excessResponsibilityLabel = 'Coberto pelo frete pago pelo cliente';
+    }
   } else if (storeAbsorbedFreightPerOrder > 0 && customerFreightPaidPerOrder > 0) {
     excessResponsibilityLabel = 'Dividido entre cliente e loja';
   } else if (storeAbsorbedFreightPerOrder > 0) {
@@ -386,17 +437,20 @@ export function calculateIfoodHitsFreightBreakdown(params: {
   } else if (customerFreightPaidPerOrder > 0) {
     excessResponsibilityLabel = 'Cliente paga o excedente';
   } else if (courierCostPerOrder > 0) {
-    excessResponsibilityLabel = '100% coberto pelo Hits (sem excedente)';
+    excessResponsibilityLabel = '100% coberto por crédito de subsídio confirmado (sem excedente)';
   }
 
   return {
     isPartnerDelivery: false,
     freightMode,
+    subsidyPolicy,
     itemsPerOrder,
     hasConfiguredItemsPerOrder,
     courierCostPerOrder,
     appDeliveryFeePerOrder,
     subsidyCap: IFOOD_HITS_FREIGHT_SUBSIDY_CAP,
+    consumerFreightBenefitPerOrder,
+    confirmedFreightCreditPerOrder,
     freightSubsidyPerOrder,
     freightExcessPerOrder,
     customerFreightPaidPerOrder,
@@ -404,6 +458,8 @@ export function calculateIfoodHitsFreightBreakdown(params: {
     freightSurplusPerOrder,
     freightNetBalancePerOrder,
     courierCost: courierCostPerOrder / itemsPerOrder,
+    consumerFreightBenefit: consumerFreightBenefitPerOrder / itemsPerOrder,
+    confirmedFreightCredit: confirmedFreightCreditPerOrder / itemsPerOrder,
     freightSubsidy: freightSubsidyPerOrder / itemsPerOrder,
     freightExcess: freightExcessPerOrder / itemsPerOrder,
     customerFreightPaid: customerFreightPaidPerOrder / itemsPerOrder,
@@ -645,18 +701,157 @@ export function buildDeliveryConsultantAdvice(params: {
   // Entrega própria
   const courier = freight.courierCostPerOrder;
   const hasProration = freight.hasConfiguredItemsPerOrder && freight.itemsPerOrder > 1;
+  const policy = freight.subsidyPolicy;
 
+  if (courier === 0 && freight.appDeliveryFeePerOrder === 0) {
+    tips.push(
+      'Custo do entregador zerado na simulação. Se você paga diária ou taxa por entrega ao motoboy, informe o custo real por pedido para não superestimar o lucro.'
+    );
+    return {
+      status: 'adequada',
+      headline: 'Nenhum custo de entrega informado na simulação',
+      summary: 'Nenhum custo logístico informado para esta entrega.',
+      recommendedFreightMode: null,
+      recommendedAppDeliveryFee: null,
+      profitGainIfRecommendedReais: 0,
+      tips,
+    };
+  }
+
+  // Caso 1: Regra contratual ainda não informada -> estimativa conservadora, nunca afirmar cobertura integral nem sugerir garantia de recuperação
+  if (policy === 'unconfirmed_rule') {
+    tips.push(
+      `O cliente recebe benefício promocional de frete de ${formatBrl(freight.consumerFreightBenefitPerOrder)} no app (teto de ${formatBrl(IFOOD_HITS_FREIGHT_SUBSIDY_CAP)}).`
+    );
+    tips.push(
+      `Premissa conservadora ativa: como a regra de crédito para a loja ainda não foi confirmada, o cálculo considera R$ 0,00 de crédito repassado à loja, resultando em absorção estimada de ${formatBrl(freight.storeAbsorbedFreightPerOrder)}/pedido (${formatBrl(freight.storeAbsorbedFreight)}/item${hasProration ? ` no rateio de ${freight.itemsPerOrder} itens` : ''}).`
+    );
+    tips.push(
+      'Confirme abaixo se no seu contrato o subsídio de frete até R$ 6,99 é creditado à loja ou apenas concedido como benefício ao consumidor.'
+    );
+
+    if (!freight.hasConfiguredItemsPerOrder && freight.storeAbsorbedFreightPerOrder > 0) {
+      const simulated2Items = roundToCents(freight.storeAbsorbedFreightPerOrder / 2);
+      tips.push(
+        `Com média real de 2 produtos/pedido, esse impacto estimado cai para ${formatBrl(simulated2Items)}/item.`
+      );
+    }
+
+    return {
+      status: profitReais < 0 ? 'prejuizo_frete' : 'atencao',
+      headline: 'Estimativa preliminar: regra de subsídio do frete não confirmada',
+      summary: `Custo real de entrega de ${formatBrl(courier)}/pedido com benefício de ${formatBrl(freight.consumerFreightBenefitPerOrder)} ao consumidor e ${formatBrl(freight.customerFreightPaidPerOrder)} pago pelo cliente. Sem confirmação de crédito contratual, o frete não é tratado como coberto e a simulação é apenas estimativa.`,
+      recommendedFreightMode: null,
+      recommendedAppDeliveryFee: null,
+      profitGainIfRecommendedReais: 0,
+      tips,
+    };
+  }
+
+  // Caso 2: Benefício concedido ao consumidor sem crédito confirmado para a loja
+  if (policy === 'consumer_benefit_no_store_credit') {
+    tips.push(
+      `O app exibe benefício de ${formatBrl(freight.consumerFreightBenefitPerOrder)} ao consumidor, mas o crédito repassado à loja é R$ 0,00 (benefício não reembolsado à loja).`
+    );
+
+    if (freight.freightSurplusPerOrder > 0) {
+      tips.push(
+        `O excedente cobrado do cliente (${formatBrl(freight.customerFreightPaidPerOrder)}) supera o custo real do entregador (${formatBrl(courier)}), gerando saldo positivo de frete de ${formatBrl(freight.freightSurplusPerOrder)}/pedido (${formatBrl(freight.freightSurplus)}/item) — mantido separado do lucro do produto.`
+      );
+      return {
+        status: 'atencao',
+        headline: `Saldo positivo de frete de ${formatBrl(freight.freightSurplusPerOrder)}/pedido`,
+        summary: `Mesmo sem crédito de subsídio para a loja, o valor pago pelo cliente (${formatBrl(freight.customerFreightPaidPerOrder)}) cobre o entregador (${formatBrl(courier)}). O saldo fica separado do lucro do produto.`,
+        recommendedFreightMode: null,
+        recommendedAppDeliveryFee: null,
+        profitGainIfRecommendedReais: 0,
+        tips,
+      };
+    }
+
+    if (freight.storeAbsorbedFreightPerOrder > 0) {
+      const targetAppFee = roundToCents(courier);
+      const candidateCustomerExcess = calculateIfoodHitsFreightBreakdown({
+        deliveryCostPaid: courier,
+        isPartnerDelivery: false,
+        freightMode: 'customer_pays_excess',
+        itemsPerOrder: freight.itemsPerOrder,
+        subsidyPolicy: 'consumer_benefit_no_store_credit',
+      });
+      const orderSavings = roundToCents(
+        freight.storeAbsorbedFreightPerOrder - candidateCustomerExcess.storeAbsorbedFreightPerOrder
+      );
+      const itemSavings = Math.max(
+        0,
+        freight.storeAbsorbedFreight - candidateCustomerExcess.storeAbsorbedFreight
+      );
+
+      tips.push(
+        `A loja paga ${formatBrl(courier)} ao entregador, o cliente paga ${formatBrl(freight.customerFreightPaidPerOrder)} de excedente e a loja absorve ${formatBrl(freight.storeAbsorbedFreightPerOrder)}/pedido (${formatBrl(freight.storeAbsorbedFreight)}/item${hasProration ? ` no rateio de ${freight.itemsPerOrder} itens` : ''}).`
+      );
+
+      if (orderSavings > 0.005) {
+        tips.push(
+          `Ao configurar a taxa de entrega no app em ${formatBrl(targetAppFee)}, o cliente passa a pagar ${formatBrl(candidateCustomerExcess.customerFreightPaidPerOrder)} de excedente acima de ${formatBrl(IFOOD_HITS_FREIGHT_SUBSIDY_CAP)}, reduzindo a absorção da loja de ${formatBrl(freight.storeAbsorbedFreightPerOrder)} para ${formatBrl(candidateCustomerExcess.storeAbsorbedFreightPerOrder)}/pedido (economia parcial de ${formatBrl(orderSavings)}/pedido; não cobre 100% porque não há crédito à loja).`
+        );
+
+        return {
+          status:
+            profitReais < 0 || profitReais + 0.05 < targetStoreProfitReais
+              ? 'prejuizo_frete'
+              : 'atencao',
+          headline: `Loja absorve ${formatBrl(freight.storeAbsorbedFreightPerOrder)}/pedido (sem crédito p/ loja)`,
+          summary: `Sem crédito contratual para a loja, o benefício de ${formatBrl(freight.consumerFreightBenefitPerOrder)} ao cliente sai do caixa da operação. Cobrando ${formatBrl(targetAppFee)} no app, a loja reduz a absorção em ${formatBrl(orderSavings)}/pedido (permanecendo ${formatBrl(candidateCustomerExcess.storeAbsorbedFreightPerOrder)}/pedido).`,
+          recommendedFreightMode: 'customer_pays_excess',
+          recommendedAppDeliveryFee: targetAppFee,
+          profitGainIfRecommendedReais: itemSavings,
+          tips,
+        };
+      }
+
+      if (!freight.hasConfiguredItemsPerOrder) {
+        const simulated2Items = roundToCents(freight.storeAbsorbedFreightPerOrder / 2);
+        tips.push(
+          `Esse custo absorvido já foi incorporado no preço recomendado acima para proteger seu lucro. Se a média real for de 2 produtos/pedido, o rateio cai para ${formatBrl(simulated2Items)}/item.`
+        );
+      }
+
+      return {
+        status:
+          profitReais < 0 || profitReais + 0.05 < targetStoreProfitReais
+            ? 'prejuizo_frete'
+            : 'atencao',
+        headline:
+          profitReais < 0
+            ? 'Prejuízo: entrega sem crédito à loja consumiu a margem'
+            : 'Benefício de frete ao consumidor sem crédito confirmado para a loja',
+        summary: `Entrega de ${formatBrl(courier)}/pedido com benefício de ${formatBrl(freight.consumerFreightBenefitPerOrder)} ao cliente e R$ 0,00 de crédito à loja: a loja absorve ${formatBrl(freight.storeAbsorbedFreightPerOrder)}/pedido (${formatBrl(freight.storeAbsorbedFreight)}/item).`,
+        recommendedFreightMode: null,
+        recommendedAppDeliveryFee: null,
+        profitGainIfRecommendedReais: 0,
+        tips,
+      };
+    }
+
+    return {
+      status: 'adequada',
+      headline: 'Entrega coberta pelo excedente pago pelo cliente',
+      summary: `Cliente paga ${formatBrl(freight.customerFreightPaidPerOrder)} de frete, cobrindo o custo de ${formatBrl(courier)}/pedido sem necessidade de crédito à loja.`,
+      recommendedFreightMode: null,
+      recommendedAppDeliveryFee: null,
+      profitGainIfRecommendedReais: 0,
+      tips,
+    };
+  }
+
+  // Caso 3: Crédito de subsídio confirmado e repassado à loja
   if (courier > IFOOD_HITS_FREIGHT_SUBSIDY_CAP) {
     tips.push(
-      `A entrega custa ${formatBrl(courier)}. O iFood Hits cobre até ${formatBrl(IFOOD_HITS_FREIGHT_SUBSIDY_CAP)}, gerando um excedente de ${formatBrl(freight.freightExcessPerOrder)} por pedido.`
+      `A entrega custa ${formatBrl(courier)}. O crédito confirmado do Hits cobre até ${formatBrl(IFOOD_HITS_FREIGHT_SUBSIDY_CAP)}, gerando um excedente de ${formatBrl(freight.freightExcessPerOrder)} por pedido.`
     );
   } else if (courier > 0) {
     tips.push(
-      `Sua entrega custa ${formatBrl(courier)} e fica integralmente dentro do teto de ${formatBrl(IFOOD_HITS_FREIGHT_SUBSIDY_CAP)} do iFood Hits.`
-    );
-  } else {
-    tips.push(
-      'Custo do entregador zerado na simulação. Se você paga diária ou taxa por entrega ao motoboy, informe o custo real por pedido para não superestimar o lucro.'
+      `Sua entrega custa ${formatBrl(courier)} e fica integralmente dentro do teto de crédito confirmado de ${formatBrl(IFOOD_HITS_FREIGHT_SUBSIDY_CAP)}.`
     );
   }
 
@@ -669,11 +864,11 @@ export function buildDeliveryConsultantAdvice(params: {
     if (targetAppFee > IFOOD_HITS_FREIGHT_SUBSIDY_CAP) {
       const expectedCustomerExcess = roundToCents(targetAppFee - IFOOD_HITS_FREIGHT_SUBSIDY_CAP);
       tips.push(
-        `Configure a taxa total de entrega no aplicativo em ${formatBrl(targetAppFee)} (custo real do entregador). Assim, o Hits subsidia ${formatBrl(IFOOD_HITS_FREIGHT_SUBSIDY_CAP)}, o cliente paga ${formatBrl(expectedCustomerExcess)} de excedente e a loja recupera ${formatBrl(freight.storeAbsorbedFreightPerOrder)} por pedido.`
+        `Configure a taxa total de entrega no aplicativo em ${formatBrl(targetAppFee)} (custo real do entregador). Assim, o crédito confirmado de subsídio cobre ${formatBrl(IFOOD_HITS_FREIGHT_SUBSIDY_CAP)}, o cliente paga ${formatBrl(expectedCustomerExcess)} de excedente e a loja recupera ${formatBrl(freight.storeAbsorbedFreightPerOrder)} por pedido.`
       );
     } else {
       tips.push(
-        `A taxa total configurada no app (${formatBrl(freight.appDeliveryFeePerOrder)}) está abaixo do custo real (${formatBrl(targetAppFee)}). Ajustando a taxa total de entrega no app para ${formatBrl(targetAppFee)}, o Hits cobre 100% (${formatBrl(targetAppFee)}), o cliente paga R$ 0,00 de frete e a loja recupera ${formatBrl(freight.storeAbsorbedFreightPerOrder)} por pedido.`
+        `A taxa total configurada no app (${formatBrl(freight.appDeliveryFeePerOrder)}) está abaixo do custo real (${formatBrl(targetAppFee)}). Ajustando a taxa total de entrega no app para ${formatBrl(targetAppFee)}, o crédito confirmado cobre 100% (${formatBrl(targetAppFee)}), o cliente paga R$ 0,00 de frete e a loja recupera ${formatBrl(freight.storeAbsorbedFreightPerOrder)} por pedido.`
       );
     }
 
@@ -695,7 +890,7 @@ export function buildDeliveryConsultantAdvice(params: {
         profitReais < 0
           ? 'Atenção: o frete absorvido levou o cenário a prejuízo'
           : `Loja absorvendo ${formatBrl(freight.storeAbsorbedFreightPerOrder)}/pedido no frete`,
-      summary: `Taxa no app de ${formatBrl(freight.appDeliveryFeePerOrder)} contra custo real de ${formatBrl(targetAppFee)}: o Hits subsidia ${formatBrl(freight.freightSubsidyPerOrder)} e a loja absorve ${formatBrl(freight.storeAbsorbedFreightPerOrder)}/pedido (${formatBrl(freight.storeAbsorbedFreight)}/item).`,
+      summary: `Taxa no app de ${formatBrl(freight.appDeliveryFeePerOrder)} contra custo real de ${formatBrl(targetAppFee)}: crédito confirmado de ${formatBrl(freight.confirmedFreightCreditPerOrder)} e absorção pela loja de ${formatBrl(freight.storeAbsorbedFreightPerOrder)}/pedido (${formatBrl(freight.storeAbsorbedFreight)}/item).`,
       recommendedFreightMode: 'customer_pays_excess',
       recommendedAppDeliveryFee: targetAppFee,
       profitGainIfRecommendedReais: freight.storeAbsorbedFreight,
@@ -733,11 +928,9 @@ export function buildDeliveryConsultantAdvice(params: {
     status: 'adequada',
     headline: 'Configuração de entrega preserva 100% do lucro do produto',
     summary:
-      courier === 0
-        ? 'Nenhum custo logístico informado para esta entrega.'
-        : freight.customerFreightPaidPerOrder > 0
-        ? `Entrega de ${formatBrl(courier)}: o Hits cobre ${formatBrl(freight.freightSubsidyPerOrder)} e o cliente paga ${formatBrl(freight.customerFreightPaidPerOrder)} de excedente (custo líquido R$ 0,00 para a loja).`
-        : `Entrega de ${formatBrl(courier)} 100% coberta pelo teto de ${formatBrl(IFOOD_HITS_FREIGHT_SUBSIDY_CAP)} do iFood Hits, sem custo para cliente nem para a loja.`,
+      freight.customerFreightPaidPerOrder > 0
+        ? `Entrega de ${formatBrl(courier)}: crédito confirmado de ${formatBrl(freight.confirmedFreightCreditPerOrder)} e cliente paga ${formatBrl(freight.customerFreightPaidPerOrder)} de excedente (custo líquido R$ 0,00 para a loja).`
+        : `Entrega de ${formatBrl(courier)} 100% coberta pelo crédito confirmado de subsídio (teto de ${formatBrl(IFOOD_HITS_FREIGHT_SUBSIDY_CAP)}), sem custo para cliente nem para a loja.`,
     recommendedFreightMode: null,
     recommendedAppDeliveryFee: null,
     profitGainIfRecommendedReais: 0,
@@ -750,7 +943,7 @@ function formatBrl(value: number): string {
 }
 
 /**
- * Gera a descrição automática do Bloco 4 do extrato refletindo os valores reais da simulação.
+ * Gera a descrição automática do Bloco D do extrato refletindo os valores reais e a política de subsídio.
  */
 export function buildIfoodHitsSummaryDescription(params: {
   discountInfo: IfoodHitsDiscountInfo;
@@ -775,17 +968,24 @@ export function buildIfoodHitsSummaryDescription(params: {
   }
 
   if (freight.courierCostPerOrder <= 0 && freight.appDeliveryFeePerOrder <= 0) {
-    return `Neste produto você ativou o iFood Hits, ${discountPart} e entrega própria sem custo informado ao entregador (subsídio disponível de até ${formatBrl(IFOOD_HITS_FREIGHT_SUBSIDY_CAP)}).`;
+    return `Neste produto você ativou o iFood Hits, ${discountPart} e entrega própria sem custo informado ao entregador.`;
   }
+
+  const creditPart =
+    freight.subsidyPolicy === 'confirmed_credit'
+      ? `crédito confirmado de subsídio de ${formatBrl(freight.confirmedFreightCreditPerOrder)} (teto ${formatBrl(IFOOD_HITS_FREIGHT_SUBSIDY_CAP)})`
+      : freight.subsidyPolicy === 'consumer_benefit_no_store_credit'
+      ? `benefício de ${formatBrl(freight.consumerFreightBenefitPerOrder)} ao consumidor sem crédito para a loja`
+      : `benefício de ${formatBrl(freight.consumerFreightBenefitPerOrder)} ao consumidor com regra de crédito ainda não confirmada (estimativa conservadora: R$ 0,00 creditado à loja)`;
 
   const parts: string[] = [
     `Neste produto você ativou o iFood Hits, ${discountPart}`,
     `entrega com custo de ${formatBrl(freight.courierCostPerOrder)}${rateioPart}`,
-    `subsídio Hits de ${formatBrl(freight.freightSubsidyPerOrder)} (teto de ${formatBrl(IFOOD_HITS_FREIGHT_SUBSIDY_CAP)})`,
+    creditPart,
   ];
 
   if (freight.customerFreightPaidPerOrder > 0) {
-    parts.push(`cliente paga ${formatBrl(freight.customerFreightPaidPerOrder)} de frete`);
+    parts.push(`cliente paga ${formatBrl(freight.customerFreightPaidPerOrder)} de excedente`);
   } else {
     parts.push(`frete grátis para o cliente`);
   }

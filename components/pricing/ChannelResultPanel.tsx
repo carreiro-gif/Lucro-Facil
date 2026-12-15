@@ -2,6 +2,7 @@ import React from 'react';
 import { formatMoney, formatPercent } from '../../constants';
 import { ChannelTheme } from './channelTheme';
 import { PriceScaleTier, SCALE_TIERS, SimulationResult } from './pricingSimulation';
+import { ContextualHelp } from './ContextualHelp';
 
 const TONE_UI = {
   positive: {
@@ -273,9 +274,18 @@ export const ChannelResultPanel: React.FC<ChannelResultPanelProps> = ({
       {/* Cliente paga vs Composição do pagamento */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
         <div className="md:col-span-5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 p-4 tabular-nums">
-          <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 block">
-            Cliente paga
-          </span>
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+              Cliente paga
+            </span>
+            {sim.promoType === 'ifood_hits' && (
+              <ContextualHelp
+                testId="hits-result-help-customer-pays"
+                title="Total pago pelo consumidor"
+                text="Soma do valor do produto após o cupom automático Hits com eventual frete excedente pago pelo cliente no pedido."
+              />
+            )}
+          </div>
           <div className={`text-2xl sm:text-3xl font-bold mt-1 ${theme.accentTextClass}`}>
             {formatMoney(sim.customerPaysTotal)}
           </div>
@@ -330,7 +340,16 @@ export const ChannelResultPanel: React.FC<ChannelResultPanelProps> = ({
         {/* CFI · CMV · Lucro líquido · Margem líquida */}
         <div className="md:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-3 tabular-nums">
           <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 p-3.5">
-            <span className="text-xs text-slate-500 dark:text-slate-400 block">CFI</span>
+            <div className="flex items-center justify-between gap-1">
+              <span className="text-xs text-slate-500 dark:text-slate-400">CFI</span>
+              {sim.promoType === 'ifood_hits' && (
+                <ContextualHelp
+                  testId="hits-result-help-cfi"
+                  title="CFI da Empresa"
+                  text="Custos Fixos Indiretos da empresa (despesas fixas, impostos e estrutura) proporcionais a esta venda."
+                />
+              )}
+            </div>
             <div className="text-base font-bold text-slate-900 dark:text-white mt-0.5">
               {formatMoney(sim.cfiReais)}
             </div>
@@ -340,7 +359,16 @@ export const ChannelResultPanel: React.FC<ChannelResultPanelProps> = ({
           </div>
 
           <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 p-3.5">
-            <span className="text-xs text-slate-500 dark:text-slate-400 block">CMV</span>
+            <div className="flex items-center justify-between gap-1">
+              <span className="text-xs text-slate-500 dark:text-slate-400">CMV</span>
+              {sim.promoType === 'ifood_hits' && (
+                <ContextualHelp
+                  testId="hits-result-help-cmv"
+                  title="CMV"
+                  text="Custo da Mercadoria Vendida: soma dos insumos da ficha técnica e embalagens do produto."
+                />
+              )}
+            </div>
             <div className="text-base font-bold text-slate-900 dark:text-white mt-0.5">
               {formatMoney(sim.cmvReais)}
             </div>
@@ -350,9 +378,18 @@ export const ChannelResultPanel: React.FC<ChannelResultPanelProps> = ({
           </div>
 
           <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 p-3.5">
-            <span className="text-xs text-slate-500 dark:text-slate-400 block">
-              Lucro líquido
-            </span>
+            <div className="flex items-center justify-between gap-1">
+              <span className="text-xs text-slate-500 dark:text-slate-400">
+                Lucro líquido
+              </span>
+              {sim.promoType === 'ifood_hits' && (
+                <ContextualHelp
+                  testId="hits-result-help-profit-reais"
+                  title="Lucro líquido"
+                  text="Valor líquido em reais que sobra para a loja após taxas do iFood, logística, CFI da Empresa e CMV."
+                />
+              )}
+            </div>
             <div
               className={`text-base font-bold mt-0.5 ${
                 sim.profitReais >= 0
@@ -366,9 +403,18 @@ export const ChannelResultPanel: React.FC<ChannelResultPanelProps> = ({
           </div>
 
           <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 p-3.5">
-            <span className="text-xs text-slate-500 dark:text-slate-400 block">
-              Margem líquida
-            </span>
+            <div className="flex items-center justify-between gap-1">
+              <span className="text-xs text-slate-500 dark:text-slate-400">
+                Margem líquida
+              </span>
+              {sim.promoType === 'ifood_hits' && (
+                <ContextualHelp
+                  testId="hits-result-help-profit-pct"
+                  title="Margem líquida"
+                  text="Percentual do lucro líquido em relação ao preço de cadastro anunciado no iFood."
+                />
+              )}
+            </div>
             <div
               className={`text-base font-bold mt-0.5 ${
                 sim.profitReais >= 0

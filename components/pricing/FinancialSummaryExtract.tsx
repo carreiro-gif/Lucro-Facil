@@ -3,6 +3,7 @@ import { AlertCircle, ReceiptText } from 'lucide-react';
 import { formatMoney, formatPercent } from '../../constants';
 import { ChannelTheme } from './channelTheme';
 import { SimulationResult } from './pricingSimulation';
+import { ContextualHelp } from './ContextualHelp';
 
 interface FinancialSummaryExtractProps {
   sim: SimulationResult;
@@ -15,7 +16,19 @@ const ExtractRow: React.FC<{
   sublabel?: string;
   strong?: boolean;
   tone?: 'default' | 'negative' | 'positive';
-}> = ({ label, value, sublabel, strong = false, tone = 'default' }) => {
+  helpTitle?: string;
+  helpText?: string;
+  helpTestId?: string;
+}> = ({
+  label,
+  value,
+  sublabel,
+  strong = false,
+  tone = 'default',
+  helpTitle,
+  helpText,
+  helpTestId,
+}) => {
   const valueClass =
     tone === 'negative'
       ? 'text-red-600 dark:text-red-400 font-semibold'
@@ -28,15 +41,24 @@ const ExtractRow: React.FC<{
   return (
     <div className="flex items-start justify-between gap-3 text-xs tabular-nums">
       <div className="min-w-0">
-        <span
-          className={
-            strong
-              ? 'font-semibold text-slate-900 dark:text-slate-100'
-              : 'text-slate-600 dark:text-slate-400'
-          }
-        >
-          {label}
-        </span>
+        <div className="flex items-center gap-1.5">
+          <span
+            className={
+              strong
+                ? 'font-semibold text-slate-900 dark:text-slate-100'
+                : 'text-slate-600 dark:text-slate-400'
+            }
+          >
+            {label}
+          </span>
+          {helpText && (
+            <ContextualHelp
+              title={helpTitle || label}
+              text={helpText}
+              testId={helpTestId}
+            />
+          )}
+        </div>
         {sublabel && (
           <span className="block text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
             {sublabel}
@@ -57,6 +79,15 @@ export const FinancialSummaryExtract: React.FC<FinancialSummaryExtractProps> = (
     const hasProration = hits.hasConfiguredItemsPerOrder && hits.itemsPerOrder > 1;
     const rateioTag = hasProration ? ` (rateio 1/${hits.itemsPerOrder})` : '';
 
+    const confirmedCreditSublabel =
+      sim.deliveryMode === 'partner'
+        ? 'Entrega parceira operada pelo iFood'
+        : hits.freightSubsidyPolicy === 'confirmed_credit'
+        ? `Crédito confirmado repassado à loja (${formatMoney(hits.confirmedFreightCreditPerOrder)}/pedido)`
+        : hits.freightSubsidyPolicy === 'consumer_benefit_no_store_credit'
+        ? 'Sem crédito confirmado para a loja (benefício assumido na operação)'
+        : 'Regra de crédito não informada (tratado como R$ 0,00 por segurança)';
+
     return (
       <div
         data-testid="ifood-hits-extract"
@@ -73,7 +104,7 @@ export const FinancialSummaryExtract: React.FC<FinancialSummaryExtractProps> = (
                 Em resumo — iFood Hits
               </h4>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Caminho completo do dinheiro · Cliente, Plataforma e Loja
+                Extrato conciliado em 4 blocos · Venda, Marketplace, Logística e Operação
               </p>
             </div>
           </div>
@@ -82,19 +113,23 @@ export const FinancialSummaryExtract: React.FC<FinancialSummaryExtractProps> = (
           </span>
         </div>
 
-        {/* BLOCO 1 — PRODUTO E CLIENTE */}
+        {/* A. VENDA */}
         <div className="space-y-2.5" data-testid="hits-extract-block-1">
           <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 block">
-            Bloco 1 — Cliente (Produto e frete no pedido)
+            A. Venda
           </span>
 
           <ExtractRow
-            label="1. Preço de cadastro no iFood"
+            label="Preço de cadastro no iFood"
+            sublabel="Valor anunciado no cardápio antes do cupom"
             value={formatMoney(hits.registrationPrice)}
+            helpTitle="Preço de cadastro"
+            helpTestId="hits-extract-help-registration-price"
+            helpText="Valor anunciado no cardápio do iFood antes da aplicação do cupom automático do programa Hits."
           />
 
           <ExtractRow
-            label="2. Cupom automático do Hits"
+            label="Desconto automático Hits"
             sublabel={hits.bracketLabel ? `Faixa ${hits.bracketLabel}` : 'Sem cupom'}
             value={
               hits.automaticDiscount > 0
@@ -102,120 +137,127 @@ export const FinancialSummaryExtract: React.FC<FinancialSummaryExtractProps> = (
                 : formatMoney(0)
             }
             tone={hits.automaticDiscount > 0 ? 'negative' : 'default'}
-          />
-
-          <ExtractRow
-            label="3. Preço após desconto (pago pelo cliente no produto)"
-            value={formatMoney(hits.productAfterDiscount)}
-            strong
-          />
-
-          <ExtractRow
-            label="Frete pago pelo cliente no pedido"
-            sublabel={
-              hits.customerFreightPaidPerOrder > 0
-                ? `Excedente ao teto de ${formatMoney(hits.freightSubsidyCap)}${hasProration ? ` · ${formatMoney(hits.customerFreightPaidPerOrder / hits.itemsPerOrder)}/item no rateio` : ''}`
-                : 'Frete grátis para o cliente'
-            }
-            value={
-              hits.customerFreightPaidPerOrder > 0
-                ? `+ ${formatMoney(hits.customerFreightPaidPerOrder)}`
-                : formatMoney(0)
-            }
-            tone={hits.customerFreightPaidPerOrder > 0 ? 'positive' : 'default'}
+            helpTitle="Cupom automático"
+            helpTestId="hits-extract-help-automatic-discount"
+            helpText="Desconto aplicado automaticamente pelo iFood Hits conforme a faixa de preço de cadastro em que o item se encontra."
           />
 
           <div className="pt-2 border-t border-dashed border-slate-200 dark:border-slate-800">
             <ExtractRow
-              label="Total pago pelo cliente"
-              value={formatMoney(sim.customerPaysTotal)}
+              label="Valor pago pelo consumidor (produto)"
+              sublabel="Preço de cadastro menos o cupom automático"
+              value={formatMoney(hits.productAfterDiscount)}
               strong
+              helpTitle="Valor pago pelo consumidor"
+              helpTestId="hits-extract-help-customer-paid"
+              helpText="Valor efetivamente pago pelo cliente pelo produto após o desconto automático do cupom Hits, sem incluir o frete."
             />
           </div>
         </div>
 
-        {/* BLOCO 2 — PLATAFORMA */}
+        {/* B. MARKETPLACE */}
         <div
           className="pt-3.5 border-t border-slate-200 dark:border-slate-800 space-y-2.5"
           data-testid="hits-extract-block-2"
         >
           <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 block">
-            Bloco 2 — Plataforma (iFood)
+            B. Marketplace (iFood)
           </span>
 
           <ExtractRow
-            label="4. Base de cálculo das taxas"
-            sublabel="Incide sobre o preço após o cupom automático"
+            label="Base de cálculo das taxas"
+            sublabel="Incide sobre o valor após o cupom automático"
             value={formatMoney(hits.feeBaseReais)}
+            helpTitle="Base de cálculo das taxas"
+            helpTestId="hits-extract-help-fee-base"
+            helpText="Valor usado como referência para calcular comissão, pagamento online e antecipação. Nesta simulação, considera o valor do produto após o cupom automático."
           />
 
           <ExtractRow
-            label={`5. Comissão do iFood (${formatPercent(sim.commissionPct)})`}
+            label={`Comissão do iFood (${formatPercent(sim.commissionPct)})`}
+            sublabel={`Base: ${formatMoney(hits.feeBaseReais)}`}
             value={`− ${formatMoney(sim.commissionReais)}`}
             tone="negative"
+            helpTitle="Comissão do iFood"
+            helpTestId="hits-extract-help-commission"
+            helpText="Percentual cobrado pelo iFood sobre o pedido conforme o plano contratado pela sua loja (entrega própria ou parceira)."
           />
 
           <ExtractRow
-            label={`6. Taxa de pagamento online (${formatPercent(sim.onlinePaymentPct)})`}
+            label={`Pagamento online (${formatPercent(sim.onlinePaymentPct)})`}
+            sublabel={`Base: ${formatMoney(hits.feeBaseReais)}`}
             value={`− ${formatMoney(sim.onlinePaymentReais)}`}
             tone="negative"
+            helpTitle="Pagamento online"
+            helpTestId="hits-extract-help-online-payment"
+            helpText="Taxa percentual referente ao processamento de pagamentos online realizados no aplicativo, conforme seu contrato."
           />
 
           <ExtractRow
-            label={`7. Taxa de antecipação (${formatPercent(sim.anticipationPct)})`}
+            label={`Antecipação (${formatPercent(sim.anticipationPct)})`}
+            sublabel={`Base: ${formatMoney(hits.feeBaseReais)}`}
             value={`− ${formatMoney(sim.anticipationReais)}`}
             tone="negative"
-          />
-
-          <ExtractRow
-            label={`9. Subsídio de frete Hits${rateioTag}`}
-            sublabel={
-              sim.deliveryMode === 'partner'
-                ? 'Entrega parceira operada pelo iFood'
-                : `Subsídio de ${formatMoney(hits.freightSubsidyPerOrder)} no pedido (teto ${formatMoney(hits.freightSubsidyCap)})`
-            }
-            value={
-              hits.freightSubsidyReais > 0
-                ? `+ ${formatMoney(hits.freightSubsidyReais)}`
-                : formatMoney(0)
-            }
-            tone={hits.freightSubsidyReais > 0 ? 'positive' : 'default'}
-          />
-
-          <ExtractRow
-            label="10. Excedente do frete acima de R$ 6,99"
-            sublabel={hits.excessResponsibilityLabel}
-            value={formatMoney(hits.freightExcessPerOrder)}
+            helpTitle="Antecipação"
+            helpTestId="hits-extract-help-anticipation"
+            helpText="Taxa percentual aplicada somente se a loja contratar recebimento antecipado dos repasses. Se receber no prazo padrão (0%), permanece zerada."
           />
 
           <div className="pt-2 border-t border-dashed border-slate-200 dark:border-slate-800">
             <ExtractRow
-              label={`11. Repasse líquido da plataforma${rateioTag}`}
-              value={formatMoney(hits.platformNetTransferReais)}
+              label="Repasse líquido do produto"
+              sublabel={`Base ${formatMoney(hits.feeBaseReais)} − taxas ${formatMoney(sim.marketplaceFeesOnProductReais)} (${formatPercent(sim.totalMarketplaceFeesPct)})`}
+              value={formatMoney(hits.productNetTransferReais)}
               strong
+              helpTitle="Repasse líquido do produto"
+              helpTestId="hits-extract-help-product-net-transfer"
+              helpText="Quanto sobra do valor do produto após descontar comissão, pagamento online e antecipação, antes da logística e dos custos internos da loja."
             />
           </div>
         </div>
 
-        {/* BLOCO 3 — LOJA */}
+        {/* C. LOGÍSTICA */}
         <div
           className="pt-3.5 border-t border-slate-200 dark:border-slate-800 space-y-2.5"
           data-testid="hits-extract-block-3"
         >
           <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 block">
-            Bloco 3 — Loja (Operação e custos internos)
+            C. Logística{rateioTag}
           </span>
 
           <ExtractRow
-            label={`8. Custos logísticos / entregador${rateioTag}`}
+            label="Benefício concedido ao consumidor"
             sublabel={
               sim.deliveryMode === 'partner'
-                ? 'Entrega parceira iFood'
-                : hits.storeAbsorbedFreightPerOrder > 0
-                ? `Custo total ${formatMoney(hits.courierCostPerOrder)}/pedido · Loja absorve ${formatMoney(hits.storeAbsorbedFreightReais)}/item`
-                : hits.courierCostPerOrder > 0
-                ? `Custo ${formatMoney(hits.courierCostPerOrder)}/pedido coberto por subsídio + cliente`
-                : undefined
+                ? 'Entrega parceira operada pelo iFood'
+                : `Frete grátis exibido no app (teto ${formatMoney(hits.freightSubsidyCap)}/pedido${hasProration ? ` · ${formatMoney(hits.consumerFreightBenefitReais)}/item` : ''})`
+            }
+            value={formatMoney(hits.consumerFreightBenefitPerOrder)}
+            helpTitle="Benefício ao consumidor"
+            helpTestId="hits-extract-help-consumer-benefit"
+            helpText="Benefício de frete grátis exibido ao consumidor no aplicativo (teto de R$ 6,99/pedido). Esse desconto ao cliente não significa automaticamente crédito ou reembolso para a loja."
+          />
+
+          <ExtractRow
+            label={`Crédito efetivo de subsídio à loja${rateioTag}`}
+            sublabel={confirmedCreditSublabel}
+            value={
+              hits.confirmedFreightCreditReais > 0
+                ? `+ ${formatMoney(hits.confirmedFreightCreditReais)}`
+                : formatMoney(0)
+            }
+            tone={hits.confirmedFreightCreditReais > 0 ? 'positive' : 'default'}
+            helpTitle="Crédito efetivo à loja"
+            helpTestId="hits-extract-help-confirmed-credit"
+            helpText="Valor de subsídio de frete efetivamente creditado à sua loja no repasse, conforme a regra contratual selecionada no Consultor de Entrega."
+          />
+
+          <ExtractRow
+            label={`Valor pago ao entregador${rateioTag}`}
+            sublabel={
+              sim.deliveryMode === 'partner'
+                ? 'Custo logístico adicional informado'
+                : `Custo real de ${formatMoney(hits.courierCostPerOrder)}/pedido`
             }
             value={
               sim.deliveryCostPaidToCourier > 0
@@ -223,6 +265,41 @@ export const FinancialSummaryExtract: React.FC<FinancialSummaryExtractProps> = (
                 : formatMoney(0)
             }
             tone={sim.deliveryCostPaidToCourier > 0 ? 'negative' : 'default'}
+            helpTitle="Valor pago ao entregador"
+            helpTestId="hits-extract-help-courier-cost"
+            helpText="Custo real pago ao motoboy ou entregador (com rateio por média de produtos quando configurado)."
+          />
+
+          <ExtractRow
+            label={`Excedente cobrado do cliente${rateioTag}`}
+            sublabel={
+              hits.customerFreightPaidPerOrder > 0
+                ? `Cliente paga ${formatMoney(hits.customerFreightPaidPerOrder)}/pedido acima do teto ${formatMoney(hits.freightSubsidyCap)}`
+                : 'Cliente não paga frete adicional neste cenário'
+            }
+            value={
+              hits.customerFreightAllocatedReais > 0
+                ? `+ ${formatMoney(hits.customerFreightAllocatedReais)}`
+                : formatMoney(0)
+            }
+            tone={hits.customerFreightAllocatedReais > 0 ? 'positive' : 'default'}
+            helpTitle="Excedente cobrado do cliente"
+            helpTestId="hits-extract-help-customer-excess"
+            helpText="Parcela da taxa de entrega cobrada do consumidor acima do limite do benefício."
+          />
+
+          <ExtractRow
+            label={`Custo de frete absorvido pela loja${rateioTag}`}
+            sublabel={hits.excessResponsibilityLabel}
+            value={
+              hits.storeAbsorbedFreightReais > 0
+                ? `− ${formatMoney(hits.storeAbsorbedFreightReais)}`
+                : formatMoney(0)
+            }
+            tone={hits.storeAbsorbedFreightReais > 0 ? 'negative' : 'default'}
+            helpTitle="Custo de frete absorvido pela loja"
+            helpTestId="hits-extract-help-store-absorbed-freight"
+            helpText="Parte do custo da entrega que não foi coberta por crédito confirmado ou pelo valor pago pelo cliente e sai do resultado da loja."
           />
 
           {hits.freightSurplusReais > 0 && (
@@ -231,26 +308,66 @@ export const FinancialSummaryExtract: React.FC<FinancialSummaryExtractProps> = (
               sublabel="Não somado ao lucro do produto"
               value={`+ ${formatMoney(hits.freightSurplusReais)}`}
               tone="positive"
+              helpTitle="Saldo positivo de frete"
+              helpTestId="hits-extract-help-freight-surplus"
+              helpText="Excedente positivo quando o valor recebido pelo frete supera o custo do entregador. Mantido separado para não distorcer o lucro do produto."
             />
           )}
 
+          <div className="pt-2 border-t border-dashed border-slate-200 dark:border-slate-800">
+            <ExtractRow
+              label={`Repasse líquido após logística${rateioTag}`}
+              sublabel={`Repasse produto (${formatMoney(hits.productNetTransferReais)}) − absorvido (${formatMoney(hits.storeAbsorbedFreightReais)})`}
+              value={formatMoney(sim.netTransferToStore)}
+              strong
+              helpTitle="Repasse líquido após logística"
+              helpTestId="hits-extract-help-net-after-logistics"
+              helpText="Valor líquido que entra para a loja após as taxas do marketplace e o impacto líquido da entrega, antes de CFI e CMV."
+            />
+          </div>
+        </div>
+
+        {/* D. OPERAÇÃO */}
+        <div
+          className="pt-3.5 border-t border-slate-200 dark:border-slate-800 space-y-2.5"
+          data-testid="hits-extract-block-4"
+        >
+          <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 block">
+            D. Operação (Custos internos e resultado)
+          </span>
+
           <ExtractRow
-            label="12. CMV (Insumos + Embalagem)"
-            value={`− ${formatMoney(sim.cmvReais)}`}
+            label={`CFI da Empresa (${formatPercent(sim.totalCfiCostPct)} sobre repasse de ${formatMoney(hits.cfiBaseReais)})`}
+            sublabel={`Representa ${formatPercent(hits.cfiPctOnRegistrationPrice)} sobre o preço de cadastro (${formatMoney(hits.registrationPrice)})`}
+            value={`− ${formatMoney(sim.cfiReais)}`}
             tone="negative"
+            helpTitle="CFI da Empresa"
+            helpTestId="hits-extract-help-cfi"
+            helpText="Custos Fixos Indiretos da empresa (despesas fixas, impostos e estrutura operacional) aplicados conforme os parâmetros oficiais da loja."
           />
 
           <ExtractRow
-            label={`13. CFI da Empresa (${formatPercent(sim.totalCfiCostPct)})`}
-            value={`− ${formatMoney(sim.cfiReais)}`}
+            label="CMV (Insumos + Embalagem)"
+            sublabel={`Representa ${formatPercent(sim.cmvPctOnPrice)} sobre o preço de cadastro (${formatMoney(hits.registrationPrice)})`}
+            value={`− ${formatMoney(sim.cmvReais)}`}
             tone="negative"
+            helpTitle="CMV (Insumos + Embalagem)"
+            helpTestId="hits-extract-help-cmv"
+            helpText="Custo da Mercadoria Vendida: soma do custo real dos ingredientes da ficha técnica e das embalagens usadas no produto."
           />
 
           <div className="pt-3 border-t-2 border-slate-200 dark:border-slate-800 space-y-1.5 tabular-nums">
             <div className="flex items-center justify-between gap-3">
-              <span className="text-sm font-bold text-slate-900 dark:text-white">
-                14. Lucro líquido em reais
-              </span>
+              <div className="flex items-center gap-1.5">
+                <span className="text-sm font-bold text-slate-900 dark:text-white">
+                  Lucro líquido final (R$)
+                </span>
+                <ContextualHelp
+                  testId="hits-extract-help-profit-reais"
+                  title="Lucro líquido"
+                  text="Ganho líquido em reais que efetivamente sobra no bolso da loja após descontar taxas do iFood, logística, CFI da Empresa e CMV."
+                />
+              </div>
               <span
                 className={`text-xl font-bold ${
                   sim.profitReais >= 0
@@ -262,25 +379,23 @@ export const FinancialSummaryExtract: React.FC<FinancialSummaryExtractProps> = (
               </span>
             </div>
             <div className="flex items-center justify-between gap-3 text-xs">
-              <span className="text-slate-500 dark:text-slate-400">
-                15. Lucro líquido percentual
-              </span>
+              <div className="flex items-center gap-1.5">
+                <span className="text-slate-500 dark:text-slate-400">
+                  Lucro líquido final (%)
+                </span>
+                <ContextualHelp
+                  testId="hits-extract-help-profit-pct"
+                  title="Margem líquida"
+                  text="Percentual que o lucro líquido representa sobre o preço de cadastro no iFood e sobre a base de preço da loja."
+                />
+              </div>
               <span className="font-bold text-slate-800 dark:text-slate-200">
-                {formatPercent(sim.profitPctOnPrice)} sobre cardápio · {formatPercent(sim.profitPctOnStoreBase)} sobre loja
+                {formatPercent(sim.profitPctOnPrice)} sobre cadastro · {formatPercent(sim.profitPctOnStoreBase)} sobre loja
               </span>
             </div>
           </div>
-        </div>
 
-        {/* BLOCO 4 — RESUMO DA CONFIGURAÇÃO */}
-        <div
-          className="pt-3.5 border-t border-slate-200 dark:border-slate-800 space-y-1.5"
-          data-testid="hits-extract-block-4"
-        >
-          <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 block">
-            Bloco 4 — Resumo da configuração
-          </span>
-          <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3">
+          <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 mt-2">
             {hits.summaryDescription}
           </p>
         </div>

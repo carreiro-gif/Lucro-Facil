@@ -23,10 +23,13 @@ import {
 } from './pricingSimulation';
 import {
   HitsFreightMode,
+  HitsFreightSubsidyPolicy,
   HitsProfitGoalMode,
   IFOOD_HITS_FREIGHT_SUBSIDY_CAP,
+  roundToCents,
 } from './ifoodHitsCalc';
 import { SyncedNumberInput } from './SyncedNumberInput';
+import { ContextualHelp } from './ContextualHelp';
 
 interface IfoodHitsConsultantPanelProps {
   snapshot: ProductPricingSnapshot;
@@ -175,12 +178,19 @@ export const IfoodHitsConsultantPanel: React.FC<IfoodHitsConsultantPanelProps> =
           </div>
         </div>
 
-        {/* 6 Indicadores principais separados sem ambiguidade */}
+        {/* 5 Indicadores principais separados sem ambiguidade */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 tabular-nums">
           <div className="rounded-xl border border-red-200 dark:border-red-900/50 bg-white dark:bg-slate-900 p-3">
-            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block">
-              Cadastrar no iFood
-            </span>
+            <div className="flex items-center justify-between gap-1">
+              <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                Cadastrar no iFood
+              </span>
+              <ContextualHelp
+                testId="hits-help-kpi-registration-price"
+                title="Preço de cadastro"
+                text="Valor anunciado no cardápio do iFood antes da aplicação do cupom automático do programa Hits."
+              />
+            </div>
             <strong className="text-lg font-bold text-[#C8102E] dark:text-red-400 block mt-0.5">
               {formatMoney(hits.registrationPrice)}
             </strong>
@@ -188,9 +198,16 @@ export const IfoodHitsConsultantPanel: React.FC<IfoodHitsConsultantPanelProps> =
           </div>
 
           <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3">
-            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block">
-              Cupom automático
-            </span>
+            <div className="flex items-center justify-between gap-1">
+              <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                Cupom automático
+              </span>
+              <ContextualHelp
+                testId="hits-help-kpi-automatic-discount"
+                title="Cupom automático"
+                text="Desconto aplicado automaticamente pelo iFood Hits conforme a faixa em que o preço de cadastro se enquadra."
+              />
+            </div>
             <strong className="text-lg font-bold text-slate-900 dark:text-white block mt-0.5">
               − {formatMoney(hits.automaticDiscount)}
             </strong>
@@ -200,9 +217,16 @@ export const IfoodHitsConsultantPanel: React.FC<IfoodHitsConsultantPanelProps> =
           </div>
 
           <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3">
-            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block">
-              Cliente paga (produto)
-            </span>
+            <div className="flex items-center justify-between gap-1">
+              <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                Cliente paga (produto)
+              </span>
+              <ContextualHelp
+                testId="hits-help-kpi-customer-product"
+                title="Valor pago pelo consumidor"
+                text="Quanto o cliente efetivamente paga pelo produto após o desconto automático do cupom Hits, sem incluir o frete."
+              />
+            </div>
             <strong className="text-lg font-bold text-slate-900 dark:text-white block mt-0.5">
               {formatMoney(hits.productAfterDiscount)}
             </strong>
@@ -210,9 +234,16 @@ export const IfoodHitsConsultantPanel: React.FC<IfoodHitsConsultantPanelProps> =
           </div>
 
           <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3">
-            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block">
-              Frete pago pelo cliente
-            </span>
+            <div className="flex items-center justify-between gap-1">
+              <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                Frete pago pelo cliente
+              </span>
+              <ContextualHelp
+                testId="hits-help-kpi-customer-freight"
+                title="Frete pago pelo cliente"
+                text="Parcela do frete cobrada do consumidor no pedido. Até R$ 6,99 pode haver benefício de frete grátis conforme as regras da modalidade; acima desse limite, o excedente pode ser cobrado do cliente."
+              />
+            </div>
             <strong className="text-lg font-bold text-slate-900 dark:text-white block mt-0.5">
               {formatMoney(hits.customerFreightPaidPerOrder)}
             </strong>
@@ -222,9 +253,16 @@ export const IfoodHitsConsultantPanel: React.FC<IfoodHitsConsultantPanelProps> =
           </div>
 
           <div className="col-span-2 sm:col-span-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3">
-            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block">
-              Lucro líquido previsto
-            </span>
+            <div className="flex items-center justify-between gap-1">
+              <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                Lucro líquido previsto
+              </span>
+              <ContextualHelp
+                testId="hits-help-kpi-net-profit"
+                title="Lucro líquido"
+                text="Resultado final que sobra para sua loja por unidade após descontar taxas do iFood, logística, CFI da Empresa e CMV."
+              />
+            </div>
             <strong
               className={`text-lg font-bold block mt-0.5 ${
                 simulation.profitReais >= 0
@@ -278,7 +316,7 @@ export const IfoodHitsConsultantPanel: React.FC<IfoodHitsConsultantPanelProps> =
               ))}
             </ul>
             <p className="text-[11px] text-amber-800 dark:text-amber-300">
-              Abra <strong>Parâmetros oficiais salvos</strong> abaixo ou configure a modalidade de entrega para obter recomendação definitiva.
+              Abra <strong>Parâmetros oficiais salvos</strong> abaixo, configure a modalidade de entrega e confirme a regra de subsídio de frete para obter recomendação definitiva.
             </p>
           </div>
         )}
@@ -342,6 +380,47 @@ export const IfoodHitsConsultantPanel: React.FC<IfoodHitsConsultantPanelProps> =
             )}
           </div>
         )}
+
+        {simulation.profitReais < -0.005 && (
+          <div
+            data-testid="hits-unit-loss-alert"
+            className="rounded-xl border border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-950/40 px-3.5 py-2.5 text-xs text-red-900 dark:text-red-200 flex items-start gap-2 tabular-nums"
+          >
+            <AlertTriangle size={14} className="shrink-0 mt-0.5 text-red-600 dark:text-red-400" />
+            <span>
+              <strong>Preço gera prejuízo:</strong> com a configuração atual, sua loja perde{' '}
+              <strong>{formatMoney(Math.abs(simulation.profitReais))}</strong> por unidade vendida no iFood Hits.
+            </span>
+          </div>
+        )}
+
+        {hits.storeReferenceStatus === 'profit' &&
+          simulation.profitReais >= -0.005 &&
+          simulation.profitReais + 0.01 < hits.storeReferenceProfitReais && (
+            <div
+              data-testid="hits-below-store-profit-alert"
+              className="rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/70 dark:bg-amber-950/30 px-3.5 py-2.5 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2 tabular-nums"
+            >
+              <Info size={14} className="shrink-0 mt-0.5 text-amber-700 dark:text-amber-400" />
+              <span>
+                <strong>Lucro abaixo da referência da loja:</strong> você ganha{' '}
+                <strong>{formatMoney(hits.storeReferenceProfitReais - simulation.profitReais)}</strong> a menos por unidade do que na loja ({formatMoney(simulation.profitReais)} no Hits vs {formatMoney(hits.storeReferenceProfitReais)} na loja).
+              </span>
+            </div>
+          )}
+
+        {activeGoalMode === 'custom_pct' &&
+          (options.hitsTargetProfitPct ?? targetMarginPct) + 0.05 < targetMarginPct && (
+            <div
+              data-testid="hits-reduced-margin-alert"
+              className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-xs text-slate-700 dark:text-slate-300 flex items-start gap-2 tabular-nums"
+            >
+              <Info size={14} className="shrink-0 mt-0.5 text-slate-500 dark:text-slate-400" />
+              <span>
+                <strong>Margem reduzida ({formatPercent(options.hitsTargetProfitPct ?? simulation.profitPctOnPrice)} vs meta de {formatPercent(targetMarginPct)}):</strong> diminuir a margem ajuda a tornar o preço mais atrativo e pode aumentar a conversão no iFood Hits, mas reduz o lucro por unidade vendida.
+              </span>
+            </div>
+          )}
       </div>
 
       {/* 2. OPÇÕES DE LUCRATIVIDADE + PREÇO MANUAL */}
@@ -366,105 +445,152 @@ export const IfoodHitsConsultantPanel: React.FC<IfoodHitsConsultantPanelProps> =
         </div>
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
-          <button
-            type="button"
-            onClick={() => selectGoalMode('preserve_store_reais')}
-            className={`min-h-[48px] px-3 py-2 rounded-xl border text-left transition-all cursor-pointer ${
-              activeGoalMode === 'preserve_store_reais'
-                ? theme.selectedButtonClass
-                : UNSELECTED_OPTION_CLASS
-            }`}
-          >
-            <div className="text-xs font-bold leading-tight">
-              {hits.storeReferenceStatus === 'profit'
-                ? 'Mesmo lucro da loja'
-                : 'Ponto de equilíbrio'}
-            </div>
-            <div
-              className={`text-[11px] mt-0.5 tabular-nums ${
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => selectGoalMode('preserve_store_reais')}
+              className={`w-full h-full min-h-[48px] px-3 py-2 pr-8 rounded-xl border text-left transition-all cursor-pointer ${
                 activeGoalMode === 'preserve_store_reais'
-                  ? theme.activeSubtext
-                  : 'text-slate-500 dark:text-slate-400'
+                  ? theme.selectedButtonClass
+                  : UNSELECTED_OPTION_CLASS
               }`}
             >
-              {hits.storeReferenceStatus === 'profit'
-                ? `Preserva ${formatMoney(baseStoreProfit)}/un.`
-                : hits.storeReferenceStatus === 'loss'
-                ? `Zera perda (loja: ${formatMoney(baseStoreProfit)})`
-                : 'Empate R$ 0,00 (sem lucro)'}
+              <div className="text-xs font-bold leading-tight">
+                {hits.storeReferenceStatus === 'profit'
+                  ? 'Mesmo lucro da loja'
+                  : 'Ponto de equilíbrio'}
+              </div>
+              <div
+                className={`text-[11px] mt-0.5 tabular-nums ${
+                  activeGoalMode === 'preserve_store_reais'
+                    ? theme.activeSubtext
+                    : 'text-slate-500 dark:text-slate-400'
+                }`}
+              >
+                {hits.storeReferenceStatus === 'profit'
+                  ? `Preserva ${formatMoney(baseStoreProfit)}/un.`
+                  : hits.storeReferenceStatus === 'loss'
+                  ? `Zera perda (loja: ${formatMoney(baseStoreProfit)})`
+                  : 'Empate R$ 0,00 (sem lucro)'}
+              </div>
+            </button>
+            <div className="absolute top-2 right-2 z-10">
+              <ContextualHelp
+                testId="hits-help-goal-preserve-reais"
+                title="Mesmo lucro da loja"
+                tone={activeGoalMode === 'preserve_store_reais' ? 'onActive' : 'neutral'}
+                text="Calcula o preço no iFood para preservar o mesmo lucro líquido em reais que você obtém na venda pela loja. Exemplo: se você ganha R$ 5,00 por unidade na loja, o sistema busca manter esses mesmos R$ 5,00 no iFood."
+              />
             </div>
-          </button>
+          </div>
 
-          <button
-            type="button"
-            onClick={() => selectGoalMode('same_store_pct')}
-            className={`min-h-[48px] px-3 py-2 rounded-xl border text-left transition-all cursor-pointer ${
-              activeGoalMode === 'same_store_pct'
-                ? theme.selectedButtonClass
-                : UNSELECTED_OPTION_CLASS
-            }`}
-          >
-            <div className="text-xs font-bold leading-tight">Mesmo % da loja</div>
-            <div
-              className={`text-[11px] mt-0.5 tabular-nums ${
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => selectGoalMode('same_store_pct')}
+              className={`w-full h-full min-h-[48px] px-3 py-2 pr-8 rounded-xl border text-left transition-all cursor-pointer ${
                 activeGoalMode === 'same_store_pct'
-                  ? theme.activeSubtext
-                  : 'text-slate-500 dark:text-slate-400'
+                  ? theme.selectedButtonClass
+                  : UNSELECTED_OPTION_CLASS
               }`}
             >
-              {formatPercent(targetMarginPct)} sobre preço iFood
+              <div className="text-xs font-bold leading-tight">Mesmo % da loja</div>
+              <div
+                className={`text-[11px] mt-0.5 tabular-nums ${
+                  activeGoalMode === 'same_store_pct'
+                    ? theme.activeSubtext
+                    : 'text-slate-500 dark:text-slate-400'
+                }`}
+              >
+                {formatPercent(targetMarginPct)} sobre preço iFood
+              </div>
+            </button>
+            <div className="absolute top-2 right-2 z-10">
+              <ContextualHelp
+                testId="hits-help-goal-same-pct"
+                title="Mesmo percentual da loja"
+                tone={activeGoalMode === 'same_store_pct' ? 'onActive' : 'neutral'}
+                text="Busca manter a mesma margem percentual de lucro da loja, considerando o preço anunciado no iFood. O lucro em reais poderá ser diferente."
+              />
             </div>
-          </button>
+          </div>
 
-          <button
-            type="button"
-            onClick={() => selectGoalMode('custom_pct')}
-            className={`min-h-[48px] px-3 py-2 rounded-xl border text-left transition-all cursor-pointer ${
-              activeGoalMode === 'custom_pct'
-                ? theme.selectedButtonClass
-                : UNSELECTED_OPTION_CLASS
-            }`}
-          >
-            <div className="text-xs font-bold leading-tight">Meta % personalizada</div>
-            <div
-              className={`text-[11px] mt-0.5 tabular-nums ${
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => selectGoalMode('custom_pct')}
+              className={`w-full h-full min-h-[48px] px-3 py-2 pr-8 rounded-xl border text-left transition-all cursor-pointer ${
                 activeGoalMode === 'custom_pct'
-                  ? theme.activeSubtext
-                  : 'text-slate-500 dark:text-slate-400'
+                  ? theme.selectedButtonClass
+                  : UNSELECTED_OPTION_CLASS
               }`}
             >
-              Definir margem no Hits
+              <div className="text-xs font-bold leading-tight">Meta % personalizada</div>
+              <div
+                className={`text-[11px] mt-0.5 tabular-nums ${
+                  activeGoalMode === 'custom_pct'
+                    ? theme.activeSubtext
+                    : 'text-slate-500 dark:text-slate-400'
+                }`}
+              >
+                Definir margem no Hits
+              </div>
+            </button>
+            <div className="absolute top-2 right-2 z-10">
+              <ContextualHelp
+                testId="hits-help-goal-custom-pct"
+                title="Meta percentual personalizada"
+                tone={activeGoalMode === 'custom_pct' ? 'onActive' : 'neutral'}
+                text="Permite definir a margem de lucro desejada para este produto no iFood Hits. O sistema calcula automaticamente o preço necessário."
+              />
             </div>
-          </button>
+          </div>
 
-          <button
-            type="button"
-            onClick={() => selectGoalMode('custom_reais')}
-            className={`min-h-[48px] px-3 py-2 rounded-xl border text-left transition-all cursor-pointer ${
-              activeGoalMode === 'custom_reais'
-                ? theme.selectedButtonClass
-                : UNSELECTED_OPTION_CLASS
-            }`}
-          >
-            <div className="text-xs font-bold leading-tight">Meta em R$ / unidade</div>
-            <div
-              className={`text-[11px] mt-0.5 tabular-nums ${
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => selectGoalMode('custom_reais')}
+              className={`w-full h-full min-h-[48px] px-3 py-2 pr-8 rounded-xl border text-left transition-all cursor-pointer ${
                 activeGoalMode === 'custom_reais'
-                  ? theme.activeSubtext
-                  : 'text-slate-500 dark:text-slate-400'
+                  ? theme.selectedButtonClass
+                  : UNSELECTED_OPTION_CLASS
               }`}
             >
-              Definir ganho fixo em R$
+              <div className="text-xs font-bold leading-tight">Meta em R$ / unidade</div>
+              <div
+                className={`text-[11px] mt-0.5 tabular-nums ${
+                  activeGoalMode === 'custom_reais'
+                    ? theme.activeSubtext
+                    : 'text-slate-500 dark:text-slate-400'
+                }`}
+              >
+                Definir ganho fixo em R$
+              </div>
+            </button>
+            <div className="absolute top-2 right-2 z-10">
+              <ContextualHelp
+                testId="hits-help-goal-custom-reais"
+                title="Meta em reais por unidade"
+                tone={activeGoalMode === 'custom_reais' ? 'onActive' : 'neutral'}
+                text="Informe quanto deseja ganhar de lucro líquido em cada unidade vendida. O sistema calcula o preço de cadastro necessário."
+              />
             </div>
-          </button>
+          </div>
         </div>
 
         {/* Controles ativos de meta e ajuste rápido */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
           <div className="lg:col-span-5 space-y-1.5">
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200">
-              Preço de cadastro no iFood Hits (manual)
-            </label>
+            <div className="flex items-center gap-1.5">
+              <label className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                Preço de cadastro no iFood Hits (manual)
+              </label>
+              <ContextualHelp
+                testId="hits-help-manual-price"
+                title="Preço de cadastro manual"
+                text="Permite testar um preço escolhido por você. O sistema recalcula o desconto Hits, as taxas, os custos e o lucro para mostrar se esse preço é viável."
+              />
+            </div>
             <div className="flex items-center gap-2">
               <button
                 type="button"
@@ -596,9 +722,111 @@ export const IfoodHitsConsultantPanel: React.FC<IfoodHitsConsultantPanelProps> =
             <span>Consultor de Entrega (iFood Hits)</span>
           </div>
           <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-            {isPartner ? 'Entrega Parceira / Full' : `Teto de subsídio Hits: ${formatMoney(IFOOD_HITS_FREIGHT_SUBSIDY_CAP)}/pedido`}
+            {isPartner
+              ? 'Entrega Parceira / Full'
+              : `Teto do benefício Hits ao cliente: ${formatMoney(IFOOD_HITS_FREIGHT_SUBSIDY_CAP)}/pedido`}
           </span>
         </div>
+
+        {!isPartner && (
+          <div
+            data-testid="hits-subsidy-policy-selector"
+            className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 p-3.5 space-y-2.5"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                Política de subsídio do frete no seu contrato (sessão atual)
+              </span>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                Define se o frete grátis até R$ 6,99 vira crédito real para a loja
+              </span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              {(
+                [
+                  {
+                    id: 'confirmed_credit',
+                    title: 'Subsídio confirmado p/ loja',
+                    subtitle: 'iFood repassa até R$ 6,99 no extrato',
+                    helpTitle: 'Subsídio confirmado para a loja',
+                    helpText:
+                      'Selecione somente se as condições do seu contrato ou demonstrativo financeiro confirmarem que o iFood credita esse valor à sua loja. O benefício de frete grátis ao consumidor, sozinho, não comprova esse crédito.',
+                  },
+                  {
+                    id: 'consumer_benefit_no_store_credit',
+                    title: 'Benefício s/ crédito p/ loja',
+                    subtitle: 'Cliente ganha frete; loja arca o custo',
+                    helpTitle: 'Benefício sem crédito para a loja',
+                    helpText:
+                      'Use quando o consumidor recebe o benefício de frete grátis, mas sua loja não recebe reembolso desse valor. Nesse caso, o custo da entrega precisa ser considerado na rentabilidade.',
+                  },
+                  {
+                    id: 'unconfirmed_rule',
+                    title: 'Regra não informada',
+                    subtitle: 'Estimativa conservadora (R$ 0,00 crédito)',
+                    helpTitle: 'Regra não informada',
+                    helpText:
+                      'Se você não sabe como o iFood trata esse benefício no seu contrato, escolha esta opção. Por segurança, o sistema considera R$ 0,00 de crédito para sua loja e apresenta uma estimativa conservadora.',
+                  },
+                ] as Array<{
+                  id: HitsFreightSubsidyPolicy;
+                  title: string;
+                  subtitle: string;
+                  helpTitle: string;
+                  helpText: string;
+                }>
+              ).map((pol) => {
+                const active = hits.freightSubsidyPolicy === pol.id;
+                return (
+                  <div key={pol.id} className="relative">
+                    <button
+                      type="button"
+                      data-testid={`hits-subsidy-policy-${pol.id}`}
+                      onClick={() =>
+                        onUpdateOptions((prev) => ({
+                          ...prev,
+                          hitsFreightSubsidyPolicy: pol.id,
+                        }))
+                      }
+                      className={`w-full h-full min-h-[48px] px-3 py-2 pr-8 rounded-xl border text-left transition-all cursor-pointer ${
+                        active ? theme.selectedButtonClass : UNSELECTED_OPTION_CLASS
+                      }`}
+                    >
+                      <div className="text-xs font-bold leading-tight">{pol.title}</div>
+                      <div
+                        className={`text-[11px] mt-0.5 ${
+                          active ? theme.activeSubtext : 'text-slate-500 dark:text-slate-400'
+                        }`}
+                      >
+                        {pol.subtitle}
+                      </div>
+                    </button>
+                    <div className="absolute top-2 right-2 z-10">
+                      <ContextualHelp
+                        testId={`hits-help-subsidy-${pol.id}`}
+                        title={pol.helpTitle}
+                        text={pol.helpText}
+                        tone={active ? 'onActive' : 'neutral'}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {hits.freightSubsidyPolicy === 'confirmed_credit' && (
+              <div
+                data-testid="hits-confirmed-credit-alert"
+                className="rounded-lg border border-emerald-200 dark:border-emerald-800/50 bg-emerald-50/70 dark:bg-emerald-950/25 px-3 py-2 text-[11px] text-emerald-900 dark:text-emerald-200 flex items-start gap-2"
+              >
+                <Info size={13} className="shrink-0 mt-0.5 text-emerald-700 dark:text-emerald-400" />
+                <span>
+                  Lembrete contratual: esta opção considera reembolso efetivo de frete e depende de comprovação nas condições do seu contrato ou no demonstrativo financeiro do iFood.
+                </span>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Diagnóstico em tempo real do Consultor */}
         <div className={`rounded-2xl border p-4 space-y-3 ${consultantToneClasses}`}>
@@ -631,7 +859,11 @@ export const IfoodHitsConsultantPanel: React.FC<IfoodHitsConsultantPanelProps> =
                   className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
                 >
                   <span>
-                    Aplicar taxa recomendada: {formatMoney(hits.deliveryConsultant.recommendedAppDeliveryFee)} (recupera {formatMoney(hits.storeAbsorbedFreightPerOrder)}/pedido no frete)
+                    Aplicar taxa recomendada: {formatMoney(hits.deliveryConsultant.recommendedAppDeliveryFee)} (economiza{' '}
+                    {formatMoney(
+                      roundToCents(hits.deliveryConsultant.profitGainIfRecommendedReais * hits.itemsPerOrder)
+                    )}
+                    /pedido no frete)
                   </span>
                   <ArrowRight size={13} />
                 </button>
@@ -651,11 +883,18 @@ export const IfoodHitsConsultantPanel: React.FC<IfoodHitsConsultantPanelProps> =
         {/* Controles operacionais da entrega (Própria vs Parceira/Full) */}
         {!isPartner ? (
           <div className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
-              <div>
-                <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5">
-                  Custo real pago ao entregador (pedido)
-                </label>
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+              <div className="md:col-span-3">
+                <div className="flex items-center gap-1.5 mb-1.5">
+                  <label className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                    Custo real pago ao entregador (pedido)
+                  </label>
+                  <ContextualHelp
+                    testId="hits-help-courier-cost"
+                    title="Custo real pago ao entregador"
+                    text="Informe quanto sua loja realmente paga ao entregador por pedido. Não confunda esse valor com o frete exibido ao consumidor."
+                  />
+                </div>
                 <SyncedNumberInput
                   value={options.deliveryCostPaid}
                   step="0.50"
@@ -669,49 +908,88 @@ export const IfoodHitsConsultantPanel: React.FC<IfoodHitsConsultantPanelProps> =
                 />
               </div>
 
-              <div>
+              <div className="md:col-span-5">
                 <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5">
                   Regra do frete / excedente acima de R$ 6,99
                 </label>
-                <div className="grid grid-cols-3 gap-1.5">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
                   {(
                     [
-                      { id: 'customer_pays_excess', label: 'Cliente paga' },
-                      { id: 'store_absorbs_excess', label: 'Loja absorve' },
-                      { id: 'custom_fee', label: 'Taxa no app' },
-                    ] as Array<{ id: HitsFreightMode; label: string }>
+                      {
+                        id: 'customer_pays_excess',
+                        label: 'Cliente paga',
+                        helpTitle: 'Cliente paga o excedente',
+                        helpText:
+                          'Quando o custo ou a taxa de entrega ultrapassa o limite do benefício, o excedente é cobrado do consumidor, conforme as regras aplicáveis à modalidade.',
+                      },
+                      {
+                        id: 'store_absorbs_excess',
+                        label: 'Loja absorve',
+                        helpTitle: 'Loja absorve o excedente',
+                        helpText:
+                          'A loja assume a parte do custo de entrega que não é coberta pelo benefício ou pelo valor pago pelo consumidor.',
+                      },
+                      {
+                        id: 'custom_fee',
+                        label: 'Taxa no app',
+                        helpTitle: 'Taxa no aplicativo',
+                        helpText:
+                          'Informe a taxa de entrega configurada no aplicativo, considerando as regras da modalidade contratada. Ela não deve ser confundida automaticamente com o custo pago ao entregador.',
+                      },
+                    ] as Array<{
+                      id: HitsFreightMode;
+                      label: string;
+                      helpTitle: string;
+                      helpText: string;
+                    }>
                   ).map((modeOpt) => {
                     const active = hits.freightMode === modeOpt.id;
                     return (
-                      <button
-                        key={modeOpt.id}
-                        type="button"
-                        onClick={() =>
-                          onUpdateOptions((prev) => ({
-                            ...prev,
-                            hitsFreightMode: modeOpt.id,
-                            hitsCustomDeliveryFee:
-                              modeOpt.id === 'custom_fee' && prev.hitsCustomDeliveryFee === undefined
-                                ? prev.deliveryCostPaid
-                                : prev.hitsCustomDeliveryFee,
-                          }))
-                        }
-                        className={`min-h-[44px] px-2 py-1.5 rounded-xl border text-[11px] font-bold transition-all cursor-pointer ${
-                          active ? theme.selectedButtonClass : UNSELECTED_OPTION_CLASS
-                        }`}
-                      >
-                        {modeOpt.label}
-                      </button>
+                      <div key={modeOpt.id} className="relative">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onUpdateOptions((prev) => ({
+                              ...prev,
+                              hitsFreightMode: modeOpt.id,
+                              hitsCustomDeliveryFee:
+                                modeOpt.id === 'custom_fee' && prev.hitsCustomDeliveryFee === undefined
+                                  ? prev.deliveryCostPaid
+                                  : prev.hitsCustomDeliveryFee,
+                            }))
+                          }
+                          className={`w-full min-h-[44px] px-2.5 pr-7 py-1.5 rounded-xl border text-left text-[11px] font-bold transition-all cursor-pointer ${
+                            active ? theme.selectedButtonClass : UNSELECTED_OPTION_CLASS
+                          }`}
+                        >
+                          {modeOpt.label}
+                        </button>
+                        <div className="absolute top-1/2 -translate-y-1/2 right-1.5 z-10">
+                          <ContextualHelp
+                            testId={`hits-help-freight-mode-${modeOpt.id}`}
+                            title={modeOpt.helpTitle}
+                            text={modeOpt.helpText}
+                            tone={active ? 'onActive' : 'neutral'}
+                          />
+                        </div>
+                      </div>
                     );
                   })}
                 </div>
               </div>
 
               {hits.freightMode === 'custom_fee' ? (
-                <div>
-                  <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5">
-                    Taxa de entrega configurada no app
-                  </label>
+                <div className="md:col-span-4">
+                  <div className="flex items-center gap-1.5 mb-1.5">
+                    <label className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                      Taxa de entrega configurada no app
+                    </label>
+                    <ContextualHelp
+                      testId="hits-help-custom-delivery-fee"
+                      title="Taxa no aplicativo"
+                      text="Informe a taxa de entrega configurada no aplicativo, considerando as regras da modalidade contratada. Ela não deve ser confundida automaticamente com o custo pago ao entregador."
+                    />
+                  </div>
                   <SyncedNumberInput
                     value={options.hitsCustomDeliveryFee ?? options.deliveryCostPaid}
                     step="0.50"
@@ -725,10 +1003,17 @@ export const IfoodHitsConsultantPanel: React.FC<IfoodHitsConsultantPanelProps> =
                   />
                 </div>
               ) : (
-                <div>
-                  <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5">
-                    Rateio por média de produtos no pedido
-                  </label>
+                <div className="md:col-span-4">
+                  <div className="flex items-center gap-1.5 mb-1.5">
+                    <label className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                      Rateio por média de produtos no pedido
+                    </label>
+                    <ContextualHelp
+                      testId="hits-help-items-per-order"
+                      title="Rateio por média de produtos"
+                      text="Divide o custo ou saldo de entrega do pedido pela quantidade média de produtos. Exemplo: R$ 8,00 de custo em um pedido com 2 produtos representa R$ 4,00 por produto."
+                    />
+                  </div>
                   <div className="grid grid-cols-4 gap-1.5">
                     {[
                       { val: null, label: '1/ped.' },
@@ -765,9 +1050,16 @@ export const IfoodHitsConsultantPanel: React.FC<IfoodHitsConsultantPanelProps> =
 
             {hits.freightMode === 'custom_fee' && (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50 px-3.5 py-2.5">
-                <span className="text-xs text-slate-600 dark:text-slate-300">
-                  Média de produtos por pedido (rateio logístico opcional):
-                </span>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs text-slate-600 dark:text-slate-300">
+                    Média de produtos por pedido (rateio logístico opcional):
+                  </span>
+                  <ContextualHelp
+                    testId="hits-help-items-per-order-custom"
+                    title="Rateio por média de produtos"
+                    text="Divide o custo ou saldo de entrega do pedido pela quantidade média de produtos. Exemplo: R$ 8,00 de custo em um pedido com 2 produtos representa R$ 4,00 por produto."
+                  />
+                </div>
                 <div className="flex items-center gap-1.5">
                   {[
                     { val: null, label: 'Sem rateio (1)' },
@@ -797,34 +1089,102 @@ export const IfoodHitsConsultantPanel: React.FC<IfoodHitsConsultantPanelProps> =
               </div>
             )}
 
-            {/* Separação explícita dos 5 valores de frete (§1.2) */}
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 tabular-nums">
+            {/* Separação explícita entre benefício ao consumidor, crédito efetivo à loja, entregador, cliente e absorção */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 tabular-nums">
               <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 p-3">
-                <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
-                  Custo real entrega
-                </span>
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Custo real entrega
+                  </span>
+                  <ContextualHelp
+                    testId="hits-help-card-courier-cost"
+                    title="Custo real de entrega"
+                    text="Valor total pago pela loja ao entregador por pedido, independentemente do frete exibido ao cliente."
+                  />
+                </div>
                 <strong className="text-sm font-bold text-slate-900 dark:text-white">
                   {formatMoney(hits.courierCostPerOrder)}
                 </strong>
                 <span className="text-[11px] text-slate-400 block">Pago ao motoboy</span>
               </div>
 
-              <div className="rounded-xl border border-emerald-200 dark:border-emerald-800/50 bg-emerald-50/70 dark:bg-emerald-950/30 p-3">
-                <span className="text-[11px] text-emerald-700 dark:text-emerald-300 block">
-                  Subsídio Hits
-                </span>
-                <strong className="text-sm font-bold text-emerald-800 dark:text-emerald-200">
-                  {formatMoney(hits.freightSubsidyPerOrder)}
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 p-3">
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Benefício ao cliente
+                  </span>
+                  <ContextualHelp
+                    testId="hits-help-card-consumer-benefit"
+                    title="Benefício ao consumidor"
+                    text="Valor de frete grátis exibido ao cliente no aplicativo (teto de R$ 6,99 por pedido). Esse benefício ao consumidor não comprova automaticamente reembolso ou crédito para a loja."
+                  />
+                </div>
+                <strong className="text-sm font-bold text-slate-900 dark:text-white">
+                  {formatMoney(hits.consumerFreightBenefitPerOrder)}
                 </strong>
-                <span className="text-[11px] text-emerald-700/80 dark:text-emerald-300/80 block">
-                  Teto R$ 6,99
+                <span className="text-[11px] text-slate-400 block">
+                  Desconto no app (teto R$ 6,99)
+                </span>
+              </div>
+
+              <div
+                className={`rounded-xl border p-3 ${
+                  hits.confirmedFreightCreditPerOrder > 0
+                    ? 'border-emerald-200 dark:border-emerald-800/50 bg-emerald-50/70 dark:bg-emerald-950/30'
+                    : 'border-amber-200 dark:border-amber-800/50 bg-amber-50/60 dark:bg-amber-950/25'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-1">
+                  <span
+                    className={`text-[11px] ${
+                      hits.confirmedFreightCreditPerOrder > 0
+                        ? 'text-emerald-700 dark:text-emerald-300'
+                        : 'text-amber-800 dark:text-amber-300'
+                    }`}
+                  >
+                    Crédito p/ loja
+                  </span>
+                  <ContextualHelp
+                    testId="hits-help-card-confirmed-credit"
+                    title="Crédito efetivo à loja"
+                    text="Valor de subsídio de frete efetivamente creditado à loja no repasse, de acordo com a política contratual informada acima."
+                  />
+                </div>
+                <strong
+                  className={`text-sm font-bold ${
+                    hits.confirmedFreightCreditPerOrder > 0
+                      ? 'text-emerald-800 dark:text-emerald-200'
+                      : 'text-amber-900 dark:text-amber-200'
+                  }`}
+                >
+                  {formatMoney(hits.confirmedFreightCreditPerOrder)}
+                </strong>
+                <span
+                  className={`text-[11px] block ${
+                    hits.confirmedFreightCreditPerOrder > 0
+                      ? 'text-emerald-700/80 dark:text-emerald-300/80'
+                      : 'text-amber-700/90 dark:text-amber-300/80'
+                  }`}
+                >
+                  {hits.freightSubsidyPolicy === 'confirmed_credit'
+                    ? 'Confirmado no repasse'
+                    : hits.freightSubsidyPolicy === 'consumer_benefit_no_store_credit'
+                    ? 'Sem crédito à loja'
+                    : 'Não confirmado'}
                 </span>
               </div>
 
               <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 p-3">
-                <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
-                  Excedente &gt; R$ 6,99
-                </span>
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Excedente &gt; R$ 6,99
+                  </span>
+                  <ContextualHelp
+                    testId="hits-help-card-freight-excess"
+                    title="Excedente acima de R$ 6,99"
+                    text="Diferença quando o custo ou a taxa de entrega ultrapassa o limite de R$ 6,99 por pedido. Pode ser paga pelo cliente ou absorvida pela loja conforme a regra selecionada."
+                  />
+                </div>
                 <strong className="text-sm font-bold text-slate-900 dark:text-white">
                   {formatMoney(hits.freightExcessPerOrder)}
                 </strong>
@@ -832,9 +1192,16 @@ export const IfoodHitsConsultantPanel: React.FC<IfoodHitsConsultantPanelProps> =
               </div>
 
               <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 p-3">
-                <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
-                  Cliente paga (frete)
-                </span>
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Cliente paga (frete)
+                  </span>
+                  <ContextualHelp
+                    testId="hits-help-card-customer-freight"
+                    title="Frete pago pelo cliente"
+                    text="Parcela da entrega cobrada do consumidor no checkout quando o frete configurado ultrapassa o limite do benefício."
+                  />
+                </div>
                 <strong className="text-sm font-bold text-slate-900 dark:text-white">
                   {formatMoney(hits.customerFreightPaidPerOrder)}
                 </strong>
@@ -843,10 +1210,21 @@ export const IfoodHitsConsultantPanel: React.FC<IfoodHitsConsultantPanelProps> =
                 </span>
               </div>
 
-              <div className="col-span-2 sm:col-span-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 p-3">
-                <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
-                  {hits.freightSurplusPerOrder > 0 ? 'Saldo positivo frete' : 'Custo c/ a loja'}
-                </span>
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 p-3">
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                    {hits.freightSurplusPerOrder > 0 ? 'Saldo positivo frete' : 'Custo c/ a loja'}
+                  </span>
+                  <ContextualHelp
+                    testId="hits-help-card-store-freight"
+                    title={hits.freightSurplusPerOrder > 0 ? 'Saldo positivo de frete' : 'Custo de entrega com a loja'}
+                    text={
+                      hits.freightSurplusPerOrder > 0
+                        ? 'Diferença quando a soma recebida pela entrega supera o custo pago ao entregador. Esse saldo aparece separado para não inflar artificialmente o lucro do produto.'
+                        : 'Parcela do custo de entrega que não foi coberta por crédito confirmado ou pelo valor pago pelo cliente, sendo absorvida pela loja.'
+                    }
+                  />
+                </div>
                 <strong
                   className={`text-sm font-bold ${
                     hits.storeAbsorbedFreightPerOrder > 0
@@ -872,9 +1250,16 @@ export const IfoodHitsConsultantPanel: React.FC<IfoodHitsConsultantPanelProps> =
           <div className="space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 tabular-nums">
               <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 p-3">
-                <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
-                  Comissão Entrega Parceira
-                </span>
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Comissão Entrega Parceira
+                  </span>
+                  <ContextualHelp
+                    testId="hits-help-partner-commission"
+                    title="Comissão Entrega Parceira"
+                    text="Percentual cobrado pelo iFood quando a entrega é feita pela logística parceira da plataforma, conforme as condições do seu contrato."
+                  />
+                </div>
                 <strong className="text-sm font-bold text-slate-900 dark:text-white">
                   {formatPercent(simulation.commissionPct)}
                 </strong>
@@ -882,9 +1267,16 @@ export const IfoodHitsConsultantPanel: React.FC<IfoodHitsConsultantPanelProps> =
               </div>
 
               <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 p-3">
-                <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
-                  Frete ao cliente (Hits)
-                </span>
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Frete ao cliente (Hits)
+                  </span>
+                  <ContextualHelp
+                    testId="hits-help-partner-freight"
+                    title="Frete na Entrega Parceira"
+                    text="Na entrega parceira, a logística é operada pela plataforma com benefício de frete grátis ao consumidor conforme as regras do programa."
+                  />
+                </div>
                 <strong className="text-sm font-bold text-slate-900 dark:text-white">
                   {formatMoney(0)}
                 </strong>
@@ -892,9 +1284,16 @@ export const IfoodHitsConsultantPanel: React.FC<IfoodHitsConsultantPanelProps> =
               </div>
 
               <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 p-3">
-                <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
-                  Taxa logística adicional
-                </span>
+                <div className="flex items-center justify-between gap-1 mb-1">
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Taxa logística adicional
+                  </span>
+                  <ContextualHelp
+                    testId="hits-help-partner-extra-fee"
+                    title="Taxa logística adicional"
+                    text="Use somente se o seu contrato prever alguma taxa logística fixa adicional por pedido além da comissão percentual."
+                  />
+                </div>
                 <SyncedNumberInput
                   value={options.deliveryCostPaid}
                   step="0.50"
@@ -909,9 +1308,16 @@ export const IfoodHitsConsultantPanel: React.FC<IfoodHitsConsultantPanelProps> =
               </div>
 
               <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 p-3">
-                <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
-                  Limite de subsídio Hits
-                </span>
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Limite de subsídio Hits
+                  </span>
+                  <ContextualHelp
+                    testId="hits-help-partner-subsidy-cap"
+                    title="Limite do benefício Hits"
+                    text="Referência do teto de frete grátis exibido ao consumidor no programa (R$ 6,99/pedido)."
+                  />
+                </div>
                 <strong className="text-sm font-bold text-slate-900 dark:text-white">
                   {formatMoney(IFOOD_HITS_FREIGHT_SUBSIDY_CAP)}
                 </strong>

@@ -8,6 +8,7 @@ import {
 import {
   HitsDeliveryConsultantAdvice,
   HitsFreightMode,
+  HitsFreightSubsidyPolicy,
   HitsProfitGoalMode,
   HitsScenarioComparisonItem,
   IfoodHitsDetails,
@@ -73,6 +74,7 @@ export interface ChannelSimOptions {
   hitsTargetProfitReais?: number;
   hitsTargetProfitPct?: number;
   hitsFreightMode?: HitsFreightMode;
+  hitsFreightSubsidyPolicy?: HitsFreightSubsidyPolicy;
   hitsCustomDeliveryFee?: number;
   hitsItemsPerOrder?: number | null;
   hitsConventionalBackup?: ConventionalIfoodBackup;
@@ -112,6 +114,7 @@ export function applyPromoSelection(
       simulatedProductPrice: null,
       hitsProfitGoalMode: prev.hitsProfitGoalMode ?? 'preserve_store_reais',
       hitsFreightMode: prev.hitsFreightMode ?? 'customer_pays_excess',
+      hitsFreightSubsidyPolicy: prev.hitsFreightSubsidyPolicy ?? 'unconfirmed_rule',
       hitsCustomDeliveryFee:
         prev.hitsCustomDeliveryFee !== undefined
           ? prev.hitsCustomDeliveryFee
@@ -312,6 +315,7 @@ export function createDefaultSimOptions(
       ),
       hitsTargetProfitPct: snapshot.profitMargin,
       hitsFreightMode: 'customer_pays_excess',
+      hitsFreightSubsidyPolicy: 'unconfirmed_rule',
       hitsCustomDeliveryFee: isPartnerAlready ? 0 : snapshot.ifood.delivery,
       hitsItemsPerOrder: null,
     };
@@ -765,7 +769,10 @@ function evaluateHitsUnitNumbers(params: {
 
   // Saldo positivo de frete NÃO entra no cálculo do lucro do produto
   const netTransferToStore = productNetTransferReais - Math.max(0, storeFreightDrainReais);
-  const cfiReais = Math.max(0, netTransferToStore) * (totalCfiCostPct / 100);
+  const cfiBaseReais = Math.max(0, netTransferToStore);
+  const cfiReais = cfiBaseReais * (totalCfiCostPct / 100);
+  const cfiPctOnRegistrationPrice =
+    registrationPrice > 0 ? (cfiReais / registrationPrice) * 100 : 0;
   const profitReais = netTransferToStore - cfiReais - cmvReais;
   const profitPctOnPrice = registrationPrice > 0 ? (profitReais / registrationPrice) * 100 : 0;
 
@@ -787,7 +794,9 @@ function evaluateHitsUnitNumbers(params: {
     productNetTransferReais,
     platformNetTransferReais,
     netTransferToStore,
+    cfiBaseReais,
     cfiReais,
+    cfiPctOnRegistrationPrice,
     profitReais,
     profitPctOnPrice,
     productOnlyProfitReais,
@@ -908,6 +917,28 @@ function computeIfoodHitsChannelSimulation(params: {
     );
   }
 
+  const isPartnerDelivery = options.deliveryMode === 'partner';
+  const subsidyPolicy: HitsFreightSubsidyPolicy =
+    options.hitsFreightSubsidyPolicy ?? 'unconfirmed_rule';
+  const freight = calculateIfoodHitsFreightBreakdown({
+    deliveryCostPaid: isValidConfiguredRate(rawDeliverySource) ? rawDeliverySource : 0,
+    isPartnerDelivery,
+    freightMode: options.hitsFreightMode ?? 'customer_pays_excess',
+    customDeliveryFee: options.hitsCustomDeliveryFee,
+    itemsPerOrder: options.hitsItemsPerOrder ?? null,
+    subsidyPolicy,
+  });
+
+  if (
+    !isPartnerDelivery &&
+    subsidyPolicy === 'unconfirmed_rule' &&
+    (freight.courierCostPerOrder > 0 || freight.appDeliveryFeePerOrder > 0)
+  ) {
+    missingContractualData.push(
+      'Regra contratual do subsídio de frete do iFood Hits não confirmada (confirme se o valor até R$ 6,99 é creditado à loja ou apenas benefício ao consumidor)'
+    );
+  }
+
   const isEstimateOnly = missingContractualData.length > 0;
   for (const missingItem of missingContractualData) {
     gaps.push(missingItem);
@@ -944,15 +975,6 @@ function computeIfoodHitsChannelSimulation(params: {
     storeLossAlert = `Atenção: na referência atual da loja (${formatReais(storeReferencePrice)}), o lucro é de R$ 0,00 (equilíbrio). O cálculo base no iFood Hits indica apenas o ponto de equilíbrio — selecione uma meta positiva em R$ ou % para gerar lucro.`;
     gaps.push(storeLossAlert);
   }
-
-  const isPartnerDelivery = options.deliveryMode === 'partner';
-  const freight = calculateIfoodHitsFreightBreakdown({
-    deliveryCostPaid: isValidConfiguredRate(rawDeliverySource) ? rawDeliverySource : 0,
-    isPartnerDelivery,
-    freightMode: options.hitsFreightMode ?? 'customer_pays_excess',
-    customDeliveryFee: options.hitsCustomDeliveryFee,
-    itemsPerOrder: options.hitsItemsPerOrder ?? null,
-  });
 
   const storeFreightDrainReais = freight.storeAbsorbedFreight;
 
@@ -1068,7 +1090,7 @@ function computeIfoodHitsChannelSimulation(params: {
     cmvReais,
     totalCfiCostPct,
     storeFreightDrainReais,
-    freightSubsidyReais: freight.freightSubsidy,
+    freightSubsidyReais: freight.confirmedFreightCredit,
     customerFreightAllocatedReais: freight.customerFreightPaid,
     deliveryCostPaidToCourier: freight.courierCost,
   });
@@ -1083,7 +1105,9 @@ function computeIfoodHitsChannelSimulation(params: {
     productNetTransferReais,
     platformNetTransferReais,
     netTransferToStore,
+    cfiBaseReais,
     cfiReais,
+    cfiPctOnRegistrationPrice,
     profitReais,
     profitPctOnPrice,
     productOnlyProfitReais,
@@ -1103,11 +1127,11 @@ function computeIfoodHitsChannelSimulation(params: {
   const netAfterDeliveryAndFreight =
     productChargedToCustomer +
     freight.customerFreightPaid +
-    freight.freightSubsidy -
+    freight.confirmedFreightCredit -
     deliveryCostPaidToCourier;
 
   const cmvPctOnPrice = productPrice > 0 ? (cmvReais / productPrice) * 100 : 0;
-  const cfiPctOnPrice = productPrice > 0 ? (cfiReais / productPrice) * 100 : 0;
+  const cfiPctOnPrice = cfiPctOnRegistrationPrice;
   const profitPctOnStoreBase =
     storeReferencePrice > 0 ? (profitReais / storeReferencePrice) * 100 : profitPctOnPrice;
 
@@ -1122,7 +1146,14 @@ function computeIfoodHitsChannelSimulation(params: {
     gaps.push(commercialComparison.alertMessage);
   }
 
-  // Preço recomendado na melhor entrega (sem absorção de frete pela loja)
+  // Preço recomendado na melhor entrega conforme a política contratual ativa
+  const optimalFreight = calculateIfoodHitsFreightBreakdown({
+    deliveryCostPaid: freight.courierCostPerOrder,
+    isPartnerDelivery,
+    freightMode: 'customer_pays_excess',
+    itemsPerOrder: freight.itemsPerOrder,
+    subsidyPolicy,
+  });
   const optimalDeliveryTargetReais =
     storeReferenceStatus === 'profit' ? storeReferenceProfitReais : 0;
   const optimalDeliveryPrice = solveIfoodHitsPriceForTargetProfitReais({
@@ -1130,7 +1161,9 @@ function computeIfoodHitsChannelSimulation(params: {
     totalCfiCostPct,
     totalMarketplaceFeesPct,
     targetProfitReais: optimalDeliveryTargetReais,
-    storeFreightDrainReais: 0,
+    storeFreightDrainReais: isPartnerDelivery
+      ? storeFreightDrainReais
+      : optimalFreight.storeAbsorbedFreight,
   });
 
   const deliveryConsultant = buildDeliveryConsultantAdvice({
@@ -1196,7 +1229,7 @@ function computeIfoodHitsChannelSimulation(params: {
       cmvReais,
       totalCfiCostPct,
       storeFreightDrainReais: drain,
-      freightSubsidyReais: freight.freightSubsidy,
+      freightSubsidyReais: freight.confirmedFreightCredit,
       customerFreightAllocatedReais: freight.customerFreightPaid,
       deliveryCostPaidToCourier: freight.courierCost,
     });
@@ -1362,6 +1395,7 @@ function computeIfoodHitsChannelSimulation(params: {
   if (
     !isPartnerDelivery &&
     deliveryConsultant.recommendedFreightMode === 'customer_pays_excess' &&
+    deliveryConsultant.profitGainIfRecommendedReais > 0 &&
     freight.storeAbsorbedFreightPerOrder > 0
   ) {
     const recFreight = calculateIfoodHitsFreightBreakdown({
@@ -1369,18 +1403,25 @@ function computeIfoodHitsChannelSimulation(params: {
       isPartnerDelivery: false,
       freightMode: 'customer_pays_excess',
       itemsPerOrder: freight.itemsPerOrder,
+      subsidyPolicy,
     });
+    const orderSavings = roundToCents(
+      freight.storeAbsorbedFreightPerOrder - recFreight.storeAbsorbedFreightPerOrder
+    );
     pushScenario({
       id: 'recommended_delivery',
       label: 'Entrega recomendada (cliente paga excedente)',
-      subtitle: `Recupera ${formatReais(freight.storeAbsorbedFreightPerOrder)}/pedido`,
+      subtitle: `Economiza ${formatReais(orderSavings)}/pedido`,
       isRecommended: false,
       isActive: false,
       solvedPrice: optimalDeliveryPrice,
-      drain: 0,
+      drain: recFreight.storeAbsorbedFreight,
       customFreight: recFreight.customerFreightPaidPerOrder,
       applyFreightMode: 'customer_pays_excess',
-      note: 'Ao configurar a taxa total real no app, a loja deixa de absorver o frete e recupera margem.',
+      note:
+        recFreight.storeAbsorbedFreightPerOrder <= 0.005
+          ? 'Ao configurar a taxa total real no app, a loja deixa de absorver o frete e recupera margem.'
+          : 'Ao cobrar o excedente acima de R$ 6,99 do cliente, a loja reduz o frete absorvido.',
     });
   }
 
@@ -1476,7 +1517,11 @@ function computeIfoodHitsChannelSimulation(params: {
   });
 
   const subsidyResponsibleLabel = discountInfo.hasAutomaticBracket
-    ? `Cupom automático Hits (${discountInfo.bracket?.label}) · Frete subsidiado até R$ 6,99`
+    ? subsidyPolicy === 'confirmed_credit'
+      ? `Cupom automático Hits (${discountInfo.bracket?.label}) · Crédito de frete até R$ 6,99 confirmado p/ loja`
+      : subsidyPolicy === 'consumer_benefit_no_store_credit'
+      ? `Cupom automático Hits (${discountInfo.bracket?.label}) · Frete grátis ao cliente sem crédito p/ loja`
+      : `Cupom automático Hits (${discountInfo.bracket?.label}) · Regra de frete não informada (estimativa)`
     : 'Sem cupom aplicado';
 
   void product.id;
@@ -1492,7 +1537,7 @@ function computeIfoodHitsChannelSimulation(params: {
     practicedStorePrice,
     promoDiscountToCustomer: discountInfo.automaticDiscount,
     storePromoSubsidy: discountInfo.automaticDiscount,
-    platformPromoSubsidy: freight.freightSubsidy,
+    platformPromoSubsidy: freight.confirmedFreightCredit,
     subsidyResponsibleLabel,
     productChargedToCustomer,
     freightChargedToCustomer,
@@ -1545,24 +1590,32 @@ function computeIfoodHitsChannelSimulation(params: {
       isEstimateOnly,
       missingContractualData,
       freightMode: freight.freightMode,
+      freightSubsidyPolicy: subsidyPolicy,
       itemsPerOrder: freight.itemsPerOrder,
       hasConfiguredItemsPerOrder: freight.hasConfiguredItemsPerOrder,
       courierCostPerOrder: freight.courierCostPerOrder,
       appDeliveryFeePerOrder: freight.appDeliveryFeePerOrder,
       freightSubsidyCap: freight.subsidyCap,
+      consumerFreightBenefitPerOrder: freight.consumerFreightBenefitPerOrder,
+      confirmedFreightCreditPerOrder: freight.confirmedFreightCreditPerOrder,
       freightSubsidyPerOrder: freight.freightSubsidyPerOrder,
       freightExcessPerOrder: freight.freightExcessPerOrder,
       customerFreightPaidPerOrder: freight.customerFreightPaidPerOrder,
       storeAbsorbedFreightPerOrder: freight.storeAbsorbedFreightPerOrder,
       freightSurplusPerOrder: freight.freightSurplusPerOrder,
+      consumerFreightBenefitReais: freight.consumerFreightBenefit,
+      confirmedFreightCreditReais: freight.confirmedFreightCredit,
       freightSubsidyReais: freight.freightSubsidy,
       freightExcessReais: freight.freightExcess,
+      customerFreightAllocatedReais: freight.customerFreightPaid,
       storeAbsorbedFreightReais: freight.storeAbsorbedFreight,
       freightSurplusReais: freight.freightSurplus,
       freightNetBalanceReais: freight.freightNetBalance,
       excessResponsibilityLabel: freight.excessResponsibilityLabel,
       productNetTransferReais,
       platformNetTransferReais,
+      cfiBaseReais,
+      cfiPctOnRegistrationPrice,
       productOnlyProfitReais,
       productOnlyProfitPctOnPrice,
       profitGoalMode,
