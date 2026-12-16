@@ -1,12 +1,11 @@
 
 import React, { createContext, useContext, useState, ReactNode, useEffect, useRef, useCallback } from 'react';
 import { GlobalState, Ingredient, Product, Expense, MonthlyData, CfiConfig, PlatformConfig, Category, IngredientCategory, Supplier, FixedCostMode, Combo, StoreInfo, MenuCategory, PurchaseEntry, SupplierMapping, SalesTransaction, Collaborator, CollaboratorPayment, CollaboratorMeal, PaymentMethod, PaymentFrequency, AccountReceivable, CustomReceivableOrigin, AccountReceivablePayment, ReceivablePaymentMethod, ReceivableStatus, BrendiOrder, CategoryRankingItem, RealtimeMonthMetrics, UserIntegrationBrendi, VariableCost, OfficialFinancialMetrics } from '../types';
-import { INITIAL_STATE, EMPTY_STATE, INITIAL_INGREDIENT_CATEGORIES } from '../constants';
+import { EMPTY_STATE, INITIAL_INGREDIENT_CATEGORIES } from '../constants';
 import { useAuth } from './AuthContext';
-import { collection, query, orderBy, limit, onSnapshot, doc } from 'firebase/firestore';
+import { collection, query, where, orderBy, limit, onSnapshot, doc } from 'firebase/firestore';
 import { db } from '../firebase';
 import { BrendiConsolidatedReport, isCorruptedBrendiImportTransaction } from '../utils/brendiReportParser';
-import { BRENDI_SEPTEMBER_REALTIME_ORDERS } from '../data/brendiSeptemberRealtimeOrders';
 import { getExpenseEffectiveMonth, isJuridicaExpense } from '../utils/expenseUtils';
 import { calculateRealSalesPeriodCmv } from '../services/realSalesCmvService';
 
@@ -177,36 +176,42 @@ export const AppProvider: React.FC<{
             cfi: { ...EMPTY_STATE.cfi, ...(initialData.cfi || {}) },
             platformConfig: { 
                 ifood: { ...EMPTY_STATE.platformConfig.ifood, ...(initialData.platformConfig?.ifood || {}) },
-                food99: { ...EMPTY_STATE.platformConfig.food99, ...(initialData.platformConfig?.food99 || {}) },
-                keeta: { ...EMPTY_STATE.platformConfig.keeta, ...(initialData.platformConfig?.keeta || {}) },
+                food99: {
+                  ...EMPTY_STATE.platformConfig.food99,
+                  ...(initialData.platformConfig?.food99 || {}),
+                  enabledCampaigns: {
+                    ...EMPTY_STATE.platformConfig.food99.enabledCampaigns!,
+                    ...(initialData.platformConfig?.food99?.enabledCampaigns || {}),
+                  },
+                  distanceBands:
+                    initialData.platformConfig?.food99?.distanceBands?.map((b) => ({ ...b })) ??
+                    EMPTY_STATE.platformConfig.food99.distanceBands?.map((b) => ({ ...b })),
+                },
+                keeta: {
+                  ...EMPTY_STATE.platformConfig.keeta,
+                  ...(initialData.platformConfig?.keeta || {}),
+                  distanceBands:
+                    initialData.platformConfig?.keeta?.distanceBands?.map((b) => ({ ...b })) ??
+                    EMPTY_STATE.platformConfig.keeta.distanceBands?.map((b) => ({ ...b })),
+                },
             }
         };
     }
-    return storeId === '1' ? INITIAL_STATE : EMPTY_STATE;
+    return EMPTY_STATE;
   });
 
   const { user, emulatedUser } = useAuth();
   const activeUserId = emulatedUser ? emulatedUser.userId : (user ? user.uid : null);
 
-  const [brendiOrders, setBrendiOrders] = useState<BrendiOrder[]>(() => {
-    return (BRENDI_SEPTEMBER_REALTIME_ORDERS && BRENDI_SEPTEMBER_REALTIME_ORDERS.length > 0) 
-      ? BRENDI_SEPTEMBER_REALTIME_ORDERS 
-      : [];
-  });
+  const [brendiOrders, setBrendiOrders] = useState<BrendiOrder[]>([]);
   const [isBrendiSyncing, setIsBrendiSyncing] = useState<boolean>(false);
-
-  // Initial sync of Brendi September orders on mount so financial charts and reports are populated
-  useEffect(() => {
-    if (BRENDI_SEPTEMBER_REALTIME_ORDERS && BRENDI_SEPTEMBER_REALTIME_ORDERS.length > 0) {
-      syncRealtimeRevenueAndOrders(BRENDI_SEPTEMBER_REALTIME_ORDERS);
-    }
-  }, []);
 
   const syncRealtimeRevenueAndOrders = (orderList: BrendiOrder[]) => {
     if (!orderList || orderList.length === 0) return;
 
     const monthlyMap: Record<string, { revenue: number; count: number }> = {};
     orderList.forEach(o => {
+      if ((o as any)?.isTestOrder || String(o.id || '').startsWith('brendi_test_')) return;
       const isCancelled = o.status === 'CANCELLED' || o.status === 'CANCELLATION_REQUESTED';
       if (isCancelled) return;
       const m = (o.createdAt || '').slice(0, 7);
@@ -271,6 +276,7 @@ export const AppProvider: React.FC<{
     setIsBrendiSyncing(true);
     const ordersColRef = collection(db, 'users', activeUserId, 'brendi_orders');
     const q = query(ordersColRef, orderBy('createdAt', 'desc'), limit(500));
+    let unsubRoot: (() => void) | null = null;
 
     const unsubscribe = onSnapshot(q, (snapshot) => {
       const list: BrendiOrder[] = [];
@@ -294,43 +300,51 @@ export const AppProvider: React.FC<{
       });
 
       if (list.length === 0) {
-        // Fallback to root collection or local fallback if user subcollection is not yet populated
-        try {
-          const rootRef = collection(db, 'brendi_orders');
-          const rootQ = query(rootRef, orderBy('createdAt', 'desc'), limit(100));
-          const unsubRoot = onSnapshot(rootQ, (rootSnap) => {
-            if (!rootSnap.empty) {
-              const rootList: BrendiOrder[] = [];
-              rootSnap.forEach(rd => {
-                const rdata = rd.data() as any;
-                rootList.push({
-                  id: rd.id,
-                  orderId: rdata.orderId || rd.id,
-                  createdAt: rdata.createdAt || new Date().toISOString(),
-                  channel: rdata.channel || 'Brendi Balcão',
-                  merchantId: rdata.merchantId,
-                  items: Array.isArray(rdata.items) ? rdata.items : [],
-                  total: Number(rdata.total || 0),
-                  status: rdata.status || 'CONCLUDED',
-                  customerName: rdata.customerName,
-                  customerPhone: rdata.customerPhone,
-                  deliveryType: rdata.deliveryType,
-                  userId: rdata.userId,
-                  processed: rdata.processed || false
+        // Fallback to root collection strictly scoped to activeUserId if user subcollection is not yet populated
+        if (!unsubRoot) {
+          try {
+            const rootRef = collection(db, 'brendi_orders');
+            const rootQ = query(rootRef, where('userId', '==', activeUserId), limit(100));
+            unsubRoot = onSnapshot(rootQ, (rootSnap) => {
+              if (!rootSnap.empty) {
+                const rootList: BrendiOrder[] = [];
+                rootSnap.forEach(rd => {
+                  const rdata = rd.data() as any;
+                  rootList.push({
+                    id: rd.id,
+                    orderId: rdata.orderId || rd.id,
+                    createdAt: rdata.createdAt || new Date().toISOString(),
+                    channel: rdata.channel || 'Brendi Balcão',
+                    merchantId: rdata.merchantId,
+                    items: Array.isArray(rdata.items) ? rdata.items : [],
+                    total: Number(rdata.total || 0),
+                    status: rdata.status || 'CONCLUDED',
+                    customerName: rdata.customerName,
+                    customerPhone: rdata.customerPhone,
+                    deliveryType: rdata.deliveryType,
+                    userId: rdata.userId,
+                    processed: rdata.processed || false
+                  });
                 });
-              });
-              setBrendiOrders(rootList);
-              syncRealtimeRevenueAndOrders(rootList);
-            } else {
-              setBrendiOrders(prev => prev.length > 0 ? prev : (BRENDI_SEPTEMBER_REALTIME_ORDERS || []));
-              syncRealtimeRevenueAndOrders(BRENDI_SEPTEMBER_REALTIME_ORDERS || []);
-            }
-          });
-        } catch (e) {
-          setBrendiOrders(prev => prev.length > 0 ? prev : (BRENDI_SEPTEMBER_REALTIME_ORDERS || []));
-          syncRealtimeRevenueAndOrders(BRENDI_SEPTEMBER_REALTIME_ORDERS || []);
+                rootList.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+                setBrendiOrders(rootList);
+                syncRealtimeRevenueAndOrders(rootList);
+              } else {
+                setBrendiOrders([]);
+              }
+            }, (rootErr) => {
+              console.warn('[AppContext] Legacy root brendi_orders fallback warning:', rootErr);
+              setBrendiOrders([]);
+            });
+          } catch (e) {
+            setBrendiOrders([]);
+          }
         }
       } else {
+        if (unsubRoot) {
+          unsubRoot();
+          unsubRoot = null;
+        }
         setBrendiOrders(list);
         syncRealtimeRevenueAndOrders(list);
       }
@@ -340,7 +354,10 @@ export const AppProvider: React.FC<{
       setIsBrendiSyncing(false);
     });
 
-    return () => unsubscribe();
+    return () => {
+      unsubscribe();
+      if (unsubRoot) unsubRoot();
+    };
   }, [activeUserId]);
 
   const [userIntegrationBrendi, setUserIntegrationBrendi] = useState<UserIntegrationBrendi | null>(null);
@@ -766,8 +783,32 @@ export const AppProvider: React.FC<{
         ...s.platformConfig, 
         ...cfg, 
         ifood: { ...s.platformConfig.ifood, ...(cfg.ifood || {}) }, 
-        food99: { ...s.platformConfig.food99, ...(cfg.food99 || {}) },
-        keeta: { ...s.platformConfig.keeta, ...(cfg.keeta || {}) }
+        food99: {
+          ...s.platformConfig.food99,
+          ...(cfg.food99 || {}),
+          enabledCampaigns:
+            cfg.food99?.enabledCampaigns || s.platformConfig.food99.enabledCampaigns
+              ? {
+                  off_30: false,
+                  off_40: false,
+                  off_50: false,
+                  ...(s.platformConfig.food99.enabledCampaigns || {}),
+                  ...(cfg.food99?.enabledCampaigns || {}),
+                }
+              : undefined,
+          distanceBands:
+            cfg.food99?.distanceBands !== undefined
+              ? cfg.food99.distanceBands.map((b) => ({ ...b }))
+              : s.platformConfig.food99.distanceBands,
+        },
+        keeta: {
+          ...s.platformConfig.keeta,
+          ...(cfg.keeta || {}),
+          distanceBands:
+            cfg.keeta?.distanceBands !== undefined
+              ? cfg.keeta.distanceBands.map((b) => ({ ...b }))
+              : s.platformConfig.keeta.distanceBands,
+        }
       } 
     }));
   };

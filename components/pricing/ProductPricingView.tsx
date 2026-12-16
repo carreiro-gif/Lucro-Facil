@@ -24,6 +24,7 @@ import {
   CfiConfig,
   Ingredient,
   IngredientCategory,
+  KeetaDistanceBand,
   MenuCategory,
   PlatformConfig,
   Product,
@@ -47,6 +48,7 @@ import { SyncedNumberInput } from './SyncedNumberInput';
 import { ChannelSimulatorControls } from './ChannelSimulatorControls';
 import { ChannelResultPanel, MainIndicatorsPanel } from './ChannelResultPanel';
 import { FinancialSummaryExtract } from './FinancialSummaryExtract';
+import { ContextualHelp } from './ContextualHelp';
 
 interface ProductPricingViewProps {
   products: Product[];
@@ -63,6 +65,7 @@ interface ProductPricingViewProps {
   onUpdateFixedPrice: (productId: string, fixedPriceStore: number) => void;
   onOpenGlobalConfig: () => void;
   onSwitchToTable: () => void;
+  onSaveGlobalKeetaBands?: (bands: KeetaDistanceBand[]) => void;
 }
 
 type HealthFilter = 'all' | 'healthy' | 'attention' | 'incomplete';
@@ -89,6 +92,7 @@ export const ProductPricingView: React.FC<ProductPricingViewProps> = ({
   onUpdateFixedPrice,
   onOpenGlobalConfig,
   onSwitchToTable,
+  onSaveGlobalKeetaBands,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
@@ -298,9 +302,16 @@ export const ProductPricingView: React.FC<ProductPricingViewProps> = ({
         {/* CANAIS DE VENDA */}
         <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-base font-bold text-slate-900 dark:text-white">
-              Canais de venda
-            </h3>
+            <div className="flex items-center gap-1.5">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                Canais de venda
+              </h3>
+              <ContextualHelp
+                testId="pricing-view-help-channels"
+                title="Canais de venda"
+                text="Escolha o canal desejado (Venda direta, iFood, 99Food ou Keeta) e selecione um produto abaixo para simular preços, taxas, frete e margem real."
+              />
+            </div>
             <span className="text-xs text-slate-500 dark:text-slate-400">
               Selecione o canal e escolha um produto para analisar
             </span>
@@ -566,7 +577,9 @@ export const ProductPricingView: React.FC<ProductPricingViewProps> = ({
   const hasChannelOverride = (ch: 'ifood' | 'food99' | 'keeta') => {
     const chCfg = product.pricing?.[ch];
     if (!chCfg) return false;
-    return Object.values(chCfg).some((v) => v !== undefined);
+    return Object.entries(chCfg).some(
+      ([key, value]) => key !== 'practicedPrice' && value !== undefined
+    );
   };
 
   return (
@@ -609,12 +622,30 @@ export const ProductPricingView: React.FC<ProductPricingViewProps> = ({
                 </span>
                 <span aria-hidden="true">·</span>
                 <span>
-                  Praticado salvo:{' '}
-                  <strong className="text-slate-800 dark:text-slate-200">
-                    {snapshot.practicedPrice > 0
-                      ? formatMoney(snapshot.practicedPrice)
-                      : 'Não definido'}
-                  </strong>
+                  {activeChannel === 'food99' && (product.pricing?.food99?.practicedPrice ?? 0) > 0 ? (
+                    <>
+                      Praticado 99Food:{' '}
+                      <strong className="text-slate-800 dark:text-slate-200">
+                        {formatMoney(product.pricing!.food99!.practicedPrice!)}
+                      </strong>
+                    </>
+                  ) : activeChannel === 'keeta' && (product.pricing?.keeta?.practicedPrice ?? 0) > 0 ? (
+                    <>
+                      Praticado Keeta:{' '}
+                      <strong className="text-slate-800 dark:text-slate-200">
+                        {formatMoney(product.pricing!.keeta!.practicedPrice!)}
+                      </strong>
+                    </>
+                  ) : (
+                    <>
+                      Praticado salvo:{' '}
+                      <strong className="text-slate-800 dark:text-slate-200">
+                        {snapshot.practicedPrice > 0
+                          ? formatMoney(snapshot.practicedPrice)
+                          : 'Não definido'}
+                      </strong>
+                    </>
+                  )}
                 </span>
               </div>
             </div>
@@ -622,14 +653,21 @@ export const ProductPricingView: React.FC<ProductPricingViewProps> = ({
 
           <div className="flex items-center gap-2 shrink-0">
             <StatusIndicator status={health.status} label={health.label} />
-            <button
-              type="button"
-              onClick={onSwitchToTable}
-              className="min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
-            >
-              <Table2 size={14} />
-              <span>Abrir na Tabela</span>
-            </button>
+            <div className="inline-flex items-center gap-1">
+              <button
+                type="button"
+                onClick={onSwitchToTable}
+                className="min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+              >
+                <Table2 size={14} />
+                <span>Abrir na Tabela</span>
+              </button>
+              <ContextualHelp
+                testId="pricing-view-help-table"
+                title="Abrir na Visão em Tabela"
+                text="Alterna para a grade comparativa com todos os produtos lado a lado por canal."
+              />
+            </div>
           </div>
         </div>
 
@@ -654,6 +692,7 @@ export const ProductPricingView: React.FC<ProductPricingViewProps> = ({
         <ChannelSimulatorControls
           channel={activeChannel}
           snapshot={snapshot}
+          platformConfig={platformConfig}
           options={activeSimOptions}
           simulation={activeSimulation}
           theme={theme}
@@ -665,39 +704,60 @@ export const ProductPricingView: React.FC<ProductPricingViewProps> = ({
               ? (price) => onUpdateFixedPrice(product.id, price)
               : undefined
           }
+          onSavePracticedFood99Price={
+            activeChannel === 'food99'
+              ? (price) => onUpdatePricing(product.id, 'food99.practicedPrice', price)
+              : undefined
+          }
+          onSavePracticedKeetaPrice={
+            activeChannel === 'keeta'
+              ? (price) => onUpdatePricing(product.id, 'keeta.practicedPrice', price)
+              : undefined
+          }
+          onSaveGlobalKeetaBands={onSaveGlobalKeetaBands}
+          onOpenGlobalConfig={onOpenGlobalConfig}
         />
 
         {/* Parâmetros oficiais salvos (recolhível, sincronizado com a Tabela) */}
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
-          <button
-            type="button"
-            onClick={() => setShowOfficialParams(!showOfficialParams)}
-            className="w-full px-5 py-3.5 flex items-center justify-between gap-3 bg-slate-50 dark:bg-[#0f111a] hover:bg-slate-100/80 dark:hover:bg-slate-800/60 transition-colors cursor-pointer text-left"
-          >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <SlidersHorizontal size={15} className="text-slate-500 dark:text-slate-400 shrink-0" />
-              <div className="min-w-0">
-                <span className="text-xs font-bold text-slate-800 dark:text-slate-100 block">
-                  Parâmetros oficiais salvos ({theme.label})
-                </span>
-                <span className="text-[11px] text-slate-500 dark:text-slate-400 block truncate tabular-nums">
-                  {activeChannel === 'loja'
-                    ? `Meta ${formatPercent(snapshot.profitMargin)} · Praticado ${
-                        snapshot.practicedPrice > 0
-                          ? formatMoney(snapshot.practicedPrice)
-                          : 'não definido'
-                      }`
-                    : `Comissão ${formatPercent(snapshot[activeChannel].fee)} · Online ${formatPercent(
-                        snapshot[activeChannel].onlinePayment
-                      )} · Antec ${formatPercent(snapshot[activeChannel].anticipation)}`}
-                </span>
+          <div className="relative bg-slate-50 dark:bg-[#0f111a] hover:bg-slate-100/80 dark:hover:bg-slate-800/60 transition-colors">
+            <button
+              type="button"
+              onClick={() => setShowOfficialParams(!showOfficialParams)}
+              className="w-full px-5 pr-12 py-3.5 flex items-center justify-between gap-3 cursor-pointer text-left"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <SlidersHorizontal size={15} className="text-slate-500 dark:text-slate-400 shrink-0" />
+                <div className="min-w-0">
+                  <span className="text-xs font-bold text-slate-800 dark:text-slate-100 block">
+                    Parâmetros oficiais salvos ({theme.label})
+                  </span>
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400 block truncate tabular-nums">
+                    {activeChannel === 'loja'
+                      ? `Meta ${formatPercent(snapshot.profitMargin)} · Praticado ${
+                          snapshot.practicedPrice > 0
+                            ? formatMoney(snapshot.practicedPrice)
+                            : 'não definido'
+                        }`
+                      : `Comissão ${formatPercent(snapshot[activeChannel].fee)} · Online ${formatPercent(
+                          snapshot[activeChannel].onlinePayment
+                        )} · Antec ${formatPercent(snapshot[activeChannel].anticipation)}`}
+                  </span>
+                </div>
               </div>
+              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1 shrink-0">
+                <span>{showOfficialParams ? 'Ocultar' : 'Editar tabela'}</span>
+                {showOfficialParams ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+              </span>
+            </button>
+            <div className="absolute right-3 top-1/2 -translate-y-1/2 z-10">
+              <ContextualHelp
+                testId="pricing-view-help-official-params"
+                title="Parâmetros oficiais salvos"
+                text="Edite aqui as taxas individuais deste produto sincronizadas em tempo real com a Visão em Tabela."
+              />
             </div>
-            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1 shrink-0">
-              <span>{showOfficialParams ? 'Ocultar' : 'Editar tabela'}</span>
-              {showOfficialParams ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
-            </span>
-          </button>
+          </div>
 
           {showOfficialParams && (
             <div className="p-5 border-t border-slate-200 dark:border-slate-800 space-y-4">
@@ -820,33 +880,42 @@ export const ProductPricingView: React.FC<ProductPricingViewProps> = ({
         data-testid="collapsible-extract-section"
         className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden"
       >
-        <button
-          type="button"
-          onClick={() => setIsExtractOpen(!isExtractOpen)}
-          aria-expanded={isExtractOpen}
-          className="w-full px-5 py-4 flex flex-wrap items-center justify-between gap-3 bg-slate-50 dark:bg-[#0f111a] hover:bg-slate-100/80 dark:hover:bg-slate-800/60 transition-colors cursor-pointer text-left"
-        >
-          <div className="flex items-center gap-2.5">
-            <span className={`p-1.5 rounded-lg border ${theme.softBadgeClass}`}>
-              <ReceiptText size={15} />
-            </span>
-            <div>
-              <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-                Em resumo — Extrato detalhado
-              </h4>
-              <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-                Conciliação completa no canal {theme.label} · Lucro líquido{' '}
-                <strong className="text-slate-800 dark:text-slate-200">
-                  {formatMoney(activeSimulation.profitReais)}
-                </strong>
-              </p>
+        <div className="relative bg-slate-50 dark:bg-[#0f111a] hover:bg-slate-100/80 dark:hover:bg-slate-800/60 transition-colors">
+          <button
+            type="button"
+            onClick={() => setIsExtractOpen(!isExtractOpen)}
+            aria-expanded={isExtractOpen}
+            className="w-full px-5 pr-12 py-4 flex flex-wrap items-center justify-between gap-3 cursor-pointer text-left"
+          >
+            <div className="flex items-center gap-2.5">
+              <span className={`p-1.5 rounded-lg border ${theme.softBadgeClass}`}>
+                <ReceiptText size={15} />
+              </span>
+              <div>
+                <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+                  Em resumo — Extrato detalhado
+                </h4>
+                <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                  Conciliação completa no canal {theme.label} · Lucro líquido{' '}
+                  <strong className="text-slate-800 dark:text-slate-200">
+                    {formatMoney(activeSimulation.profitReais)}
+                  </strong>
+                </p>
+              </div>
             </div>
+            <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 flex items-center gap-1 shrink-0">
+              <span>{isExtractOpen ? 'Recolher' : 'Ver extrato'}</span>
+              {isExtractOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+            </span>
+          </button>
+          <div className="absolute right-3 top-1/2 -translate-y-1/2 z-10">
+            <ContextualHelp
+              testId="pricing-view-help-extract-toggle"
+              title="Extrato detalhado do canal"
+              text="Abre a conciliação linha a linha entre o valor pago pelo cliente, as cobranças da plataforma, logística, repasse à loja, CFI e CMV."
+            />
           </div>
-          <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 flex items-center gap-1 shrink-0">
-            <span>{isExtractOpen ? 'Recolher' : 'Ver extrato'}</span>
-            {isExtractOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-          </span>
-        </button>
+        </div>
 
         {isExtractOpen && (
           <div className="p-4 sm:p-5 border-t border-slate-200 dark:border-slate-800">
@@ -860,32 +929,41 @@ export const ProductPricingView: React.FC<ProductPricingViewProps> = ({
         data-testid="collapsible-recipe-section"
         className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden"
       >
-        <button
-          type="button"
-          onClick={() => setIsRecipeOpen(!isRecipeOpen)}
-          aria-expanded={isRecipeOpen}
-          className="w-full px-5 py-4 bg-slate-50 dark:bg-[#0f111a] hover:bg-slate-100/80 dark:hover:bg-slate-800/60 transition-colors cursor-pointer flex flex-wrap items-center justify-between gap-3 text-left"
-        >
-          <div className="flex items-center gap-2.5">
-            <Package size={17} className="text-brand-red shrink-0" />
-            <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-              Nesse produto tem
-            </h4>
+        <div className="relative bg-slate-50 dark:bg-[#0f111a] hover:bg-slate-100/80 dark:hover:bg-slate-800/60 transition-colors">
+          <button
+            type="button"
+            onClick={() => setIsRecipeOpen(!isRecipeOpen)}
+            aria-expanded={isRecipeOpen}
+            className="w-full px-5 pr-12 py-4 cursor-pointer flex flex-wrap items-center justify-between gap-3 text-left"
+          >
+            <div className="flex items-center gap-2.5">
+              <Package size={17} className="text-brand-red shrink-0" />
+              <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+                Nesse produto tem
+              </h4>
+            </div>
+            <div className="flex items-center gap-3 text-xs tabular-nums">
+              <span className="text-slate-600 dark:text-slate-300 font-medium">
+                {selectedComposition?.items.length || 0}{' '}
+                {(selectedComposition?.items.length || 0) === 1 ? 'item' : 'itens'} · Custo total{' '}
+                <strong className="text-slate-900 dark:text-white">
+                  {formatMoney(snapshot.cmv)}
+                </strong>
+              </span>
+              <span className="text-slate-500 dark:text-slate-400 flex items-center gap-1 font-semibold">
+                <span>{isRecipeOpen ? 'Recolher' : 'Ver ficha'}</span>
+                {isRecipeOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+              </span>
+            </div>
+          </button>
+          <div className="absolute right-3 top-1/2 -translate-y-1/2 z-10">
+            <ContextualHelp
+              testId="pricing-view-help-recipe-toggle"
+              title="Ficha técnica do produto"
+              text="Lista todos os insumos e embalagens que compõem o CMV utilizado nos cálculos de precificação deste item."
+            />
           </div>
-          <div className="flex items-center gap-3 text-xs tabular-nums">
-            <span className="text-slate-600 dark:text-slate-300 font-medium">
-              {selectedComposition?.items.length || 0}{' '}
-              {(selectedComposition?.items.length || 0) === 1 ? 'item' : 'itens'} · Custo total{' '}
-              <strong className="text-slate-900 dark:text-white">
-                {formatMoney(snapshot.cmv)}
-              </strong>
-            </span>
-            <span className="text-slate-500 dark:text-slate-400 flex items-center gap-1 font-semibold">
-              <span>{isRecipeOpen ? 'Recolher' : 'Ver ficha'}</span>
-              {isRecipeOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-            </span>
-          </div>
-        </button>
+        </div>
 
         {isRecipeOpen && (
           <div className="border-t border-slate-200 dark:border-slate-800">
@@ -1011,40 +1089,58 @@ const ChannelSelectorGrid: React.FC<{
       {items.map((item) => {
         const active = activeChannel === item.key;
         const theme = CHANNEL_THEMES[item.key];
+        const channelHelpText =
+          item.key === 'loja'
+            ? 'Analisa venda direta no balcão ou entrega própria, considerando apenas CFI da Empresa e custos próprios de entrega.'
+            : item.key === 'ifood'
+            ? 'Simula precificação tradicional no iFood, Entrega Parceira, Cupom Inteligente (CI) e modo promocional iFood Hits.'
+            : item.key === 'food99'
+            ? 'Simula a precificação na 99Food com faixas de distância, campanhas 30/40/50% off, sobretaxa, taxa de 5% ao cliente e rateio.'
+            : 'Simula a precificação na Keeta com Logística Keeta ou própria, faixas de distância, 4 modos de frete, cupons e extrato reconciliado.';
+
         return (
-          <button
-            key={item.key}
-            type="button"
-            onClick={() => onSelectChannel(item.key)}
-            aria-pressed={active}
-            className={`${
-              compact ? 'px-3 py-2.5' : 'px-4 py-3.5'
-            } rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2.5 ${
-              active
-                ? theme.selectedTabClass
-                : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60'
-            }`}
-          >
-            {item.renderIcon(active)}
-            <div className="min-w-0">
-              <div
-                className={`text-xs sm:text-sm font-bold truncate ${
-                  active ? theme.activeText : 'text-slate-900 dark:text-white'
-                }`}
-              >
-                {item.title}
-              </div>
-              {!compact && (
+          <div key={item.key} className="relative">
+            <button
+              type="button"
+              onClick={() => onSelectChannel(item.key)}
+              aria-pressed={active}
+              className={`w-full ${
+                compact ? 'px-3 py-2.5 pr-8' : 'px-4 py-3.5 pr-9'
+              } rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2.5 ${
+                active
+                  ? theme.selectedTabClass
+                  : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60'
+              }`}
+            >
+              {item.renderIcon(active)}
+              <div className="min-w-0">
                 <div
-                  className={`text-[11px] truncate ${
-                    active ? theme.activeSubtext : 'text-slate-500 dark:text-slate-400'
+                  className={`text-xs sm:text-sm font-bold truncate ${
+                    active ? theme.activeText : 'text-slate-900 dark:text-white'
                   }`}
                 >
-                  {item.subtitle}
+                  {item.title}
                 </div>
-              )}
+                {!compact && (
+                  <div
+                    className={`text-[11px] truncate ${
+                      active ? theme.activeSubtext : 'text-slate-500 dark:text-slate-400'
+                    }`}
+                  >
+                    {item.subtitle}
+                  </div>
+                )}
+              </div>
+            </button>
+            <div className="absolute top-2 right-2 z-10">
+              <ContextualHelp
+                testId={`pricing-channel-help-${item.key}${compact ? '-compact' : ''}`}
+                title={item.title}
+                text={channelHelpText}
+                tone={active ? 'onActive' : 'neutral'}
+              />
             </div>
-          </button>
+          </div>
         );
       })}
     </div>
@@ -1091,31 +1187,52 @@ const MarketplaceChannelControls: React.FC<{
         </div>
         <div className="flex items-center gap-3">
           {hasOverride && (
+            <div className="inline-flex items-center gap-1">
+              <button
+                type="button"
+                onClick={onResetChannel}
+                className="text-brand-red hover:underline font-semibold flex items-center gap-1 cursor-pointer"
+              >
+                <RotateCcw size={12} />
+                <span>Restaurar global</span>
+              </button>
+              <ContextualHelp
+                testId={`official-params-help-reset-${channel}`}
+                title="Restaurar taxas globais"
+                text={`Remove os ajustes individuais deste produto no ${channelLabel} e volta a herdar os padrões globais da loja.`}
+              />
+            </div>
+          )}
+          <div className="inline-flex items-center gap-1">
             <button
               type="button"
-              onClick={onResetChannel}
-              className="text-brand-red hover:underline font-semibold flex items-center gap-1 cursor-pointer"
+              onClick={onOpenGlobalConfig}
+              className="text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-semibold flex items-center gap-1 cursor-pointer"
             >
-              <RotateCcw size={12} />
-              <span>Restaurar global</span>
+              <Settings size={12} />
+              <span>Padrão global</span>
             </button>
-          )}
-          <button
-            type="button"
-            onClick={onOpenGlobalConfig}
-            className="text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-semibold flex items-center gap-1 cursor-pointer"
-          >
-            <Settings size={12} />
-            <span>Padrão global</span>
-          </button>
+            <ContextualHelp
+              testId={`official-params-help-global-${channel}`}
+              title="Abrir padrão global"
+              text="Abre as configurações globais dos marketplaces para editar as taxas padrão válidas para toda a loja."
+            />
+          </div>
         </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         <div>
-          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-            Comissão {channelLabel} (%)
-          </label>
+          <div className="flex items-center gap-1 mb-1">
+            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Comissão {channelLabel} (%)
+            </label>
+            <ContextualHelp
+              testId={`official-params-help-fee-${channel}`}
+              title={`Comissão ${channelLabel}`}
+              text={`Comissão base salva neste produto para o canal ${channelLabel} (sincronizada com a Visão em Tabela).`}
+            />
+          </div>
           <SyncedNumberInput
             value={chData.fee}
             suffix="%"
@@ -1128,9 +1245,16 @@ const MarketplaceChannelControls: React.FC<{
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-            Pagamento Online (%)
-          </label>
+          <div className="flex items-center gap-1 mb-1">
+            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Pagamento Online (%)
+            </label>
+            <ContextualHelp
+              testId={`official-params-help-online-${channel}`}
+              title={`Pagamento online ${channelLabel}`}
+              text="Taxa de processamento online aplicada sobre o pagamento digital dos pedidos."
+            />
+          </div>
           <SyncedNumberInput
             value={chData.onlinePayment}
             suffix="%"
@@ -1145,9 +1269,16 @@ const MarketplaceChannelControls: React.FC<{
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-            Antecipação (%)
-          </label>
+          <div className="flex items-center gap-1 mb-1">
+            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Antecipação (%)
+            </label>
+            <ContextualHelp
+              testId={`official-params-help-anticipation-${channel}`}
+              title={`Antecipação ${channelLabel}`}
+              text="Percentual adicional de antecipação de recebíveis configurado para este produto."
+            />
+          </div>
           <SyncedNumberInput
             value={chData.anticipation}
             suffix="%"
@@ -1162,9 +1293,16 @@ const MarketplaceChannelControls: React.FC<{
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-            Entrega Repassada (R$)
-          </label>
+          <div className="flex items-center gap-1 mb-1">
+            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Entrega Repassada (R$)
+            </label>
+            <ContextualHelp
+              testId={`official-params-help-delivery-${channel}`}
+              title={`Entrega repassada ${channelLabel}`}
+              text="Valor fixo de entrega repassado na composição do preço sugerido na tabela."
+            />
+          </div>
           <SyncedNumberInput
             value={chData.delivery}
             prefix="R$"
@@ -1180,9 +1318,16 @@ const MarketplaceChannelControls: React.FC<{
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-            Cupom da Loja (R$)
-          </label>
+          <div className="flex items-center gap-1 mb-1">
+            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Cupom da Loja (R$)
+            </label>
+            <ContextualHelp
+              testId={`official-params-help-coupon-${channel}`}
+              title={`Cupom da loja (${channelLabel})`}
+              text="Valor médio de cupom custeado pelo restaurante embutido no cálculo da tabela."
+            />
+          </div>
           <SyncedNumberInput
             value={chData.coupon}
             prefix="R$"
@@ -1199,9 +1344,16 @@ const MarketplaceChannelControls: React.FC<{
 
         {channel === 'ifood' && (
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-              Cupom Inteligente / CI (R$)
-            </label>
+            <div className="flex items-center gap-1 mb-1">
+              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Cupom Inteligente / CI (R$)
+              </label>
+              <ContextualHelp
+                testId="official-params-help-ifood-ci"
+                title="Cupom Inteligente / CI"
+                text="Valor de referência do Cupom Inteligente utilizado para calcular a coluna PV CI do iFood."
+              />
+            </div>
             <SyncedNumberInput
               value={snapshot.ifood.ciValue}
               prefix="R$"

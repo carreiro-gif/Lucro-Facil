@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useApp } from '../context/AppContext';
+import { resolveEffectiveTrialEndMs } from '../utils/subscriptionDates';
 import { 
   ShieldCheck, 
   Clock, 
@@ -49,19 +50,22 @@ export const TrialBlindagemWidget: React.FC<TrialBlindagemWidgetProps> = ({ onNa
     return () => clearInterval(timer);
   }, []);
 
-  // Paying active subscribers bypass the trial discovery widget completely
-  const isPaidUser = profile?.status === 'active' && profile?.plan && profile.plan !== 'starter';
-  if (isPaidUser) {
+  // Paying active subscribers (including starter/BLINDADO), admins, and non-trial accounts bypass the trial discovery widget completely
+  const shouldHideWidget =
+    !profile ||
+    profile.role === 'admin' ||
+    profile.plan === 'admin' ||
+    profile.status === 'active' ||
+    profile.status !== 'trial';
+  if (shouldHideWidget) {
     return null;
   }
 
-  // 14-Day Trial Countdown
-  const startDateStr = profile?.trialStart || profile?.createdAt || new Date().toISOString();
-  const startDate = new Date(startDateStr);
-  const endDate = new Date(startDate.getTime() + 14 * 24 * 60 * 60 * 1000);
-  
-  const diffMs = endDate.getTime() - now.getTime();
-  const isExpired = diffMs <= 0;
+  // 14-Day Trial Countdown (respeitando teto serverCreatedAt + 14 dias e formatos legados)
+  const endMs = resolveEffectiveTrialEndMs(profile);
+
+  const diffMs = Number.isNaN(endMs) ? 0 : endMs - now.getTime();
+  const isExpired = Number.isNaN(endMs) || diffMs <= 0;
 
   const remainingDays = Math.max(0, Math.floor(diffMs / (1000 * 60 * 60 * 24)));
   const remainingHours = Math.max(0, Math.floor((diffMs % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)));

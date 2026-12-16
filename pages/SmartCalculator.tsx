@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Calculator, DollarSign, Percent, Bike, Ticket, Info, Settings, HelpCircle, X, Package, ShieldAlert } from 'lucide-react';
 import { formatMoney } from '../constants';
 import { IFoodLogo, Food99Logo, KeetaLogo } from '../components/PlatformLogos';
+import { ContextualHelp } from '../components/pricing/ContextualHelp';
 
 const SmartCalculator: React.FC = () => {
   const [activePlatform, setActivePlatform] = useState<'ifood' | '99food' | 'keeta'>('ifood');
@@ -185,6 +186,13 @@ const SmartCalculator: React.FC = () => {
             <HelpCircle size={18} />
           </button>
         </div>
+        <div className="flex items-center">
+          <ContextualHelp
+            testId="smart-calc-help-tabs"
+            title="Calculadora por Plataforma"
+            text="Calcula o preço ideal no iFood, 99Food ou Keeta usando margem inversa: (Preço Loja + Custos Fixos) ÷ (1 - Taxas %)."
+          />
+        </div>
       </div>
 
       {/* ========================================== */}
@@ -198,7 +206,14 @@ const SmartCalculator: React.FC = () => {
             
             {/* iFood Plan Toggle */}
             <div className="bg-white dark:bg-gray-900 rounded-2xl p-6 border border-gray-200 dark:border-gray-800 shadow-sm">
-              <label className="text-sm font-bold text-gray-900 dark:text-white mb-3 block">Escolha o tipo de entrega:</label>
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <label className="text-sm font-bold text-gray-900 dark:text-white block">Escolha o tipo de entrega:</label>
+                <ContextualHelp
+                  testId="smart-calc-help-ifood-delivery-type"
+                  title="Tipo de Entrega no iFood"
+                  text="Entrega Própria usa entregador da loja (comissão menor); Entrega Parceira usa logística do iFood (comissão maior)."
+                />
+              </div>
               <div className="flex gap-2 p-1 bg-gray-100 dark:bg-gray-950 rounded-xl">
                 <button
                   onClick={() => handleIfoodPlanChange('basico')}
@@ -218,9 +233,16 @@ const SmartCalculator: React.FC = () => {
             {/* Base Price Card */}
             <div className="bg-white dark:bg-gray-900 rounded-2xl p-6 border border-gray-200 dark:border-gray-800 shadow-sm">
               <div className="flex flex-col">
-                <label className="text-sm font-bold text-gray-900 dark:text-white mb-2">
-                  Preço de venda da sua loja:
-                </label>
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <label className="text-sm font-bold text-gray-900 dark:text-white">
+                    Preço de venda da sua loja:
+                  </label>
+                  <ContextualHelp
+                    testId="smart-calc-help-ifood-base-price"
+                    title="Preço Base da Loja"
+                    text="Valor líquido que você quer receber após descontar todas as taxas percentuais e custos fixos do iFood."
+                  />
+                </div>
                 <div className="relative">
                   <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 font-bold">R$</span>
                   <input
@@ -239,9 +261,16 @@ const SmartCalculator: React.FC = () => {
             {/* Subsidies & Campaign Card */}
             <div className="bg-white dark:bg-gray-900 rounded-2xl p-6 border border-gray-200 dark:border-gray-800 shadow-sm space-y-4">
               <div>
-                <label className="text-sm font-bold text-gray-900 dark:text-white mb-2 block">
-                  Média da Taxa de Entrega:
-                </label>
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <label className="text-sm font-bold text-gray-900 dark:text-white block">
+                    Média da Taxa de Entrega:
+                  </label>
+                  <ContextualHelp
+                    testId="smart-calc-help-ifood-delivery-avg"
+                    title="Média da Taxa de Entrega"
+                    text="Valor médio em R$ de entrega subsidiada pela loja por pedido para entrar no preço do item."
+                  />
+                </div>
                 <div className="relative">
                   <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 font-bold">R$</span>
                   <input
@@ -257,9 +286,16 @@ const SmartCalculator: React.FC = () => {
               </div>
 
               <div>
-                <label className="text-sm font-bold text-gray-900 dark:text-white mb-2 block">
-                  Campanha Inteligente:
-                </label>
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <label className="text-sm font-bold text-gray-900 dark:text-white block">
+                    Campanha Inteligente:
+                  </label>
+                  <ContextualHelp
+                    testId="smart-calc-help-ifood-smart-campaign"
+                    title="Campanha Inteligente"
+                    text="Custo médio por pedido em R$ investido na Campanha Inteligente do iFood (até R$ 5,00/pedido)."
+                  />
+                </div>
                 <div className="relative">
                   <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 font-bold">R$</span>
                   <input
@@ -275,9 +311,16 @@ const SmartCalculator: React.FC = () => {
               </div>
 
               <div>
-                <label className="text-sm font-bold text-gray-900 dark:text-white mb-2 block">
-                  Cupom (caso haja):
-                </label>
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <label className="text-sm font-bold text-gray-900 dark:text-white block">
+                    Cupom (caso haja):
+                  </label>
+                  <ContextualHelp
+                    testId="smart-calc-help-ifood-coupon"
+                    title="Cupom Bancado pela Loja"
+                    text="Valor médio de cupom custeado pela loja que precisa ser compensado no preço do iFood."
+                  />
+                </div>
                 <div className="relative">
                   <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 font-bold">R$</span>
                   <input
@@ -295,10 +338,17 @@ const SmartCalculator: React.FC = () => {
 
             {/* Advanced Fees */}
             <div className="bg-white dark:bg-gray-900 rounded-2xl p-6 border border-gray-200 dark:border-gray-800 shadow-sm">
-              <h3 className="text-sm font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
-                <Settings size={16} className="text-gray-400" />
-                Taxas do Plano (Avançado)
-              </h3>
+              <div className="flex items-center justify-between gap-2 mb-4">
+                <h3 className="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                  <Settings size={16} className="text-gray-400" />
+                  Taxas do Plano (Avançado)
+                </h3>
+                <ContextualHelp
+                  testId="smart-calc-help-ifood-advanced-fees"
+                  title="Taxas Avançadas iFood"
+                  text="Percentuais de comissão e pagamento online do seu contrato iFood aplicados no cálculo por margem inversa."
+                />
+              </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="text-xs text-gray-500 uppercase font-bold mb-1 block">Comissão (%)</label>
@@ -353,9 +403,17 @@ const SmartCalculator: React.FC = () => {
               </div>
 
               <div className="mt-8 pt-6 border-t border-white/20 text-left space-y-3">
-                <h3 className="text-sm font-bold uppercase tracking-wider mb-2 opacity-80">
-                  Prova Real
-                </h3>
+                <div className="flex items-center justify-between mb-2">
+                  <h3 className="text-sm font-bold uppercase tracking-wider opacity-80">
+                    Prova Real
+                  </h3>
+                  <ContextualHelp
+                    testId="smart-calc-help-ifood-proof"
+                    tone="onActive"
+                    title="Prova Real iFood"
+                    text="Desconta taxas percentuais e custos fixos em R$ do preço iFood para comprovar que sobra exatamente o preço da loja."
+                  />
+                </div>
                 <div className="flex justify-between items-center text-sm">
                   <span className="opacity-90">Preço iFood</span>
                   <span className="font-bold">{formatMoney(ifoodPrice)}</span>
@@ -391,7 +449,14 @@ const SmartCalculator: React.FC = () => {
             
             {/* 99Food Plan Toggle */}
             <div className="bg-white dark:bg-gray-900 rounded-2xl p-6 border border-gray-200 dark:border-gray-800 shadow-sm">
-              <label className="text-sm font-bold text-gray-900 dark:text-white mb-3 block">Escolha o tipo de entrega (Plano Flex):</label>
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <label className="text-sm font-bold text-gray-900 dark:text-white block">Escolha o tipo de entrega (Plano Flex):</label>
+                <ContextualHelp
+                  testId="smart-calc-help-99food-plan"
+                  title="Tipo de Entrega 99Food"
+                  text="Entrega Própria usa motoboy da loja (8,9% sugerido); Entrega 99 usa logística da plataforma (10,9% sugerido)."
+                />
+              </div>
               <div className="flex gap-2 p-1 bg-gray-100 dark:bg-gray-950 rounded-xl">
                 <button
                   onClick={() => handleFood99PlanChange('propria')}
@@ -411,9 +476,16 @@ const SmartCalculator: React.FC = () => {
             {/* Base Price Card */}
             <div className="bg-white dark:bg-gray-900 rounded-2xl p-6 border border-gray-200 dark:border-gray-800 shadow-sm">
               <div className="flex flex-col">
-                <label className="text-sm font-bold text-gray-900 dark:text-white mb-2">
-                  Preço de venda da sua loja:
-                </label>
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <label className="text-sm font-bold text-gray-900 dark:text-white">
+                    Preço de venda da sua loja:
+                  </label>
+                  <ContextualHelp
+                    testId="smart-calc-help-99food-base-price"
+                    title="Preço Base da Loja"
+                    text="Valor líquido desejado após descontar comissão, pagamento online, verba de marketing e embalagem na 99Food."
+                  />
+                </div>
                 <div className="relative">
                   <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 font-bold">R$</span>
                   <input
@@ -438,7 +510,14 @@ const SmartCalculator: React.FC = () => {
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="text-xs text-gray-500 uppercase font-bold mb-1 block">Marketing / Cupons (%)</label>
+                  <div className="flex items-center justify-between gap-1 mb-1">
+                    <label className="text-xs text-gray-500 uppercase font-bold block">Marketing / Cupons (%)</label>
+                    <ContextualHelp
+                      testId="smart-calc-help-99food-marketing"
+                      title="Marketing e Cupons (%)"
+                      text="Percentual reservado no preço para financiar cupons e campanhas promocionais na 99Food."
+                    />
+                  </div>
                   <div className="relative">
                     <input
                       type="number"
@@ -457,7 +536,14 @@ const SmartCalculator: React.FC = () => {
                   </p>
                 </div>
                 <div>
-                  <label className="text-xs text-gray-500 uppercase font-bold mb-1 block">Margem de Segurança (%)</label>
+                  <div className="flex items-center justify-between gap-1 mb-1">
+                    <label className="text-xs text-gray-500 uppercase font-bold block">Margem de Segurança (%)</label>
+                    <ContextualHelp
+                      testId="smart-calc-help-99food-safety"
+                      title="Margem de Segurança (%)"
+                      text="Folga percentual para absorver oscilações de entrega grátis ou promoções da plataforma."
+                    />
+                  </div>
                   <div className="relative">
                     <input
                       type="number"
@@ -483,9 +569,16 @@ const SmartCalculator: React.FC = () => {
               </h3>
               
               <div>
-                <label className="text-sm font-bold text-gray-900 dark:text-white mb-2 block">
-                  Embalagem Delivery (Diferença):
-                </label>
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <label className="text-sm font-bold text-gray-900 dark:text-white block">
+                    Embalagem Delivery (Diferença):
+                  </label>
+                  <ContextualHelp
+                    testId="smart-calc-help-99food-packaging"
+                    title="Diferença de Embalagem"
+                    text="Diferença em R$ entre o custo da embalagem de delivery e a do balcão."
+                  />
+                </div>
                 <div className="relative">
                   <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 font-bold">R$</span>
                   <input
@@ -504,10 +597,17 @@ const SmartCalculator: React.FC = () => {
 
             {/* Advanced Fees */}
             <div className="bg-white dark:bg-gray-900 rounded-2xl p-6 border border-gray-200 dark:border-gray-800 shadow-sm">
-              <h3 className="text-sm font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
-                <Settings size={16} className="text-gray-400" />
-                Taxas do Plano (Avançado)
-              </h3>
+              <div className="flex items-center justify-between gap-2 mb-4">
+                <h3 className="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                  <Settings size={16} className="text-gray-400" />
+                  Taxas do Plano (Avançado)
+                </h3>
+                <ContextualHelp
+                  testId="smart-calc-help-99food-advanced-fees"
+                  title="Taxas Avançadas 99Food"
+                  text="Percentuais de comissão e intermediação de pagamento da 99Food usados para calcular o preço no app."
+                />
+              </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="text-xs text-gray-500 uppercase font-bold mb-1 block">Comissão (%)</label>
@@ -562,9 +662,17 @@ const SmartCalculator: React.FC = () => {
               </div>
 
               <div className="mt-8 pt-6 border-t border-yellow-900/20 text-left space-y-3">
-                <h3 className="text-sm font-bold uppercase tracking-wider mb-2 opacity-80">
-                  Prova Real
-                </h3>
+                <div className="flex items-center justify-between mb-2">
+                  <h3 className="text-sm font-bold uppercase tracking-wider opacity-80">
+                    Prova Real
+                  </h3>
+                  <ContextualHelp
+                    testId="smart-calc-help-99food-proof"
+                    tone="onActive"
+                    title="Prova Real 99Food"
+                    text="Mostra o desconto das taxas do app, verba de marketing/segurança e embalagem para comprovar o repasse líquido."
+                  />
+                </div>
                 <div className="flex justify-between items-center text-sm">
                   <span className="opacity-90">Preço 99Food</span>
                   <span className="font-bold">{formatMoney(food99Price)}</span>
@@ -604,7 +712,14 @@ const SmartCalculator: React.FC = () => {
             
             {/* Keeta Plan Toggle */}
             <div className="bg-white dark:bg-gray-900 rounded-2xl p-6 border border-gray-200 dark:border-gray-800 shadow-sm">
-              <label className="text-sm font-bold text-gray-900 dark:text-white mb-3 block">Escolha o plano Keeta:</label>
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <label className="text-sm font-bold text-gray-900 dark:text-white block">Escolha o plano Keeta:</label>
+                <ContextualHelp
+                  testId="smart-calc-help-keeta-plan"
+                  title="Plano Keeta"
+                  text="Promocional (9,9% no 1º ano) ou Padrão (12% após 1 ano), sempre editável conforme seu contrato."
+                />
+              </div>
               <div className="flex gap-2 p-1 bg-gray-100 dark:bg-gray-950 rounded-xl mb-3">
                 <button
                   onClick={() => handleKeetaPlanChange('promocional')}
@@ -632,9 +747,16 @@ const SmartCalculator: React.FC = () => {
             {/* Base Price Card */}
             <div className="bg-white dark:bg-gray-900 rounded-2xl p-6 border border-gray-200 dark:border-gray-800 shadow-sm">
               <div className="flex flex-col">
-                <label className="text-sm font-bold text-gray-900 dark:text-white mb-2">
-                  Preço de venda da sua loja:
-                </label>
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <label className="text-sm font-bold text-gray-900 dark:text-white">
+                    Preço de venda da sua loja:
+                  </label>
+                  <ContextualHelp
+                    testId="smart-calc-help-keeta-base-price"
+                    title="Preço Base da Loja"
+                    text="Valor líquido desejado após descontar comissão, pagamento online, verba de marketing e custos fixos da Keeta."
+                  />
+                </div>
                 <div className="relative">
                   <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 font-bold">R$</span>
                   <input
@@ -658,7 +780,14 @@ const SmartCalculator: React.FC = () => {
               </h3>
               
               <div>
-                <label className="text-xs text-gray-500 uppercase font-bold mb-1 block">Verba de Marketing / Cupons (%)</label>
+                <div className="flex items-center justify-between gap-1 mb-1">
+                  <label className="text-xs text-gray-500 uppercase font-bold block">Verba de Marketing / Cupons (%)</label>
+                  <ContextualHelp
+                    testId="smart-calc-help-keeta-marketing"
+                    title="Marketing e Cupons Keeta (%)"
+                    text="Percentual reservado no preço para absorver cupons e descontos promocionais na Keeta."
+                  />
+                </div>
                 <div className="relative">
                   <input
                     type="number"
@@ -684,7 +813,14 @@ const SmartCalculator: React.FC = () => {
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="text-xs text-gray-500 uppercase font-bold mb-1 block">Subsídio de Entrega (R$)</label>
+                  <div className="flex items-center justify-between gap-1 mb-1">
+                    <label className="text-xs text-gray-500 uppercase font-bold block">Subsídio de Entrega (R$)</label>
+                    <ContextualHelp
+                      testId="smart-calc-help-keeta-delivery-subsidy"
+                      title="Subsídio de Entrega (R$)"
+                      text="Custo logístico em R$ bancado pela loja por pedido na Keeta."
+                    />
+                  </div>
                   <div className="relative">
                     <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 font-bold">R$</span>
                     <input
@@ -700,7 +836,14 @@ const SmartCalculator: React.FC = () => {
                   <p className="text-[10px] text-gray-400 mt-1">Taxa fixa de logística (se aplicável)</p>
                 </div>
                 <div>
-                  <label className="text-xs text-gray-500 uppercase font-bold mb-1 block">Promoções Obrigatórias (R$)</label>
+                  <div className="flex items-center justify-between gap-1 mb-1">
+                    <label className="text-xs text-gray-500 uppercase font-bold block">Promoções Obrigatórias (R$)</label>
+                    <ContextualHelp
+                      testId="smart-calc-help-keeta-promo-fixed"
+                      title="Promoções Financiadas (R$)"
+                      text="Desconto fixo em R$ financiado pela loja nas campanhas da Keeta."
+                    />
+                  </div>
                   <div className="relative">
                     <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 font-bold">R$</span>
                     <input
@@ -718,7 +861,14 @@ const SmartCalculator: React.FC = () => {
               </div>
 
               <div>
-                <label className="text-xs text-gray-500 uppercase font-bold mb-1 block">Embalagem Delivery (Diferença R$)</label>
+                <div className="flex items-center justify-between gap-1 mb-1">
+                  <label className="text-xs text-gray-500 uppercase font-bold block">Embalagem Delivery (Diferença R$)</label>
+                  <ContextualHelp
+                    testId="smart-calc-help-keeta-packaging"
+                    title="Diferença de Embalagem"
+                    text="Diferença em R$ entre a embalagem usada no delivery Keeta e a embalagem do balcão."
+                  />
+                </div>
                 <div className="relative">
                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 font-bold">R$</span>
                   <input
@@ -736,10 +886,17 @@ const SmartCalculator: React.FC = () => {
 
             {/* Advanced Fees */}
             <div className="bg-white dark:bg-gray-900 rounded-2xl p-6 border border-gray-200 dark:border-gray-800 shadow-sm">
-              <h3 className="text-sm font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
-                <Settings size={16} className="text-gray-400" />
-                Taxas do Plano (Avançado)
-              </h3>
+              <div className="flex items-center justify-between gap-2 mb-4">
+                <h3 className="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                  <Settings size={16} className="text-gray-400" />
+                  Taxas do Plano (Avançado)
+                </h3>
+                <ContextualHelp
+                  testId="smart-calc-help-keeta-advanced-fees"
+                  title="Taxas Avançadas Keeta"
+                  text="Comissão e taxa de pagamento online cobradas pela Keeta conforme o plano contratado."
+                />
+              </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="text-xs text-gray-500 uppercase font-bold mb-1 block">Comissão (%)</label>
@@ -794,9 +951,17 @@ const SmartCalculator: React.FC = () => {
               </div>
 
               <div className="mt-8 pt-6 border-t border-green-900/20 text-left space-y-3">
-                <h3 className="text-sm font-bold uppercase tracking-wider mb-2 opacity-80">
-                  Prova Real
-                </h3>
+                <div className="flex items-center justify-between mb-2">
+                  <h3 className="text-sm font-bold uppercase tracking-wider opacity-80">
+                    Prova Real
+                  </h3>
+                  <ContextualHelp
+                    testId="smart-calc-help-keeta-proof"
+                    tone="onActive"
+                    title="Prova Real Keeta"
+                    text="Desconta taxas, marketing e custos fixos do preço Keeta para provar o valor líquido recebido."
+                  />
+                </div>
                 <div className="flex justify-between items-center text-sm">
                   <span className="opacity-90">Preço Keeta</span>
                   <span className="font-bold">{formatMoney(keetaPrice)}</span>

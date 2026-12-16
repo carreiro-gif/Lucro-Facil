@@ -1,7 +1,7 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    
+
     // Default Deny catch-all
     match /{document=**} {
       allow read, write: if false;
@@ -21,58 +21,215 @@ service cloud.firestore {
     }
 
     function isValidId(id) {
-      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
     function isStoreOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    function isSystemAdmin() {
-      return isSignedIn() && 
-        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    // Strictly check Firebase Auth verified token email claim (never trust document fields alone)
+    function isBootstrappedAdminEmail() {
+      return isSignedIn() &&
+        ('email' in request.auth.token) &&
+        request.auth.token.email is string &&
+        request.auth.token.email.lower() == 'espacocarreiro@gmail.com';
     }
 
-    // Rules for userProfiles (PII and role isolation)
+    function isSystemAdmin() {
+      return isSignedIn() && (
+        isBootstrappedAdminEmail() ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin')
+      );
+    }
+
+    // Safely verify an existing field was neither added, removed, nor altered
+    function unchangedOrAbsent(field) {
+      return (!(field in existing()) && !(field in incoming())) ||
+             ((field in existing()) && (field in incoming()) && incoming()[field] == existing()[field]);
+    }
+
+    function hasMissingOrEmptyUserId() {
+      return !('userId' in existing()) ||
+             existing().userId == null ||
+             existing().userId == '';
+    }
+
+    function preservesOrBackfillsOwnerUserId(userId) {
+      return (
+        !hasMissingOrEmptyUserId() &&
+        ('userId' in incoming()) &&
+        incoming().userId == existing().userId
+      ) || (
+        hasMissingOrEmptyUserId() &&
+        (
+          !('userId' in incoming()) ||
+          (('userId' in existing()) && incoming().userId == existing().userId) ||
+          (isValidId(incoming().userId) && incoming().userId == userId)
+        )
+      );
+    }
+
+    function isSafeOwnerUserUpdate(userId) {
+      return preservesOrBackfillsOwnerUserId(userId) &&
+        unchangedOrAbsent('email') &&
+        // Lock down all privilege, trial, subscription, and payment-control fields
+        unchangedOrAbsent('role') &&
+        unchangedOrAbsent('plan') &&
+        unchangedOrAbsent('status') &&
+        unchangedOrAbsent('trialStart') &&
+        unchangedOrAbsent('trialEnd') &&
+        unchangedOrAbsent('planExpiry') &&
+        unchangedOrAbsent('maxStores') &&
+        unchangedOrAbsent('createdAt') &&
+        unchangedOrAbsent('serverCreatedAt') &&
+        unchangedOrAbsent('paymentProvider') &&
+        unchangedOrAbsent('lastPaymentId') &&
+        unchangedOrAbsent('lastInvoiceId') &&
+        unchangedOrAbsent('subscriptionId') &&
+        unchangedOrAbsent('pendingSubscriptionId') &&
+        unchangedOrAbsent('billingCycle') &&
+        unchangedOrAbsent('lastPaymentAt') &&
+        unchangedOrAbsent('updatedByWebhookAt') &&
+        unchangedOrAbsent('isSimulated') &&
+        unchangedOrAbsent('paymentStatus') &&
+        unchangedOrAbsent('graceUntil') &&
+        unchangedOrAbsent('cancelAtPeriodEnd') &&
+        unchangedOrAbsent('canceledAt') &&
+        unchangedOrAbsent('paymentFailureCount') &&
+        unchangedOrAbsent('suspendedReason') &&
+        unchangedOrAbsent('suspendedAt') &&
+        // Positive allowlist: regular users may only modify safe profile/preference/integration fields
+        // (and backfill missing/empty/null `userId` strictly matching auth UID)
+        incoming().diff(existing()).affectedKeys().hasOnly(
+          hasMissingOrEmptyUserId()
+            ? ['defaultStoreName', 'onboardingComplete', 'integrations', 'updatedAt', 'userId']
+            : ['defaultStoreName', 'onboardingComplete', 'integrations', 'updatedAt']
+        ) &&
+        (
+          !('userId' in incoming()) ||
+          (('userId' in existing()) && incoming().userId == existing().userId) ||
+          (isValidId(incoming().userId) && incoming().userId == userId)
+        ) &&
+        (!('defaultStoreName' in incoming()) || (incoming().defaultStoreName is string && incoming().defaultStoreName.size() <= 120)) &&
+        (!('onboardingComplete' in incoming()) || incoming().onboardingComplete is bool) &&
+        (!('integrations' in incoming()) || incoming().integrations is map) &&
+        (!('updatedAt' in incoming()) || (incoming().updatedAt is string && incoming().updatedAt.size() <= 50));
+    }
+
+    // Rules for userProfiles (PII, role, and subscription isolation)
     match /users/{userId} {
       allow read: if isSignedIn() && (request.auth.uid == userId || isSystemAdmin());
-      allow create: if isSignedIn() && request.auth.uid == userId && 
-                    incoming().userId == userId &&
-                    incoming().email is string &&
-                    // Restrict self-assigned role to 'client' unless they are the bootstrapped admin
-                    (incoming().role == 'client' || (incoming().email == 'espacocarreiro@gmail.com' && incoming().role == 'admin')) &&
-                    incoming().createdAt is string;
-      allow update: if isSignedIn() && (request.auth.uid == userId || isSystemAdmin()) && 
-                    incoming().userId == existing().userId &&
-                    incoming().email == existing().email &&
-                    // Non-admins cannot elevate their role
-                    (isSystemAdmin() || incoming().role == existing().role);
+
+      allow create: if isSignedIn() &&
+        request.auth.uid == userId &&
+        isValidId(userId) &&
+        incoming().userId == userId &&
+        incoming().email is string &&
+        incoming().email.size() <= 254 &&
+        ('email' in request.auth.token) &&
+        request.auth.token.email is string &&
+        incoming().email.lower() == request.auth.token.email.lower() &&
+        incoming().createdAt is string &&
+        incoming().createdAt.size() <= 50 &&
+        (
+          (
+            isBootstrappedAdminEmail() &&
+            incoming().role == 'admin'
+          ) ||
+          (
+            incoming().role == 'client' &&
+            incoming().plan == 'starter' &&
+            incoming().status == 'trial' &&
+            incoming().maxStores == 1 &&
+            (!('planExpiry' in incoming()) || incoming().planExpiry == '') &&
+            incoming().trialStart is string && incoming().trialStart.size() <= 50 &&
+            incoming().trialEnd is string && incoming().trialEnd.size() <= 50 &&
+            incoming().serverCreatedAt == request.time
+          )
+        ) &&
+        (!('defaultStoreName' in incoming()) || (incoming().defaultStoreName is string && incoming().defaultStoreName.size() <= 120)) &&
+        (!('onboardingComplete' in incoming()) || incoming().onboardingComplete is bool) &&
+        (!('integrations' in incoming()) || incoming().integrations is map) &&
+        incoming().keys().hasOnly([
+          'userId', 'email', 'role', 'plan', 'status',
+          'trialStart', 'trialEnd', 'planExpiry', 'maxStores',
+          'createdAt', 'serverCreatedAt', 'defaultStoreName',
+          'onboardingComplete', 'integrations'
+        ]);
+
+      allow update: if isSignedIn() && (
+        (
+          isSystemAdmin() &&
+          preservesOrBackfillsOwnerUserId(userId)
+        ) ||
+        (
+          isStoreOwner(userId) &&
+          isSafeOwnerUserUpdate(userId)
+        )
+      );
+
       allow delete: if isSystemAdmin();
     }
 
-    // Rules for storeData (Isolation by user ID, accessible by owner or system admin)
+    // Rules for storeData (strict tenant isolation by userId)
     match /users/{userId}/stores/{storeId} {
-      allow read, write: if isStoreOwner(userId) || isSystemAdmin();
+      allow read: if isStoreOwner(userId) || isSystemAdmin();
+      allow create, update: if (isStoreOwner(userId) || isSystemAdmin()) &&
+        isValidId(storeId) &&
+        (!('userId' in incoming()) || incoming().userId == userId);
+      allow delete: if isStoreOwner(userId) || isSystemAdmin();
     }
 
-    // Rules for brendi_orders (Inside user document)
+    // Rules for brendi_orders (tenant-scoped inside user document)
     match /users/{userId}/brendi_orders/{orderId} {
-      allow read, write: if isStoreOwner(userId) || isSystemAdmin();
+      allow read: if isStoreOwner(userId) || isSystemAdmin();
+      allow create, update: if (isStoreOwner(userId) || isSystemAdmin()) &&
+        isValidId(orderId) &&
+        (!('userId' in incoming()) || incoming().userId == userId);
+      allow delete: if isStoreOwner(userId) || isSystemAdmin();
     }
 
-    // Top-level brendi_orders fallback
-    match /brendi_orders/{orderId} {
-      allow read, write: if isSignedIn();
+    // Rules for brendi_reports (tenant-scoped inside user document)
+    match /users/{userId}/brendi_reports/{reportId} {
+      allow read: if isStoreOwner(userId) || isSystemAdmin();
+      allow create, update: if (isStoreOwner(userId) || isSystemAdmin()) &&
+        isValidId(reportId) &&
+        (!('userId' in incoming()) || incoming().userId == userId);
+      allow delete: if isStoreOwner(userId) || isSystemAdmin();
     }
 
-    // Rules for sales_data (Consolidated sales data - single source of truth)
+    // Rules for sales_data (tenant-scoped consolidated sales data)
     match /users/{userId}/sales_data/{saleId} {
-      allow read, write: if isStoreOwner(userId) || isSystemAdmin();
+      allow read: if isStoreOwner(userId) || isSystemAdmin();
+      allow create, update: if (isStoreOwner(userId) || isSystemAdmin()) &&
+        isValidId(saleId) &&
+        (!('userId' in incoming()) || incoming().userId == userId);
+      allow delete: if isStoreOwner(userId) || isSystemAdmin();
     }
 
+    // Legacy root brendi_orders: strictly read/delete-only for rightful owner or admin; NO new client writes
+    match /brendi_orders/{orderId} {
+      allow read: if isSignedIn() && ((resource != null && resource.data.userId == request.auth.uid) || isSystemAdmin());
+      allow create, update: if false;
+      allow delete: if isSignedIn() && ((resource != null && resource.data.userId == request.auth.uid) || isSystemAdmin());
+    }
+
+    // Legacy root sales_data: strictly read/delete-only for rightful owner or admin; NO new client writes
     match /sales_data/{saleId} {
-      allow read, write: if isSignedIn();
+      allow read: if isSignedIn() && ((resource != null && resource.data.userId == request.auth.uid) || isSystemAdmin());
+      allow create, update: if false;
+      allow delete: if isSignedIn() && ((resource != null && resource.data.userId == request.auth.uid) || isSystemAdmin());
+    }
+
+    // Server-only collections (Admin SDK bypasses rules; zero client access)
+    match /processed_webhooks/{eventId} {
+      allow read, write: if false;
+    }
+
+    match /payment_sessions/{sessionId} {
+      allow read, write: if false;
     }
   }
 }

@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
+import { auth } from '../firebase';
 import { 
   Percent, 
   HelpCircle, 
@@ -22,9 +23,9 @@ import {
   ShoppingBag,
   X
 } from 'lucide-react';
-import { GoogleGenAI } from '@google/genai';
 import { formatMoney, formatPercent } from '../constants';
 import { Product } from '../types';
+import { ContextualHelp } from '../components/pricing/ContextualHelp';
 
 const loadSavedState = (key: string, defaultVal: string) => {
   const saved = localStorage.getItem(`lucro_facil_simulator_${key}`);
@@ -577,10 +578,16 @@ const SmartSimulator: React.FC = () => {
       const historyContext = xandeChatMessages.map(m => `${m.role === 'user' ? 'Usuário' : 'Você (Xande)'}: ${m.text}`).join('\n');
       const fullPrompt = historyContext + '\nUsuário: ' + textToSend + '\nVocê (Xande):';
 
+      const idToken = await auth.currentUser?.getIdToken();
+      if (!idToken) {
+        throw new Error('Sessão expirada. Faça login novamente para usar o chat.');
+      }
+
       const response = await fetch('/api/chat', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'Authorization': `Bearer ${idToken}`,
         },
         body: JSON.stringify({
           systemInstruction: scenarioContext,
@@ -672,13 +679,20 @@ const SmartSimulator: React.FC = () => {
           </p>
         </div>
         {salesTransactions.length > 0 && (
-          <button 
-            onClick={handleApplyAverages}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg bg-emerald-50 dark:bg-emerald-950/20 text-emerald-600 dark:text-emerald-400 border border-emerald-200/50 hover:bg-emerald-100 transition shadow-sm"
-          >
-            <Sparkles className="h-4 w-4" />
-            Puxar Médias de Faturamento
-          </button>
+          <div className="inline-flex items-center gap-1.5">
+            <button 
+              onClick={handleApplyAverages}
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg bg-emerald-50 dark:bg-emerald-950/20 text-emerald-600 dark:text-emerald-400 border border-emerald-200/50 hover:bg-emerald-100 transition shadow-sm"
+            >
+              <Sparkles className="h-4 w-4" />
+              Puxar Médias de Faturamento
+            </button>
+            <ContextualHelp
+              testId="sim-help-pull-averages"
+              title="Puxar Médias de Faturamento"
+              text="Preenche automaticamente Ticket Médio, CMV Médio (%) e CFI da Empresa (%) com base nas vendas e despesas reais registradas na sua loja."
+            />
+          </div>
         )}
       </div>
 
@@ -690,123 +704,199 @@ const SmartSimulator: React.FC = () => {
           <div className="bg-white dark:bg-[#111827] rounded-2xl border border-gray-200 dark:border-gray-800 p-6 space-y-6 shadow-sm">
             
             {/* Top Sub Tabs selection */}
-            <div className="flex border-b border-gray-200 dark:border-gray-800 pb-2 gap-2 overflow-x-auto scrollbar-none snap-x snap-mandatory">
-              <button 
-                onClick={() => setActiveSubTab('coupons')}
-                className={`pb-2 px-4 text-xs font-black transition tracking-wider uppercase flex items-center gap-1.5 shrink-0 snap-start ${
-                  activeSubTab === 'coupons' 
-                    ? 'border-b-2 border-brand-red text-brand-red' 
-                    : 'text-gray-400 dark:text-gray-500 hover:text-gray-600'
-                }`}
-              >
-                <Calculator className="h-4 w-4" />
-                Cupons & CAC
-              </button>
-              <button 
-                onClick={() => setActiveSubTab('cashback')}
-                className={`pb-2 px-4 text-xs font-black transition tracking-wider uppercase flex items-center gap-1.5 shrink-0 snap-start ${
-                  activeSubTab === 'cashback' 
-                    ? 'border-b-2 border-brand-red text-brand-red' 
-                    : 'text-gray-400 dark:text-gray-500 hover:text-gray-600'
-                }`}
-              >
-                <Percent className="h-4 w-4" />
-                Programa de Cashback
-              </button>
-              <button 
-                onClick={() => setActiveSubTab('loyalty')}
-                className={`pb-2 px-4 text-xs font-black transition tracking-wider uppercase flex items-center gap-1.5 shrink-0 snap-start ${
-                  activeSubTab === 'loyalty' 
-                    ? 'border-b-2 border-brand-red text-brand-red' 
-                    : 'text-gray-400 dark:text-gray-500 hover:text-gray-600'
-                }`}
-              >
-                <Gift className="h-4 w-4" />
-                Cartão Fidelidade
-              </button>
-              <button 
-                onClick={() => setActiveSubTab('ifood-hits')}
-                className={`pb-2 px-4 text-xs font-black transition tracking-wider uppercase flex items-center gap-1.5 shrink-0 snap-start ${
-                  activeSubTab === 'ifood-hits' 
-                    ? 'border-b-2 border-brand-red text-brand-red' 
-                    : 'text-gray-400 dark:text-gray-500 hover:text-gray-600'
-                }`}
-              >
-                <Award className="h-4 w-4" />
-                iFood Hits
-              </button>
-              <button 
-                onClick={() => setActiveSubTab('smart-campaign')}
-                className={`pb-2 px-4 text-xs font-black transition tracking-wider uppercase flex items-center gap-1.5 shrink-0 snap-start whitespace-nowrap ${
-                  activeSubTab === 'smart-campaign' 
-                    ? 'border-b-2 border-brand-red text-brand-red' 
-                    : 'text-gray-400 dark:text-gray-500 hover:text-gray-600'
-                }`}
-              >
-                <Compass className="h-4 w-4" />
-                Campanha Inteligente
-              </button>
+            <div className="flex border-b border-gray-200 dark:border-gray-800 pb-2 gap-3 overflow-x-auto scrollbar-none snap-x snap-mandatory">
+              <div className="flex items-center gap-1 shrink-0 snap-start">
+                <button 
+                  onClick={() => setActiveSubTab('coupons')}
+                  className={`pb-2 px-3 text-xs font-black transition tracking-wider uppercase flex items-center gap-1.5 ${
+                    activeSubTab === 'coupons' 
+                      ? 'border-b-2 border-brand-red text-brand-red' 
+                      : 'text-gray-400 dark:text-gray-500 hover:text-gray-600'
+                  }`}
+                >
+                  <Calculator className="h-4 w-4" />
+                  Cupons & CAC
+                </button>
+                <ContextualHelp
+                  testId="sim-help-tab-coupons"
+                  title="Cupons & CAC"
+                  text="Simula o pedido mínimo seguro para conceder cupons de desconto sem corroer seu CMV, CFI e lucro líquido, além de calcular o Custo de Aquisição por Cliente (CAC)."
+                />
+              </div>
+              <div className="flex items-center gap-1 shrink-0 snap-start">
+                <button 
+                  onClick={() => setActiveSubTab('cashback')}
+                  className={`pb-2 px-3 text-xs font-black transition tracking-wider uppercase flex items-center gap-1.5 ${
+                    activeSubTab === 'cashback' 
+                      ? 'border-b-2 border-brand-red text-brand-red' 
+                      : 'text-gray-400 dark:text-gray-500 hover:text-gray-600'
+                  }`}
+                >
+                  <Percent className="h-4 w-4" />
+                  Programa de Cashback
+                </button>
+                <ContextualHelp
+                  testId="sim-help-tab-cashback"
+                  title="Programa de Cashback"
+                  text="Calcula o custo real diluído do cashback considerando a taxa de retorno dos clientes e mostra quanto de margem sobra após o benefício."
+                />
+              </div>
+              <div className="flex items-center gap-1 shrink-0 snap-start">
+                <button 
+                  onClick={() => setActiveSubTab('loyalty')}
+                  className={`pb-2 px-3 text-xs font-black transition tracking-wider uppercase flex items-center gap-1.5 ${
+                    activeSubTab === 'loyalty' 
+                      ? 'border-b-2 border-brand-red text-brand-red' 
+                      : 'text-gray-400 dark:text-gray-500 hover:text-gray-600'
+                  }`}
+                >
+                  <Gift className="h-4 w-4" />
+                  Cartão Fidelidade
+                </button>
+                <ContextualHelp
+                  testId="sim-help-tab-loyalty"
+                  title="Cartão Fidelidade"
+                  text="Avalia o custo real em insumos do brinde oferecido ao completar a meta de pedidos, diluído pela taxa de conclusão dos clientes."
+                />
+              </div>
+              <div className="flex items-center gap-1 shrink-0 snap-start">
+                <button 
+                  onClick={() => setActiveSubTab('ifood-hits')}
+                  className={`pb-2 px-3 text-xs font-black transition tracking-wider uppercase flex items-center gap-1.5 ${
+                    activeSubTab === 'ifood-hits' 
+                      ? 'border-b-2 border-brand-red text-brand-red' 
+                      : 'text-gray-400 dark:text-gray-500 hover:text-gray-600'
+                  }`}
+                >
+                  <Award className="h-4 w-4" />
+                  iFood Hits
+                </button>
+                <ContextualHelp
+                  testId="sim-help-tab-ifood-hits"
+                  title="Simulador iFood Hits"
+                  text="Verifica elegibilidade, faixas obrigatórias de desconto do iFood Hits e calcula o preço de tabela recomendado para preservar seu lucro em R$."
+                />
+              </div>
+              <div className="flex items-center gap-1 shrink-0 snap-start">
+                <button 
+                  onClick={() => setActiveSubTab('smart-campaign')}
+                  className={`pb-2 px-3 text-xs font-black transition tracking-wider uppercase flex items-center gap-1.5 whitespace-nowrap ${
+                    activeSubTab === 'smart-campaign' 
+                      ? 'border-b-2 border-brand-red text-brand-red' 
+                      : 'text-gray-400 dark:text-gray-500 hover:text-gray-600'
+                  }`}
+                >
+                  <Compass className="h-4 w-4" />
+                  Campanha Inteligente
+                </button>
+                <ContextualHelp
+                  testId="sim-help-tab-smart-campaign"
+                  title="Campanha Inteligente iFood"
+                  text="Projeta se o lucro adicional esperado na Campanha Inteligente cobre o investimento diário mínimo exigido pelo iFood."
+                />
+              </div>
             </div>
 
             {/* --- TAB 1: COUPONS --- */}
             {activeSubTab === 'coupons' && (
               <div className="space-y-6">
                 <div>
-                  <h3 className="font-extrabold text-sm text-gray-800 dark:text-white uppercase tracking-tight">Tipo de Campanha de Cupom</h3>
+                  <div className="flex items-center gap-1.5">
+                    <h3 className="font-extrabold text-sm text-gray-800 dark:text-white uppercase tracking-tight">Tipo de Campanha de Cupom</h3>
+                    <ContextualHelp
+                      testId="sim-help-coupon-type"
+                      title="Tipo de Campanha de Cupom"
+                      text="Cada objetivo sugere um valor inicial de cupom diferente: maior para atrair ou resgatar clientes e mais enxuto para fidelizar quem já compra."
+                    />
+                  </div>
                   <div className="grid grid-cols-3 gap-2 mt-2">
-                    <button 
-                      type="button"
-                      onClick={() => { setCouponCampaignType('new_customers'); setSimulatedCouponValue('12'); }}
-                      className={`p-3 rounded-xl border text-left transition flex flex-col justify-between h-24 ${
-                        couponCampaignType === 'new_customers' 
-                          ? 'border-brand-red bg-red-50/20 dark:bg-red-950/10 text-brand-red' 
-                          : 'border-gray-200 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-900/30 text-gray-500'
-                      }`}
-                    >
-                      <Users className="h-4 w-4" />
-                      <div>
-                        <span className="text-[10px] font-black uppercase block leading-none">Atrair</span>
-                        <span className="text-[11px] font-bold mt-1 block">Novos Clientes</span>
+                    <div className="relative">
+                      <button 
+                        type="button"
+                        onClick={() => { setCouponCampaignType('new_customers'); setSimulatedCouponValue('12'); }}
+                        className={`w-full p-3 pr-8 rounded-xl border text-left transition flex flex-col justify-between h-24 ${
+                          couponCampaignType === 'new_customers' 
+                            ? 'border-brand-red bg-red-50/20 dark:bg-red-950/10 text-brand-red' 
+                            : 'border-gray-200 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-900/30 text-gray-500'
+                        }`}
+                      >
+                        <Users className="h-4 w-4" />
+                        <div>
+                          <span className="text-[10px] font-black uppercase block leading-none">Atrair</span>
+                          <span className="text-[11px] font-bold mt-1 block">Novos Clientes</span>
+                        </div>
+                      </button>
+                      <div className="absolute top-2 right-2 z-10">
+                        <ContextualHelp
+                          testId="sim-help-coupon-new"
+                          title="Atrair Novos Clientes"
+                          text="Define sugestão inicial de R$ 12,00 para incentivar o primeiro pedido de quem ainda não conhece a loja."
+                        />
                       </div>
-                    </button>
+                    </div>
                     
-                    <button 
-                      type="button"
-                      onClick={() => { setCouponCampaignType('recurrents'); setSimulatedCouponValue('7'); }}
-                      className={`p-3 rounded-xl border text-left transition flex flex-col justify-between h-24 ${
-                        couponCampaignType === 'recurrents' 
-                          ? 'border-brand-red bg-red-50/20 dark:bg-red-950/10 text-brand-red' 
-                          : 'border-gray-200 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-900/30 text-gray-500'
-                      }`}
-                    >
-                      <Timer className="h-4 w-4" />
-                      <div>
-                        <span className="text-[10px] font-black uppercase block leading-none">Fidelizar</span>
-                        <span className="text-[11px] font-bold mt-1 block">Recorrentes</span>
+                    <div className="relative">
+                      <button 
+                        type="button"
+                        onClick={() => { setCouponCampaignType('recurrents'); setSimulatedCouponValue('7'); }}
+                        className={`w-full p-3 pr-8 rounded-xl border text-left transition flex flex-col justify-between h-24 ${
+                          couponCampaignType === 'recurrents' 
+                            ? 'border-brand-red bg-red-50/20 dark:bg-red-950/10 text-brand-red' 
+                            : 'border-gray-200 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-900/30 text-gray-500'
+                        }`}
+                      >
+                        <Timer className="h-4 w-4" />
+                        <div>
+                          <span className="text-[10px] font-black uppercase block leading-none">Fidelizar</span>
+                          <span className="text-[11px] font-bold mt-1 block">Recorrentes</span>
+                        </div>
+                      </button>
+                      <div className="absolute top-2 right-2 z-10">
+                        <ContextualHelp
+                          testId="sim-help-coupon-recurrent"
+                          title="Fidelizar Recorrentes"
+                          text="Define sugestão inicial de R$ 7,00 para aumentar a frequência de recompra sem sacrificar margem excessiva."
+                        />
                       </div>
-                    </button>
+                    </div>
 
-                    <button 
-                      type="button"
-                      onClick={() => { setCouponCampaignType('lost_customers'); setSimulatedCouponValue('15'); }}
-                      className={`p-3 rounded-xl border text-left transition flex flex-col justify-between h-24 ${
-                        couponCampaignType === 'lost_customers' 
-                          ? 'border-brand-red bg-red-50/20 dark:bg-red-950/10 text-brand-red' 
-                          : 'border-gray-200 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-900/30 text-gray-500'
-                      }`}
-                    >
-                      <Compass className="h-4 w-4" />
-                      <div>
-                        <span className="text-[10px] font-black uppercase block leading-none">Resgatar</span>
-                        <span className="text-[11px] font-bold mt-1 block">Clientes Sumidos</span>
+                    <div className="relative">
+                      <button 
+                        type="button"
+                        onClick={() => { setCouponCampaignType('lost_customers'); setSimulatedCouponValue('15'); }}
+                        className={`w-full p-3 pr-8 rounded-xl border text-left transition flex flex-col justify-between h-24 ${
+                          couponCampaignType === 'lost_customers' 
+                            ? 'border-brand-red bg-red-50/20 dark:bg-red-950/10 text-brand-red' 
+                            : 'border-gray-200 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-900/30 text-gray-500'
+                        }`}
+                      >
+                        <Compass className="h-4 w-4" />
+                        <div>
+                          <span className="text-[10px] font-black uppercase block leading-none">Resgatar</span>
+                          <span className="text-[11px] font-bold mt-1 block">Clientes Sumidos</span>
+                        </div>
+                      </button>
+                      <div className="absolute top-2 right-2 z-10">
+                        <ContextualHelp
+                          testId="sim-help-coupon-lost"
+                          title="Resgatar Clientes Sumidos"
+                          text="Define sugestão inicial de R$ 15,00 para reativar clientes inativos, exigindo pedido mínimo compatível."
+                        />
                       </div>
-                    </button>
+                    </div>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                   <div>
-                    <label className="block text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1">Ticket Médio Projetado</label>
+                    <div className="flex items-center justify-between gap-1 mb-1">
+                      <label className="block text-[10px] font-black text-gray-400 uppercase tracking-wider">Ticket Médio Projetado</label>
+                      <ContextualHelp
+                        testId="sim-help-ticket"
+                        title="Ticket Médio Projetado"
+                        text="Valor médio esperado por pedido na campanha. Usado para projetar cenários de 70%, 100%, 140% e 200% da cesta."
+                      />
+                    </div>
                     <div className="relative">
                       <span className="absolute left-2.5 top-2.5 text-gray-400 text-xs font-bold font-mono">R$</span>
                       <input 
@@ -819,7 +909,14 @@ const SmartSimulator: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="block text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1">Valor do Cupom</label>
+                    <div className="flex items-center justify-between gap-1 mb-1">
+                      <label className="block text-[10px] font-black text-gray-400 uppercase tracking-wider">Valor do Cupom</label>
+                      <ContextualHelp
+                        testId="sim-help-coupon-val"
+                        title="Valor do Cupom"
+                        text="Desconto em R$ bancado pela loja no pedido. Entra no cálculo do pedido mínimo e compõe o CAC total."
+                      />
+                    </div>
                     <div className="relative">
                       <span className="absolute left-2.5 top-2.5 text-gray-400 text-xs font-bold font-mono">R$</span>
                       <input 
@@ -832,7 +929,14 @@ const SmartSimulator: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="block text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1">CMV Médio (%)</label>
+                    <div className="flex items-center justify-between gap-1 mb-1">
+                      <label className="block text-[10px] font-black text-gray-400 uppercase tracking-wider">CMV Médio (%)</label>
+                      <ContextualHelp
+                        testId="sim-help-cmv-pct"
+                        title="CMV Médio (%)"
+                        text="Percentual médio de custo dos ingredientes e embalagens sobre o preço original dos itens antes do cupom."
+                      />
+                    </div>
                     <div className="relative">
                       <span className="absolute right-2.5 top-2.5 text-gray-400 text-xs font-bold font-mono">%</span>
                       <input 
@@ -845,7 +949,14 @@ const SmartSimulator: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="block text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1">CFI Empresa (%)</label>
+                    <div className="flex items-center justify-between gap-1 mb-1">
+                      <label className="block text-[10px] font-black text-gray-400 uppercase tracking-wider">CFI Empresa (%)</label>
+                      <ContextualHelp
+                        testId="sim-help-cfi-pct"
+                        title="CFI da Empresa (%)"
+                        text="Percentual de Custos Fixos Integrados (despesas fixas + taxas do negócio) que todo pedido precisa pagar além dos insumos."
+                      />
+                    </div>
                     <div className="relative">
                       <span className="absolute right-2.5 top-2.5 text-gray-400 text-xs font-bold font-mono">%</span>
                       <input 
@@ -860,16 +971,30 @@ const SmartSimulator: React.FC = () => {
 
                 {/* CAC Metrics section */}
                 <div className="border-t border-dashed border-gray-200 dark:border-gray-800 pt-4 space-y-3">
-                  <h4 className="font-black text-xs text-slate-500 uppercase flex items-center gap-1">
-                    <Users className="h-3.5 w-3.5" /> Métricas de Custo de Aquisição (CAC)
-                  </h4>
+                  <div className="flex items-center gap-1.5">
+                    <h4 className="font-black text-xs text-slate-500 uppercase flex items-center gap-1">
+                      <Users className="h-3.5 w-3.5" /> Métricas de Custo de Aquisição (CAC)
+                    </h4>
+                    <ContextualHelp
+                      testId="sim-help-cac-section"
+                      title="Custo de Aquisição de Cliente (CAC)"
+                      text="Soma o gasto de anúncios dividido pelos pedidos esperados com o valor do cupom concedido por pedido."
+                    />
+                  </div>
                   <p className="text-[11px] text-gray-400">
                     O cupom atua como um desconto imediato que compõe seu CAC. Insira os gastos de anúncios/anúncios impulsionados para esse cupom para ver a diluição:
                   </p>
                   
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase mb-1">Investimento Anúncios da Campanha</label>
+                      <div className="flex items-center justify-between gap-1 mb-1">
+                        <label className="block text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase">Investimento Anúncios da Campanha</label>
+                        <ContextualHelp
+                          testId="sim-help-mkt-spend"
+                          title="Investimento em Anúncios"
+                          text="Total investido em tráfego pago, impulsionamentos ou divulgação da campanha de cupom."
+                        />
+                      </div>
                       <div className="relative">
                         <span className="absolute left-2.5 top-2.5 text-gray-400 text-xs font-mono font-bold">R$</span>
                         <input 
@@ -881,7 +1006,14 @@ const SmartSimulator: React.FC = () => {
                       </div>
                     </div>
                     <div>
-                      <label className="block text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase mb-1">Qtd Pedidos Esperada</label>
+                      <div className="flex items-center justify-between gap-1 mb-1">
+                        <label className="block text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase">Qtd Pedidos Esperada</label>
+                        <ContextualHelp
+                          testId="sim-help-conversions"
+                          title="Quantidade de Pedidos Esperada"
+                          text="Número estimado de pedidos gerados pela campanha para diluir o investimento em anúncios."
+                        />
+                      </div>
                       <input 
                         type="number" 
                         value={expectedConversions}
@@ -893,12 +1025,26 @@ const SmartSimulator: React.FC = () => {
 
                   <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl flex items-center justify-between border border-gray-100 dark:border-gray-900">
                     <div>
-                      <span className="text-[10px] font-bold text-gray-400 uppercase block">Custo Exclusivo de Marketing / Pedido</span>
+                      <span className="text-[10px] font-bold text-gray-400 uppercase flex items-center gap-1">
+                        Custo Exclusivo de Marketing / Pedido
+                        <ContextualHelp
+                          testId="sim-help-cac-overhead"
+                          title="Marketing por Pedido"
+                          text="Resultado da divisão do investimento em anúncios pela quantidade esperada de pedidos."
+                        />
+                      </span>
                       <span className="font-extrabold text-sm font-mono text-gray-700 dark:text-white">{formatMoney(overheadCACPerCustomer)}</span>
                     </div>
                     <ChevronRight className="h-5 w-5 text-gray-300" />
                     <div className="text-right">
-                      <span className="text-[10px] font-bold text-gray-400 uppercase block">CAC Total do Conquistado (Cupom + Mkt)</span>
+                      <span className="text-[10px] font-bold text-gray-400 uppercase inline-flex items-center justify-end gap-1">
+                        CAC Total do Conquistado (Cupom + Mkt)
+                        <ContextualHelp
+                          testId="sim-help-cac-total"
+                          title="CAC Total do Cliente Conquistado"
+                          text="Custo total para trazer cada pedido com cupom: valor do cupom somado ao gasto de marketing por pedido."
+                        />
+                      </span>
                       <span className="font-black text-sm font-mono text-brand-red">{formatMoney(totalCACPerAcquired)}</span>
                     </div>
                   </div>
@@ -909,7 +1055,14 @@ const SmartSimulator: React.FC = () => {
                   <div className="flex gap-2">
                     <AlertTriangle className="h-5 w-5 text-red-600 shrink-0 mt-0.5 animate-pulse" />
                     <div>
-                      <h4 className="font-black text-xs text-red-800 dark:text-red-300 uppercase">Análise de Segurança do Cupom (Ticket Mínimo)</h4>
+                      <div className="flex items-center gap-1.5">
+                        <h4 className="font-black text-xs text-red-800 dark:text-red-300 uppercase">Análise de Segurança do Cupom (Ticket Mínimo)</h4>
+                        <ContextualHelp
+                          testId="sim-help-coupon-safety"
+                          title="Ticket Mínimo Seguro"
+                          text="Indica o valor mínimo de pedido que você deve exigir no cupom para não empatar no prejuízo ou não perder sua margem alvo."
+                        />
+                      </div>
                       <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-1 leading-relaxed">
                         Cuidado, se você aplicar um cupom de <strong>R$ {couponVal.toFixed(2)}</strong> num cliente que não atinge um ticket favorável, você paga para trabalhar. Para sua hamburgueria manter saúde (pagar <strong>{couponCmv.toFixed(0)}%</strong> de CMV e <strong>{couponCfi.toFixed(0)}%</strong> de gastos fixos CFI), o pedido deve respeitar as réguas abaixo:
                       </p>
@@ -918,20 +1071,34 @@ const SmartSimulator: React.FC = () => {
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-red-200/40 dark:border-red-900/25">
                     <div>
-                      <span className="text-[10px] text-gray-400 uppercase block leading-none">Min. Pedido Zero-a-Zero (Lucro R$ 0)</span>
+                      <span className="text-[10px] text-gray-400 uppercase flex items-center gap-1 leading-none">
+                        Min. Pedido Zero-a-Zero (Lucro R$ 0)
+                        <ContextualHelp
+                          testId="sim-help-min-breakeven"
+                          title="Pedido Mínimo Zero-a-Zero"
+                          text="Valor mínimo do pedido para cobrir cupom, CMV e CFI sem lucro nem prejuízo: Cupom ÷ (1 - CMV% - CFI%)."
+                        />
+                      </span>
                       <div className="text-lg font-black text-orange-600 dark:text-orange-400 font-mono mt-1">
                         {formatMoney(minimumOrderValueForCoupon)}
                       </div>
                     </div>
                     <div>
-                      <span className="text-[10px] text-gray-400 uppercase block leading-none">Min. Pedido p/ Lucrar Alvo de {cfi.profitMargin.toFixed(0)}%</span>
+                      <span className="text-[10px] text-gray-400 uppercase flex items-center gap-1 leading-none">
+                        Min. Pedido p/ Lucrar Alvo de {cfi.profitMargin.toFixed(0)}%
+                        <ContextualHelp
+                          testId="sim-help-min-target"
+                          title="Pedido Mínimo para Lucrar a Meta"
+                          text="Valor mínimo do pedido para pagar cupom, CMV, CFI e ainda preservar sua meta de lucro percentual cadastrada."
+                        />
+                      </span>
                       <div className="text-lg font-black text-emerald-600 dark:text-emerald-400 font-mono mt-1">
                         {formatMoney(minimumOrderValueForTargetMargin)}
                       </div>
                     </div>
                   </div>
                   
-                  <div className="flex justify-end pt-2 border-t border-red-200/40 dark:border-red-900/25">
+                  <div className="flex justify-end items-center gap-1.5 pt-2 border-t border-red-200/40 dark:border-red-900/25">
                      <button 
                        onClick={() => {
                          setXandeInput("Xande, me dê uma dica rápida de como esse cupom impacta as finanças da minha loja considerando meu CMV e CFI atual.");
@@ -941,6 +1108,11 @@ const SmartSimulator: React.FC = () => {
                      >
                         💡 Pedir Dica do Xande
                      </button>
+                     <ContextualHelp
+                       testId="sim-help-ask-xande-coupon"
+                       title="Pedir Dica do Xande"
+                       text="Preenche uma pergunta pronta no chat do consultor financeiro com os números atuais do seu cupom."
+                     />
                   </div>
                 </div>
               </div>
@@ -958,7 +1130,14 @@ const SmartSimulator: React.FC = () => {
 
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                   <div>
-                    <label className="block text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1">Cashback (%)</label>
+                    <div className="flex items-center justify-between gap-1 mb-1">
+                      <label className="block text-[10px] font-black text-gray-400 uppercase tracking-wider">Cashback (%)</label>
+                      <ContextualHelp
+                        testId="sim-help-cb-pct"
+                        title="Percentual de Cashback"
+                        text="Percentual do pedido devolvido como crédito para o cliente usar na próxima compra."
+                      />
+                    </div>
                     <div className="relative">
                       <span className="absolute right-2.5 top-2.5 text-gray-400 text-xs font-bold font-mono">%</span>
                       <input 
@@ -970,7 +1149,14 @@ const SmartSimulator: React.FC = () => {
                     </div>
                   </div>
                   <div>
-                    <label className="block text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1">Regate Min. (R$)</label>
+                    <div className="flex items-center justify-between gap-1 mb-1">
+                      <label className="block text-[10px] font-black text-gray-400 uppercase tracking-wider">Resgate Min. (R$)</label>
+                      <ContextualHelp
+                        testId="sim-help-cb-min"
+                        title="Resgate Mínimo"
+                        text="Valor mínimo de pedido ou saldo exigido para o cliente conseguir resgatar o cashback acumulado."
+                      />
+                    </div>
                     <div className="relative">
                       <span className="absolute left-2.5 top-2.5 text-gray-400 text-xs font-bold font-mono">R$</span>
                       <input 
@@ -982,7 +1168,14 @@ const SmartSimulator: React.FC = () => {
                     </div>
                   </div>
                   <div>
-                    <label className="block text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1">Validade (Dias)</label>
+                    <div className="flex items-center justify-between gap-1 mb-1">
+                      <label className="block text-[10px] font-black text-gray-400 uppercase tracking-wider">Validade (Dias)</label>
+                      <ContextualHelp
+                        testId="sim-help-cb-days"
+                        title="Validade do Cashback"
+                        text="Prazo em dias para expiração do saldo. Prazos menores aumentam a urgência de recompra e reduzem resgates tardios."
+                      />
+                    </div>
                     <input 
                       type="number" 
                       value={cashbackValidityDays}
@@ -991,7 +1184,14 @@ const SmartSimulator: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1">Retorno Estimado (%)</label>
+                    <div className="flex items-center justify-between gap-1 mb-1">
+                      <label className="block text-[10px] font-black text-gray-400 uppercase tracking-wider">Retorno Estimado (%)</label>
+                      <ContextualHelp
+                        testId="sim-help-cb-recurrence"
+                        title="Taxa de Retorno Estimada"
+                        text="Percentual dos clientes que realmente voltam dentro da validade para resgatar o cashback. Dilui o custo real sobre o faturamento."
+                      />
+                    </div>
                     <div className="relative">
                       <span className="absolute right-2.5 top-2.5 text-gray-400 text-xs font-bold font-mono">%</span>
                       <input 
@@ -1026,19 +1226,40 @@ const SmartSimulator: React.FC = () => {
 
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-gray-200/20">
                     <div>
-                      <span className="text-[10px] text-gray-400 uppercase block">Custo Médio Real Diluído</span>
+                      <span className="text-[10px] text-gray-400 uppercase flex items-center gap-1">
+                        Custo Médio Real Diluído
+                        <ContextualHelp
+                          testId="sim-help-cb-effective-cost"
+                          title="Custo Médio Real Diluído"
+                          text="Cashback % multiplicado pela taxa de retorno (%). Mostra quanto do faturamento total vira desconto na prática."
+                        />
+                      </span>
                       <div className="text-base font-black font-mono">
                         {cashbackMarginImpact.effectiveDiscount.toFixed(2)}%
                       </div>
                     </div>
                     <div>
-                      <span className="text-[10px] text-gray-400 uppercase block">Margem Pós-Cashback</span>
+                      <span className="text-[10px] text-gray-400 uppercase flex items-center gap-1">
+                        Margem Pós-Cashback
+                        <ContextualHelp
+                          testId="sim-help-cb-remaining-margin"
+                          title="Margem Pós-Cashback"
+                          text="Margem alvo da empresa menos o custo real diluído do cashback. Abaixo de 8% entra em zona de alerta."
+                        />
+                      </span>
                       <div className={`text-base font-black font-mono ${cashbackMarginImpact.isCrisis ? 'text-red-600' : 'text-emerald-600'}`}>
                         {cashbackMarginImpact.remainingMargin.toFixed(1)}% {cashbackMarginImpact.isCrisis ? '⏳ PERIGO' : '🔥 OK'}
                       </div>
                     </div>
                     <div>
-                      <span className="text-[10px] text-gray-400 uppercase block">Crescimento Faturamento Rqrd.</span>
+                      <span className="text-[10px] text-gray-400 uppercase flex items-center gap-1">
+                        Crescimento Faturamento Rqrd.
+                        <ContextualHelp
+                          testId="sim-help-cb-required-growth"
+                          title="Crescimento de Faturamento Necessário"
+                          text="Aumento percentual de volume necessário para compensar a margem cedida pelo cashback e manter o mesmo lucro total."
+                        />
+                      </span>
                       <div className="text-base font-black font-mono text-gray-700 dark:text-gray-300">
                         {cashbackMarginImpact.requiredTicketIncreasePct.toFixed(1)}% 
                       </div>
@@ -1098,7 +1319,14 @@ const SmartSimulator: React.FC = () => {
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
-                    <label className="block text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1">Selecione o Item Recompensa</label>
+                    <div className="flex items-center justify-between gap-1 mb-1">
+                      <label className="block text-[10px] font-black text-gray-400 uppercase tracking-wider">Selecione o Item Recompensa</label>
+                      <ContextualHelp
+                        testId="sim-help-loyalty-item"
+                        title="Item Recompensa"
+                        text="Produto entregue como prêmio ao completar o cartão fidelidade. O custo real considerado pela loja é apenas o CMV dos insumos."
+                      />
+                    </div>
                     <select 
                       value={selectedProductIdForReward}
                       onChange={(e) => updateState(setSelectedProductIdForReward, 'loyalty_prod', e.target.value)}
@@ -1117,7 +1345,14 @@ const SmartSimulator: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="block text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1">Meta de Pedidos Necessária</label>
+                    <div className="flex items-center justify-between gap-1 mb-1">
+                      <label className="block text-[10px] font-black text-gray-400 uppercase tracking-wider">Meta de Pedidos Necessária</label>
+                      <ContextualHelp
+                        testId="sim-help-loyalty-orders"
+                        title="Meta de Pedidos"
+                        text="Quantidade de pedidos que o cliente precisa fazer para resgatar o brinde."
+                      />
+                    </div>
                     <input 
                       type="number" 
                       min="2"
@@ -1128,7 +1363,14 @@ const SmartSimulator: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="block text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1">Taxa de Conclusão (%)</label>
+                    <div className="flex items-center justify-between gap-1 mb-1">
+                      <label className="block text-[10px] font-black text-gray-400 uppercase tracking-wider">Taxa de Conclusão (%)</label>
+                      <ContextualHelp
+                        testId="sim-help-loyalty-completion"
+                        title="Taxa de Conclusão (%)"
+                        text="Percentual estimado de clientes que realmente completam todos os selos e resgatam o prêmio."
+                      />
+                    </div>
                     <div className="relative">
                       <span className="absolute right-2.5 top-2.5 text-gray-400 text-xs font-bold font-mono">%</span>
                       <input 
@@ -1157,19 +1399,40 @@ const SmartSimulator: React.FC = () => {
 
                   <div className="grid grid-cols-2 md:grid-cols-3 gap-4 pt-3 border-t border-gray-200/50 dark:border-gray-800/50">
                     <div>
-                      <span className="text-[9px] text-gray-400 uppercase block">Desconto Equivalente</span>
+                      <span className="text-[9px] text-gray-400 uppercase flex items-center gap-1">
+                        Desconto Equivalente
+                        <ContextualHelp
+                          testId="sim-help-loyalty-equiv"
+                          title="Desconto Equivalente"
+                          text="Percentual equivalente do custo real do brinde em relação à receita gerada pelos pedidos da meta."
+                        />
+                      </span>
                       <div className="text-sm font-black text-orange-600 dark:text-orange-400 font-mono">
                         {loyaltyEquivalentDiscountPercent.toFixed(1)}% por Pedido
                       </div>
                     </div>
                     <div>
-                      <span className="text-[9px] text-gray-400 uppercase block">Custo de Insumo Adicionado</span>
+                      <span className="text-[9px] text-gray-400 uppercase flex items-center gap-1">
+                        Custo de Insumo Adicionado
+                        <ContextualHelp
+                          testId="sim-help-loyalty-cost-order"
+                          title="Custo Adicionado por Pedido"
+                          text="Valor médio em R$ (baseado no CMV do brinde) diluído em cada pedido participante do programa."
+                        />
+                      </span>
                       <div className="text-sm font-black text-blue-600 dark:text-blue-400 font-mono">
                         {formatMoney(loyaltyCostPerOrder)} / pedido
                       </div>
                     </div>
                     <div className="col-span-2 md:col-span-1">
-                      <span className="text-[9px] text-gray-400 uppercase block">CMV Total do Brinde</span>
+                      <span className="text-[9px] text-gray-400 uppercase flex items-center gap-1">
+                        CMV Total do Brinde
+                        <ContextualHelp
+                          testId="sim-help-loyalty-cmv"
+                          title="CMV do Brinde"
+                          text="Custo de ficha técnica do item prêmio (ou estimativa de 30% do ticket quando nenhum item específico foi selecionado)."
+                        />
+                      </span>
                       <div className="text-sm font-black font-mono text-gray-700 dark:text-white">
                         {formatMoney(rewardCmvVal)} ({selectedRewardProductObj ? 'FT' : 'Est.'})
                       </div>
@@ -1254,7 +1517,7 @@ const SmartSimulator: React.FC = () => {
                   <p className="leading-relaxed text-[11px]">
                     Atenção sobre a taxa de entrega. Para o iFood subsidiar sua entrega você precisa ter uma taxa de entrega configurada e paga pelo cliente. Se você trabalha com entrega grátis o iFood não consegue subsidiar nada. Configure uma taxa de entrega de pelo menos R$ 7,00 para pedidos até 3km. Se sua taxa for R$ 7,00 e o iFood cobre até R$ 10,00 o cliente paga R$ 0,00 de entrega e você ainda recebe R$ 3,00 de subsídio do iFood como bônus.
                   </p>
-                  <div>
+                  <div className="flex items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => setShowHitsTooltip(!showHitsTooltip)}
@@ -1262,6 +1525,11 @@ const SmartSimulator: React.FC = () => {
                     >
                       💡 {showHitsTooltip ? 'Fechar Detalhes' : 'Entender melhor'}
                     </button>
+                    <ContextualHelp
+                      testId="sim-help-hits-delivery-rule"
+                      title="Regra de Entrega no iFood Hits"
+                      text="Se a loja oferecer frete grátis sem taxa configurada, não há taxa de entrega para o programa subsidiar ao cliente."
+                    />
                   </div>
                 </div>
 
@@ -1286,7 +1554,14 @@ const SmartSimulator: React.FC = () => {
 
                 {/* Critérios de Elegibilidade com Checkboxes */}
                 <div className="bg-slate-50 dark:bg-slate-950 p-5 rounded-2xl border border-gray-200 dark:border-gray-900 space-y-3">
-                  <h4 className="font-black text-xs text-gray-700 dark:text-white uppercase">Sua Loja Atende aos Critérios de Elegibilidade?</h4>
+                  <div className="flex items-center gap-1.5">
+                    <h4 className="font-black text-xs text-gray-700 dark:text-white uppercase">Sua Loja Atende aos Critérios de Elegibilidade?</h4>
+                    <ContextualHelp
+                      testId="sim-help-hits-eligibility"
+                      title="Critérios de Elegibilidade iFood Hits"
+                      text="Checklist operacional dos requisitos mínimos exigidos para habilitar o programa iFood Hits no portal da plataforma."
+                    />
+                  </div>
                   <p className="text-[10px] text-gray-400 leading-none">Marque os requisitos que sua hamburgueria cumpre atualmente:</p>
                   
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
@@ -1344,7 +1619,14 @@ const SmartSimulator: React.FC = () => {
 
                 {/* Tabela Informativa das Faixas de Investimento */}
                 <div className="space-y-2">
-                  <h4 className="font-black text-xs text-gray-700 dark:text-white uppercase">Tabela de Investimento Obrigatório (Desconto)</h4>
+                  <div className="flex items-center gap-1.5">
+                    <h4 className="font-black text-xs text-gray-700 dark:text-white uppercase">Tabela de Investimento Obrigatório (Desconto)</h4>
+                    <ContextualHelp
+                      testId="sim-help-hits-brackets"
+                      title="Faixas de Desconto iFood Hits"
+                      text="O desconto automático em R$ varia conforme o preço cadastrado no cardápio. Mudar de faixa pode exigir ajustar o preço para não perder margem."
+                    />
+                  </div>
                   <p className="text-[11px] text-gray-400">O iFood exige que o restaurante conceda os seguintes descontos automáticos de acordo com o preço base do prato:</p>
                   
                   <div className="overflow-hidden rounded-xl border border-gray-200 dark:border-gray-800">
@@ -1385,7 +1667,14 @@ const SmartSimulator: React.FC = () => {
                 {/* Seleção de Produtos para Simulação */}
                 <div className="space-y-3">
                   <div className="flex justify-between items-center">
-                    <h4 className="font-black text-xs text-gray-700 dark:text-white uppercase">Selecione seus Pratos para o iFood Hits (Máximo 3)</h4>
+                    <div className="flex items-center gap-1.5">
+                      <h4 className="font-black text-xs text-gray-700 dark:text-white uppercase">Selecione seus Pratos para o iFood Hits (Máximo 3)</h4>
+                      <ContextualHelp
+                        testId="sim-help-hits-select-products"
+                        title="Seleção de Pratos no Hits"
+                        text="Escolha até 3 produtos elegíveis (PV iFood entre R$ 15 e R$ 80) para simular a margem pós-desconto e a projeção mensal."
+                      />
+                    </div>
                     <span className="bg-gray-100 dark:bg-gray-800 text-[10px] font-bold px-2 py-0.5 rounded-full text-gray-500 font-mono">
                       {selectedHitsProductIds.length}/3 Selecionados
                     </span>
@@ -1515,27 +1804,69 @@ const SmartSimulator: React.FC = () => {
 
                               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 text-xs font-mono">
                                 <div className="bg-slate-50 dark:bg-slate-900/40 p-2.5 rounded-xl border border-gray-100 dark:border-gray-800/40">
-                                  <span className="text-[9px] text-gray-400 uppercase font-sans font-bold block mb-0.5">Preço de Tabela no iFood</span>
+                                  <span className="text-[9px] text-gray-400 uppercase font-sans font-bold flex items-center justify-between gap-1 mb-0.5">
+                                    <span>Preço de Tabela no iFood</span>
+                                    <ContextualHelp
+                                      testId="sim-help-hits-table-price"
+                                      title="Preço de Tabela no iFood"
+                                      text="Preço calculado para o iFood antes da aplicação do desconto obrigatório da faixa do Hits."
+                                    />
+                                  </span>
                                   <span className="font-bold text-gray-750 dark:text-gray-350">{formatMoney(originalPrice)}</span>
                                 </div>
                                 <div className="bg-red-50/20 dark:bg-red-950/5 p-2.5 rounded-xl border border-red-500/10">
-                                  <span className="text-[9px] text-gray-400 uppercase font-sans font-bold block mb-0.5">Desconto da Faixa</span>
+                                  <span className="text-[9px] text-gray-400 uppercase font-sans font-bold flex items-center justify-between gap-1 mb-0.5">
+                                    <span>Desconto da Faixa</span>
+                                    <ContextualHelp
+                                      testId="sim-help-hits-band-discount"
+                                      title="Desconto da Faixa"
+                                      text="Desconto fixo em R$ exigido pelo iFood Hits conforme o preço de tabela do prato."
+                                    />
+                                  </span>
                                   <span className="font-bold text-brand-red">- {formatMoney(discount)}</span>
                                 </div>
                                 <div className="bg-slate-50 dark:bg-slate-900/40 p-2.5 rounded-xl border border-gray-100 dark:border-gray-800/40">
-                                  <span className="text-[9px] text-gray-400 uppercase font-sans font-bold block mb-0.5">Preço Recebido</span>
+                                  <span className="text-[9px] text-gray-400 uppercase font-sans font-bold flex items-center justify-between gap-1 mb-0.5">
+                                    <span>Preço Recebido</span>
+                                    <ContextualHelp
+                                      testId="sim-help-hits-final-price"
+                                      title="Preço Recebido no Hits"
+                                      text="Preço final pago pelo cliente após o desconto da faixa, sobre o qual incidem taxas e CFI."
+                                    />
+                                  </span>
                                   <span className="font-bold text-emerald-600">{formatMoney(finalPrice)}</span>
                                 </div>
                                 <div className="bg-slate-50 dark:bg-slate-900/40 p-2.5 rounded-xl border border-gray-100 dark:border-gray-800/40">
-                                  <span className="text-[9px] text-gray-400 uppercase font-sans font-bold block mb-0.5">Custo de Insumo (CMV)</span>
+                                  <span className="text-[9px] text-gray-400 uppercase font-sans font-bold flex items-center justify-between gap-1 mb-0.5">
+                                    <span>Custo de Insumo (CMV)</span>
+                                    <ContextualHelp
+                                      testId="sim-help-hits-cmv"
+                                      title="Custo de Insumo (CMV)"
+                                      text="Custo dos ingredientes e embalagem do prato. Permanece o mesmo mesmo quando o preço cai."
+                                    />
+                                  </span>
                                   <span className="font-bold text-gray-750 dark:text-gray-350">{formatMoney(cmvVal)} <span className="text-[9px] text-gray-400 font-normal">({((cmvVal / finalPrice) * 100).toFixed(0)}%)</span></span>
                                 </div>
                                 <div className="bg-slate-50 dark:bg-slate-900/40 p-2.5 rounded-xl border border-gray-100 dark:border-gray-800/40">
-                                  <span className="text-[9px] text-gray-400 uppercase font-sans font-bold block mb-0.5">Taxas do Plano ({feesPct.toFixed(1)}%)</span>
+                                  <span className="text-[9px] text-gray-400 uppercase font-sans font-bold flex items-center justify-between gap-1 mb-0.5">
+                                    <span>Taxas do Plano ({feesPct.toFixed(1)}%)</span>
+                                    <ContextualHelp
+                                      testId="sim-help-hits-fees"
+                                      title="Taxas do Plano iFood"
+                                      text="Comissão, pagamento online, antecipação e eventuais custos fixos configurados para o produto."
+                                    />
+                                  </span>
                                   <span className="font-bold text-brand-red">{formatMoney(ifoodFeesCost)}</span>
                                 </div>
                                 <div className="bg-slate-50 dark:bg-slate-900/40 p-2.5 rounded-xl border border-gray-100 dark:border-gray-800/40">
-                                  <span className="text-[9px] text-gray-400 uppercase font-sans font-bold block mb-0.5">Custos Fixos da Loja ({cfiPercent.toFixed(1)}%)</span>
+                                  <span className="text-[9px] text-gray-400 uppercase font-sans font-bold flex items-center justify-between gap-1 mb-0.5">
+                                    <span>Custos Fixos da Loja ({cfiPercent.toFixed(1)}%)</span>
+                                    <ContextualHelp
+                                      testId="sim-help-hits-cfi"
+                                      title="Custos Fixos (CFI)"
+                                      text="Parcela dos custos fixos da operação aplicada sobre o preço recebido no iFood Hits."
+                                    />
+                                  </span>
                                   <span className="font-bold text-gray-750 dark:text-gray-350">{formatMoney(cfiCost)}</span>
                                 </div>
                               </div>
@@ -1558,9 +1889,16 @@ const SmartSimulator: React.FC = () => {
                             {/* BLOCO 2: A Recomendação Principal (Foco no Lucro em Reais) */}
                             <div className="space-y-3 pt-4 border-t border-dashed border-gray-200 dark:border-gray-800">
                               <div className="space-y-1">
-                                <h5 className="font-black text-xs text-emerald-600 dark:text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
-                                  <span>🎯 Preço Sugerido para Manter seu Lucro em Dinheiro</span>
-                                </h5>
+                                <div className="flex items-center gap-1.5">
+                                  <h5 className="font-black text-xs text-emerald-600 dark:text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
+                                    <span>🎯 Preço Sugerido para Manter seu Lucro em Dinheiro</span>
+                                  </h5>
+                                  <ContextualHelp
+                                    testId="sim-help-hits-recommended-profit"
+                                    title="Manter Lucro em Dinheiro"
+                                    text="Calcula qual preço cadastrar no app para que, mesmo após o desconto da faixa e as taxas do iFood, sobre o mesmo lucro em R$ da venda na loja."
+                                  />
+                                </div>
                                 <p className="text-gray-500 dark:text-gray-400 text-[11px] leading-relaxed">
                                   Cadastre este valor no iFood para colocar no bolso exatamente os mesmos <strong className="font-bold text-gray-700 dark:text-gray-300">{formatMoney(suggested.storeProfit)}</strong> líquidos (Lucro de Balcão) que você ganha vendendo na sua loja física.
                                 </p>
@@ -1702,22 +2040,50 @@ const SmartSimulator: React.FC = () => {
                         <div className="space-y-3">
                           <div className="grid grid-cols-1 md:grid-cols-4 gap-3 border-b border-gray-200/50 dark:border-gray-800 pb-3 text-xs">
                             <div className="bg-slate-100/50 dark:bg-slate-900/40 p-2.5 rounded-xl border border-gray-200/40 dark:border-gray-800/40">
-                              <span className="text-[10px] text-gray-400 font-semibold uppercase font-sans block mb-0.5">Lucro Atual (Sem Hits)</span>
+                              <span className="text-[10px] text-gray-400 font-semibold uppercase font-sans flex items-center justify-between gap-1 mb-0.5">
+                                <span>Lucro Atual (Sem Hits)</span>
+                                <ContextualHelp
+                                  testId="sim-help-hits-consol-no-hits"
+                                  title="Lucro Mensal Sem Hits"
+                                  text="Estimativa de lucro mensal vendendo os pratos selecionados sem desconto do iFood Hits (~60 pedidos/mês)."
+                                />
+                              </span>
                               <span className="font-black text-sm font-mono text-gray-700 dark:text-gray-350">{formatMoney(totalProfitWithoutHits)}</span>
                               <span className="text-[9px] text-gray-400 block mt-0.5 font-sans">(~60 pedidos/mês)</span>
                             </div>
                             <div className="bg-slate-100/50 dark:bg-slate-900/40 p-2.5 rounded-xl border border-gray-200/40 dark:border-gray-800/40">
-                              <span className="text-[10px] text-gray-400 font-semibold uppercase font-sans block mb-0.5">Investimento Mensal (Hits)</span>
+                              <span className="text-[10px] text-gray-400 font-semibold uppercase font-sans flex items-center justify-between gap-1 mb-0.5">
+                                <span>Investimento Mensal (Hits)</span>
+                                <ContextualHelp
+                                  testId="sim-help-hits-consol-investment"
+                                  title="Investimento Mensal em Descontos"
+                                  text="Soma dos descontos concedidos em 100 pedidos mensais nos pratos selecionados para o iFood Hits."
+                                />
+                              </span>
                               <span className="font-black text-sm font-mono text-brand-red">{formatMoney(totalInvestment)}</span>
                               <span className="text-[9px] text-gray-400 block mt-0.5 font-sans">(Total Descontos)</span>
                             </div>
                             <div className="bg-red-50/20 dark:bg-red-950/5 p-2.5 rounded-xl border border-red-500/10">
-                              <span className="text-[10px] text-gray-400 font-semibold uppercase font-sans block mb-0.5">Lucro c/ Hits (Preço Antigo)</span>
+                              <span className="text-[10px] text-gray-400 font-semibold uppercase font-sans flex items-center justify-between gap-1 mb-0.5">
+                                <span>Lucro c/ Hits (Preço Antigo)</span>
+                                <ContextualHelp
+                                  testId="sim-help-hits-consol-old-price"
+                                  title="Lucro com Preço Atual no Hits"
+                                  text="Resultado projetado em 100 pedidos caso o cardápio entre no Hits sem ajustar o preço de tabela."
+                                />
+                              </span>
                               <span className={`font-black text-sm font-mono ${totalProfitWithHits < 0 ? 'text-red-500' : 'text-emerald-500'}`}>{formatMoney(totalProfitWithHits)}</span>
                               <span className="text-[9px] text-gray-400 block mt-0.5 font-sans">(100 pedidos/mês)</span>
                             </div>
                             <div className="bg-emerald-500/5 dark:bg-emerald-950/15 p-2.5 rounded-xl border border-emerald-500/20">
-                              <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold uppercase font-sans block mb-0.5">LUCRO ESTIMADO COM RECOMENDADO</span>
+                              <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold uppercase font-sans flex items-center justify-between gap-1 mb-0.5">
+                                <span>LUCRO ESTIMADO COM RECOMENDADO</span>
+                                <ContextualHelp
+                                  testId="sim-help-hits-consol-recommended"
+                                  title="Lucro com Preço Blindado"
+                                  text="Resultado mensal estimado em 100 pedidos usando o preço de tabela recomendado para manter o lucro unitário."
+                                />
+                              </span>
                               <span className="font-black text-sm font-mono text-emerald-500">{formatMoney(totalProfitWithRecommended)}</span>
                               <span className="text-[9px] text-emerald-600/85 dark:text-emerald-400/85 block mt-0.5 font-sans font-medium">(100 pedidos + Blindagem)</span>
                             </div>
@@ -1818,7 +2184,14 @@ const SmartSimulator: React.FC = () => {
                   
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div>
-                      <label className="block text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1">Investimento Diário Máximo</label>
+                      <div className="flex items-center justify-between gap-1 mb-1">
+                        <label className="block text-[10px] font-black text-gray-400 uppercase tracking-wider">Investimento Diário Máximo</label>
+                        <ContextualHelp
+                          testId="sim-help-smart-daily-spend"
+                          title="Investimento Diário Máximo"
+                          text="Teto diário de verba na Campanha Inteligente do iFood (mínimo R$ 100,00/dia). Só há cobrança pelos pedidos efetivamente gerados."
+                        />
+                      </div>
                       <div className="relative">
                         <span className="absolute left-2.5 top-2.5 text-gray-400 text-xs font-bold font-mono">R$</span>
                         <input 
@@ -1836,7 +2209,14 @@ const SmartSimulator: React.FC = () => {
                     </div>
 
                     <div>
-                      <label className="block text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1">Ticket Médio Estimado</label>
+                      <div className="flex items-center justify-between gap-1 mb-1">
+                        <label className="block text-[10px] font-black text-gray-400 uppercase tracking-wider">Ticket Médio Estimado</label>
+                        <ContextualHelp
+                          testId="sim-help-smart-ticket"
+                          title="Ticket Médio Estimado"
+                          text="Valor médio dos pedidos esperados na plataforma para projetar faturamento e lucro adicional mensal."
+                        />
+                      </div>
                       <div className="relative">
                         <span className="absolute left-2.5 top-2.5 text-gray-400 text-xs font-bold font-mono">R$</span>
                         <input 
@@ -1849,7 +2229,14 @@ const SmartSimulator: React.FC = () => {
                     </div>
 
                     <div>
-                      <label className="block text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1">Pedidos Atuais por Dia</label>
+                      <div className="flex items-center justify-between gap-1 mb-1">
+                        <label className="block text-[10px] font-black text-gray-400 uppercase tracking-wider">Pedidos Atuais por Dia</label>
+                        <ContextualHelp
+                          testId="sim-help-smart-daily-orders"
+                          title="Pedidos Atuais por Dia"
+                          text="Média atual de pedidos diários no canal para projetar o ganho estimado de até +67% de volume."
+                        />
+                      </div>
                       <div className="relative">
                         <input 
                           type="number" 
@@ -1888,19 +2275,47 @@ const SmartSimulator: React.FC = () => {
                         
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs font-mono">
                           <div>
-                            <span className="text-[10px] text-gray-400 uppercase font-sans block">Pedidos Promocionados / dia (Limite)</span>
+                            <span className="text-[10px] text-gray-400 uppercase font-sans flex items-center gap-1">
+                              Pedidos Promocionados / dia (Limite)
+                              <ContextualHelp
+                                testId="sim-help-smart-promoted-orders"
+                                title="Limite de Pedidos Promocionados"
+                                text="Estimado dividindo o investimento diário máximo pelo teto operacional de R$ 5,00 por pedido."
+                              />
+                            </span>
                             <span className="font-bold text-gray-750 dark:text-gray-300">{promotedOrdersPerDay.toFixed(0)} pedidos</span>
                           </div>
                           <div>
-                            <span className="text-[10px] text-gray-400 uppercase font-sans block">Pedidos Adicionais Estimados (+67%)</span>
+                            <span className="text-[10px] text-gray-400 uppercase font-sans flex items-center gap-1">
+                              Pedidos Adicionais Estimados (+67%)
+                              <ContextualHelp
+                                testId="sim-help-smart-additional-orders"
+                                title="Pedidos Adicionais Estimados"
+                                text="Projeção de crescimento máximo de 67% sobre os pedidos diários atuais multiplicada por 30 dias."
+                              />
+                            </span>
                             <span className="font-bold text-emerald-600">{additionalOrdersDaily.toFixed(1)}/dia ({additionalOrdersMonthly.toFixed(0)}/mês)</span>
                           </div>
                           <div>
-                            <span className="text-[10px] text-gray-400 uppercase font-sans block">Custo Mensal Estimado</span>
+                            <span className="text-[10px] text-gray-400 uppercase font-sans flex items-center gap-1">
+                              Custo Mensal Estimado
+                              <ContextualHelp
+                                testId="sim-help-smart-monthly-cost"
+                                title="Custo Mensal Estimado"
+                                text="Investimento diário máximo multiplicado por 30 dias. Representa o teto mensal de gasto na campanha."
+                              />
+                            </span>
                             <span className="font-bold text-brand-red">{formatMoney(monthlyCampaignCost)}</span>
                           </div>
                           <div>
-                            <span className="text-[10px] text-gray-400 uppercase font-sans block">Lucro Adicional (Margem {targetMargin}%)</span>
+                            <span className="text-[10px] text-gray-400 uppercase font-sans flex items-center gap-1">
+                              Lucro Adicional (Margem {targetMargin}%)
+                              <ContextualHelp
+                                testId="sim-help-smart-additional-profit"
+                                title="Lucro Adicional Estimado"
+                                text="Faturamento adicional projetado multiplicado pela margem de lucro alvo da loja."
+                              />
+                            </span>
                             <span className="font-black text-emerald-600">{formatMoney(additionalProfitMonthly)}</span>
                           </div>
                         </div>

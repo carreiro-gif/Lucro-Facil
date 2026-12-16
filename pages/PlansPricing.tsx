@@ -33,29 +33,28 @@ export const PlansPricing: React.FC = () => {
 
     setLoadingPlan(planId);
     try {
+      const idToken = await user.getIdToken();
       const response = await fetch(getApiUrl('/api/create-payment'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'Authorization': `Bearer ${idToken}`
         },
         body: JSON.stringify({
-          userId: user.uid,
-          email: user.email,
           plan: planId,
           billingCycle: billingCycle
         })
       });
 
+      const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        throw new Error("Não foi possível iniciar a solicitação com a Stone/Pagar.me.");
+        throw new Error(data.error || "Não foi possível iniciar a solicitação com a Stone/Pagar.me.");
       }
 
-      const data = await response.json();
-      if (data.checkout_url) {
-        // Redirect to Stone / Pagar.me checkout or the local simulator
+      if (typeof data.checkout_url === 'string' && /^https?:\/\//i.test(data.checkout_url)) {
         window.location.href = data.checkout_url;
       } else {
-        throw new Error("Nenhum link de pagamento recebido do servidor.");
+        throw new Error("Nenhum link de pagamento válido recebido do servidor.");
       }
     } catch (err: any) {
       console.error("Erro ao processar assinatura:", err);

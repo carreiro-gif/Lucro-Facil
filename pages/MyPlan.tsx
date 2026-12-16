@@ -1,12 +1,13 @@
 import React, { useMemo } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { formatSubscriptionDatePtBr, parseFlexibleSubscriptionDateMs } from '../utils/subscriptionDates';
 import { Shield, Check, DollarSign, Calendar, Landmark, CreditCard, ArrowRight, Award } from 'lucide-react';
 
 interface Transaction {
   id: string;
   date: string;
-  amount: number;
-  method: 'Pix' | 'Cartão';
+  amount: number | null;
+  method: string;
   status: 'active' | 'pago' | 'trial';
 }
 
@@ -28,16 +29,7 @@ export const MyPlan: React.FC = () => {
   const formattedExpiry = useMemo(() => {
     const rawDate = profile?.planExpiry || profile?.trialEnd;
     if (!rawDate) return 'Não Definida';
-    try {
-      const date = new Date(rawDate);
-      return date.toLocaleDateString('pt-BR', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-      });
-    } catch (e) {
-      return 'Formato Inválido';
-    }
+    return formatSubscriptionDatePtBr(rawDate, 'Formato Inválido');
   }, [profile]);
 
   // 3. Status badge styling helper
@@ -97,48 +89,42 @@ export const MyPlan: React.FC = () => {
     }
   }, [profile]);
 
-  // 5. Historical billing checklist (fictional/real mock array as requested)
+  // 5. Real recorded billing/trial summary (never invent fictional payment rows)
   const transactions: Transaction[] = useMemo(() => {
-    const tier = profile?.plan || 'starter';
-    const baseAmount = tier === 'pro' ? 129.90 : tier === 'growth' ? 79.90 : 49.90;
+    if (profile?.lastPaymentAt && !Number.isNaN(parseFlexibleSubscriptionDateMs(profile.lastPaymentAt))) {
+      const tier = profile?.plan || 'starter';
+      const isYearly = profile?.billingCycle === 'yearly';
+      const baseAmount =
+        tier === 'pro'
+          ? (isYearly ? 1299.0 : 129.9)
+          : tier === 'growth'
+          ? (isYearly ? 799.0 : 79.9)
+          : (isYearly ? 499.0 : 49.9);
 
-    // Generate last 3 months of payments if active, otherwise show standard structure
-    if (profile?.status === 'active') {
       return [
         {
-          id: 'tx-003',
-          date: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString(),
+          id: profile.lastPaymentId || 'last-confirmed-payment',
+          date: profile.lastPaymentAt,
           amount: baseAmount,
-          method: 'Cartão',
-          status: 'pago',
-        },
-        {
-          id: 'tx-002',
-          date: new Date(Date.now() - 35 * 24 * 60 * 60 * 1000).toISOString(),
-          amount: baseAmount,
-          method: 'Pix',
-          status: 'pago',
-        },
-        {
-          id: 'tx-001',
-          date: new Date(Date.now() - 65 * 24 * 60 * 60 * 1000).toISOString(),
-          amount: baseAmount,
-          method: 'Cartão',
+          method: profile.paymentProvider === 'stone' ? 'Stone / Pagar.me' : (profile.paymentProvider || 'Gateway'),
           status: 'pago',
         },
       ];
     }
 
-    // Trial state default row showing start of trial
-    return [
-      {
-        id: 'tx-trial',
-        date: profile?.trialStart || new Date().toISOString(),
-        amount: 0.0,
-        method: 'Pix',
-        status: 'trial',
-      },
-    ];
+    if (profile?.status === 'trial' && profile?.trialStart && !Number.isNaN(parseFlexibleSubscriptionDateMs(profile.trialStart))) {
+      return [
+        {
+          id: 'tx-trial',
+          date: profile.trialStart,
+          amount: 0.0,
+          method: 'Período de Avaliação',
+          status: 'trial',
+        },
+      ];
+    }
+
+    return [];
   }, [profile]);
 
   const handleUpgradeRedirect = () => {
@@ -295,45 +281,49 @@ export const MyPlan: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-200 dark:divide-slate-800 bg-white dark:bg-slate-900/20">
-              {transactions.map((tx) => {
-                const formattedDate = new Date(tx.date).toLocaleDateString('pt-BR', {
-                  day: '2-digit',
-                  month: '2-digit',
-                  year: 'numeric',
-                });
-                
-                return (
-                  <tr key={tx.id} className="hover:bg-gray-50 dark:hover:bg-slate-800/30 transition-colors">
-                    <td className="px-6 py-4 text-sm font-semibold text-gray-700 dark:text-slate-300 font-mono">
-                      {formattedDate}
-                    </td>
-                    <td className="px-6 py-4 text-sm font-bold text-gray-900 dark:text-white font-mono">
-                      {tx.amount === 0 ? 'Gratuito' : `R$ ${tx.amount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`}
-                    </td>
-                    <td className="px-6 py-4 text-xs font-bold text-gray-600 dark:text-slate-400">
-                      <div className="flex items-center gap-2">
-                        {tx.method === 'Cartão' ? (
+              {transactions.length === 0 ? (
+                <tr>
+                  <td colSpan={4} className="px-6 py-8 text-center text-xs text-gray-500 dark:text-slate-400">
+                    Nenhuma cobrança confirmada registrada até o momento. Os pagamentos processados via Stone/Pagar.me aparecerão aqui automaticamente.
+                  </td>
+                </tr>
+              ) : (
+                transactions.map((tx) => {
+                  const formattedDate = formatSubscriptionDatePtBr(tx.date, '—');
+
+                  return (
+                    <tr key={tx.id} className="hover:bg-gray-50 dark:hover:bg-slate-800/30 transition-colors">
+                      <td className="px-6 py-4 text-sm font-semibold text-gray-700 dark:text-slate-300 font-mono">
+                        {formattedDate}
+                      </td>
+                      <td className="px-6 py-4 text-sm font-bold text-gray-900 dark:text-white font-mono">
+                        {tx.amount === 0
+                          ? 'Gratuito'
+                          : tx.amount !== null
+                          ? `R$ ${tx.amount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`
+                          : '—'}
+                      </td>
+                      <td className="px-6 py-4 text-xs font-bold text-gray-600 dark:text-slate-400">
+                        <div className="flex items-center gap-2">
                           <CreditCard size={14} className="text-gray-400 dark:text-slate-500" />
+                          {tx.method}
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 text-xs">
+                        {tx.status === 'trial' ? (
+                          <span className="text-amber-400 font-bold bg-amber-500/10 border border-amber-500/20 px-2 py-1 rounded">
+                            ✓ Período de Testes
+                          </span>
                         ) : (
-                          <span className="font-bold text-[10px] bg-emerald-50 dark:bg-slate-950 px-1.5 py-0.5 rounded text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">PIX</span>
+                          <span className="text-emerald-400 font-bold bg-emerald-500/10 border border-emerald-500/20 px-2 py-1 rounded">
+                            ✅ Pago
+                          </span>
                         )}
-                        {tx.method}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 text-xs">
-                      {tx.status === 'trial' ? (
-                        <span className="text-amber-400 font-bold bg-amber-500/10 border border-amber-500/20 px-2 py-1 rounded">
-                          ✓ Período de Testes
-                        </span>
-                      ) : (
-                        <span className="text-emerald-400 font-bold bg-emerald-500/10 border border-emerald-500/20 px-2 py-1 rounded">
-                          ✅ Pago
-                        </span>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
             </tbody>
           </table>
         </div>

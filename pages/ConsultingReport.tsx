@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
+import { auth } from '../firebase';
 import { 
   Sparkles, 
   TrendingUp, 
@@ -19,7 +20,6 @@ import {
   Info
 } from 'lucide-react';
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from 'recharts';
-import { GoogleGenAI } from '@google/genai';
 import { formatMoney, formatPercent } from '../constants';
 import { Product } from '../types';
 import { isJuridicaExpense } from '../utils/expenseUtils';
@@ -113,17 +113,8 @@ const ConsultingReport: React.FC = () => {
   const historicalTrendData = useMemo(() => {
     const revenuesByMonth = [...(monthlyRevenue || [])].sort((a,b) => a.month.localeCompare(b.month));
     
-    // Fallback if no months exist: generate last 4 mock logical months so chart doesn't look empty
     if (revenuesByMonth.length === 0) {
-      const someMonths = ['2026-01', '2026-02', '2026-03', '2026-04'];
-      return someMonths.map((m, idx) => ({
-        month: m,
-        CMV: 31 + idx * 0.8,
-        CFI: 42 - idx * 1.5,
-        Revenue: 18000 + idx * 2500,
-        CfiPercent: 42 - idx * 1.5,
-        CmvPercent: 31 + idx * 0.8
-      }));
+      return [];
     }
 
     const avgCardRate = (cfi.debitTax + cfi.creditTax) / 2;
@@ -191,9 +182,20 @@ const ConsultingReport: React.FC = () => {
     let criticalCount = 0;
     const tips: string[] = [];
 
-    // Check CMV averages
-    const currentAvgCmv = historicalTrendData[historicalTrendData.length - 1]?.CmvPercent || 30;
-    if (currentAvgCmv > 38) {
+    // Check CMV averages (prefer real historical month; otherwise compute from real menu products if available)
+    const pricedProducts = structuredProducts.filter(p => p.pv > 0);
+    const realMenuAvgCmv = pricedProducts.length > 0
+      ? (pricedProducts.reduce((sum, item) => sum + (item.cmv / item.pv), 0) / pricedProducts.length) * 100
+      : null;
+    const latestHistoryCmv = historicalTrendData.length > 0
+      ? historicalTrendData[historicalTrendData.length - 1].CmvPercent
+      : null;
+    const currentAvgCmv = latestHistoryCmv ?? realMenuAvgCmv;
+
+    if (currentAvgCmv === null) {
+      warningCount++;
+      tips.push('Ainda não há faturamento mensal nem produtos precificados suficientes para calcular o CMV médio real.');
+    } else if (currentAvgCmv > 38) {
       criticalCount++;
       tips.push(`Seu CMV médio está em perigo (${currentAvgCmv.toFixed(1)}%). Isso esmaga sua margem de contribuição. Padronize receitas na Ficha Técnica!`);
     } else if (currentAvgCmv > 35) {
@@ -205,8 +207,13 @@ const ConsultingReport: React.FC = () => {
     }
 
     // Check CFI averages
-    const currentAvgCfi = historicalTrendData[historicalTrendData.length - 1]?.CfiPercent || totalCfiPercent;
-    if (currentAvgCfi > 45) {
+    const currentAvgCfi = historicalTrendData.length > 0
+      ? historicalTrendData[historicalTrendData.length - 1].CfiPercent
+      : totalCfiPercent;
+    if (historicalTrendData.length === 0) {
+      warningCount++;
+      tips.push(`Nenhum mês de faturamento cadastrado ainda. O CFI configurado atualmente está em ${totalCfiPercent.toFixed(1)}% — registre seu faturamento mensal para acompanhar a evolução real.`);
+    } else if (currentAvgCfi > 45) {
       criticalCount++;
       tips.push(`CFI sufocante (${currentAvgCfi.toFixed(1)}%)! Mais de 45% do que você fatura vai direto para pagar custos fixos e taxas.`);
     } else if (currentAvgCfi > 35) {
@@ -251,7 +258,7 @@ const ConsultingReport: React.FC = () => {
       
       MÉTRICAS DA OPERAÇÃO:
       - Custo Fixo da Empresa (CFI): ${totalCfiPercent.toFixed(1)}% do faturamento
-      - CMV Estimado Histórico: ${historicalTrendData[historicalTrendData.length - 1]?.CmvPercent.toFixed(1)}%
+      - CMV Estimado Histórico: ${historicalTrendData.length > 0 ? `${historicalTrendData[historicalTrendData.length - 1].CmvPercent.toFixed(1)}%` : 'Sem faturamento mensal registrado'}
       - Meta de Margem Líquida Desejada: ${(cfi.profitMargin || 15)}%
       
       ENGENHARIA DE CARDÁPIO:
@@ -270,10 +277,16 @@ const ConsultingReport: React.FC = () => {
       - Linguagem brasileira de consultor experiente, direta, sem mentiras, confiante e extremamente prática. Use no máximo 400 palavras.
       `;
 
+      const idToken = await auth.currentUser?.getIdToken();
+      if (!idToken) {
+        throw new Error('Sessão expirada. Faça login novamente para gerar o parecer.');
+      }
+
       const response = await fetch('/api/chat', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'Authorization': `Bearer ${idToken}`,
         },
         body: JSON.stringify({
           systemInstruction: 'Você é um bot consultor de relatórios estático',
@@ -307,7 +320,10 @@ const ConsultingReport: React.FC = () => {
       }
     } catch (e) {
       console.error(e);
-      setXandeBriefing(`Fala, parceiro! Analusando aqui as suas métricas de finanças e cardápio, vejo que seu CFI atual está em **${totalCfiPercent.toFixed(1)}%** e o CMV em **${(historicalTrendData[historicalTrendData.length-1]?.CmvPercent || 30).toFixed(0)}%**.
+      const fallbackCmvDisplay = historicalTrendData.length > 0
+        ? `${historicalTrendData[historicalTrendData.length - 1].CmvPercent.toFixed(0)}%`
+        : 'ainda não consolidado por falta de faturamento mensal';
+      setXandeBriefing(`Fala, parceiro! Analisando aqui as suas métricas de finanças e cardápio, vejo que seu CFI atual está em **${totalCfiPercent.toFixed(1)}%** e o CMV em **${fallbackCmvDisplay}**.
       \n\n**O diagnóstico imediato é:** você tem **${cavalos.length} itens deliciosos em vendas mas fracos de margem (Cavalos de Batalha)**. Isso significa que você está suando a camisa para faturar muito, mas deixando o lucro real na mesa por centavos de precificação errada.
       \n\n**Meu conselho rápido de consultor:** 
       \n1. Pegue os produtos que mais vendem (${cavalos.map(i => i.product.name).slice(0,2).join(', ') || 'seus campeões'}) e arrume o preço de forma que eles atinjam pelo menos a sua meta de margem de lucro de **${(cfi.profitMargin || 15)}%**.
@@ -500,48 +516,59 @@ const ConsultingReport: React.FC = () => {
           </div>
 
           <div className="h-72" style={{ minHeight: '260px', width: '100%' }}>
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart 
-                data={historicalTrendData}
-                margin={{ top: 5, right: 20, left: 0, bottom: 5 }}
-              >
-                <CartesianGrid strokeDasharray="3 3" opacity={0.15} vertical={false} />
-                <XAxis 
-                  dataKey="month" 
-                  tick={{ fontSize: 10, fontWeight: 'bold' }} 
-                  stroke="#9CA3AF"
-                  axisLine={false}
-                />
-                <YAxis 
-                  unit="%" 
-                  tick={{ fontSize: 10, fontWeight: 'bold' }} 
-                  stroke="#9CA3AF"
-                  axisLine={false}
-                />
-                <Tooltip 
-                  formatter={(value: any) => [`${value}%`]}
-                  labelStyle={{ fontWeight: 'bold', color: '#111827' }}
-                />
-                <Line 
-                  type="monotone" 
-                  dataKey="CfiPercent" 
-                  name="CFI da Empresa"
-                  stroke="#3b82f6" 
-                  strokeWidth={3} 
-                  activeDot={{ r: 8 }} 
-                  dot={{ strokeWidth: 2, r: 4 }}
-                />
-                <Line 
-                  type="monotone" 
-                  dataKey="CmvPercent" 
-                  name="CMV de Insumos"
-                  stroke="#dc2626" 
-                  strokeWidth={3} 
-                  activeDot={{ r: 8 }} 
-                  dot={{ strokeWidth: 2, r: 4 }}
-                />
-              </LineChart>
-            </ResponsiveContainer>
+            {historicalTrendData.length === 0 ? (
+              <div className="h-full flex flex-col items-center justify-center text-center rounded-xl border border-dashed border-gray-200 dark:border-gray-800 bg-gray-50/70 dark:bg-slate-950/40 p-6">
+                <p className="text-sm font-bold text-gray-700 dark:text-gray-300">
+                  Nenhum faturamento mensal registrado ainda
+                </p>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 max-w-md">
+                  Cadastre seus meses na aba Faturamento ou integre suas vendas para visualizar a evolução histórica real de CMV vs. CFI.
+                </p>
+              </div>
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart 
+                  data={historicalTrendData}
+                  margin={{ top: 5, right: 20, left: 0, bottom: 5 }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" opacity={0.15} vertical={false} />
+                  <XAxis 
+                    dataKey="month" 
+                    tick={{ fontSize: 10, fontWeight: 'bold' }} 
+                    stroke="#9CA3AF"
+                    axisLine={false}
+                  />
+                  <YAxis 
+                    unit="%" 
+                    tick={{ fontSize: 10, fontWeight: 'bold' }} 
+                    stroke="#9CA3AF"
+                    axisLine={false}
+                  />
+                  <Tooltip 
+                    formatter={(value: any) => [`${value}%`]}
+                    labelStyle={{ fontWeight: 'bold', color: '#111827' }}
+                  />
+                  <Line 
+                    type="monotone" 
+                    dataKey="CfiPercent" 
+                    name="CFI da Empresa"
+                    stroke="#3b82f6" 
+                    strokeWidth={3} 
+                    activeDot={{ r: 8 }} 
+                    dot={{ strokeWidth: 2, r: 4 }}
+                  />
+                  <Line 
+                    type="monotone" 
+                    dataKey="CmvPercent" 
+                    name="CMV de Insumos"
+                    stroke="#dc2626" 
+                    strokeWidth={3} 
+                    activeDot={{ r: 8 }} 
+                    dot={{ strokeWidth: 2, r: 4 }}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            )}
           </div>
         </div>
 

@@ -1,4 +1,18 @@
-import { CfiConfig, PlatformConfig, Product } from '../../types';
+import {
+  CfiConfig,
+  Food99CampaignId,
+  Food99DistanceBand,
+  Food99FeeBaseMode,
+  Food99LogisticsSelection,
+  KeetaCouponKind,
+  KeetaCouponValueMode,
+  KeetaDistanceBand,
+  KeetaFeeBaseMode,
+  KeetaFreightMode,
+  KeetaLogisticsSelection,
+  PlatformConfig,
+  Product,
+} from '../../types';
 import {
   PricingChannelKey,
   ProductPricingSnapshot,
@@ -21,6 +35,32 @@ import {
   solveIfoodHitsPriceForTargetProfitPercent,
   solveIfoodHitsPriceForTargetProfitReais,
 } from './ifoodHitsCalc';
+import {
+  FOOD99_CAMPAIGN_CATALOG,
+  Food99Details,
+  Food99ProfitGoalMode,
+  Food99ProfitPctBasis,
+  calculateFood99CampaignSplit,
+  calculateFood99LogisticsBreakdown,
+  cloneDistanceBands,
+  resolveFood99CommissionForMode,
+  resolveFood99EnabledCampaigns,
+  roundFood99Cents,
+  solveFood99PriceForTargetProfitPercent,
+  solveFood99PriceForTargetProfitReais,
+} from './food99Calc';
+import {
+  KeetaDetails,
+  KeetaProfitGoalMode,
+  KeetaProfitPctBasis,
+  calculateKeetaLogisticsBreakdown,
+  cloneKeetaDistanceBands,
+  evaluateKeetaUnitNumbers,
+  resolveKeetaCommissionForMode,
+  roundKeetaCents,
+  solveKeetaPriceForTargetProfitPercent,
+  solveKeetaPriceForTargetProfitReais,
+} from './keetaCalc';
 
 export type DeliveryMode = 'none' | 'own' | 'partner' | 'platform';
 export type FreightMode = 'free' | 'charged';
@@ -78,6 +118,52 @@ export interface ChannelSimOptions {
   hitsCustomDeliveryFee?: number;
   hitsItemsPerOrder?: number | null;
   hitsConventionalBackup?: ConventionalIfoodBackup;
+
+  /** Preferências exclusivas do módulo 99Food */
+  food99OnlinePaymentPctOverride?: number;
+  food99AnticipationPctOverride?: number;
+  food99Campaign?: Food99CampaignId;
+  food99FeeBaseMode?: Food99FeeBaseMode;
+  food99LogisticsSelection?: Food99LogisticsSelection;
+  food99DistanceBandId?: string;
+  food99DistanceBands?: Food99DistanceBand[];
+  food99Surcharge?: number;
+  food99FreeDeliveryActive?: boolean;
+  food99FreeDeliveryStoreCost?: number;
+  food99ItemsPerOrder?: number | null;
+  food99NewCustomerPromoEnabled?: boolean;
+  food99NewCustomerContribution?: number;
+  food99ProfitGoalMode?: Food99ProfitGoalMode;
+  food99ProfitPctBasis?: Food99ProfitPctBasis;
+  food99TargetProfitReais?: number;
+  food99TargetProfitPct?: number;
+
+  /** Preferências exclusivas do módulo Keeta */
+  keetaOnlinePaymentPctOverride?: number;
+  keetaAnticipationPctOverride?: number;
+  keetaFeeBaseMode?: KeetaFeeBaseMode;
+  keetaLogisticsSelection?: KeetaLogisticsSelection;
+  keetaDistanceBandId?: string;
+  keetaDistanceBands?: KeetaDistanceBand[];
+  keetaFreightMode?: KeetaFreightMode;
+  keetaOriginalFreight?: number | null;
+  keetaDeliveryDiscount?: number | null;
+  keetaDeliveryDiscountConfirmedPlatformReimbursed?: boolean;
+  keetaDeliveryDiscountStoreSharePct?: number;
+  keetaFreeDeliveryStoreCost?: number;
+  keetaItemsPerOrder?: number | null;
+  keetaChargeFeesOnOwnFreight?: boolean;
+  keetaCouponKind?: KeetaCouponKind;
+  keetaStoreCouponMode?: KeetaCouponValueMode;
+  keetaStoreCouponPct?: number;
+  keetaPlatformCouponMode?: KeetaCouponValueMode;
+  keetaPlatformCouponPct?: number;
+  keetaCouponStoreSharePct?: number;
+  keetaCouponConfirmedPlatformReimbursed?: boolean;
+  keetaProfitGoalMode?: KeetaProfitGoalMode;
+  keetaProfitPctBasis?: KeetaProfitPctBasis;
+  keetaTargetProfitReais?: number;
+  keetaTargetProfitPct?: number;
 }
 
 /**
@@ -252,6 +338,12 @@ export interface SimulationResult {
 
   /** Detalhes exclusivos da modalidade iFood Hits (quando promoType === 'ifood_hits') */
   hits?: IfoodHitsDetails;
+
+  /** Detalhes exclusivos do canal 99Food (quando channel === 'food99') */
+  food99?: Food99Details;
+
+  /** Detalhes exclusivos do canal Keeta (quando channel === 'keeta') */
+  keeta?: KeetaDetails;
 }
 
 export const SCALE_TIERS: Array<{ id: PriceScaleTier; label: string }> = [
@@ -322,11 +414,29 @@ export function createDefaultSimOptions(
   }
 
   if (channel === 'food99') {
-    const isPlatformAlready = snapshot.food99.fee >= 10.9;
+    const f99Config = platformConfig.food99;
+    const defaultLogisticsSelection = f99Config.defaultLogisticsSelection ?? 'band';
+    const defaultBands = cloneDistanceBands(f99Config.distanceBands);
+    const defaultBandId =
+      f99Config.defaultDistanceBandId &&
+      defaultBands.some((b) => b.id === f99Config.defaultDistanceBandId)
+        ? f99Config.defaultDistanceBandId
+        : defaultBands[0]?.id;
+    const refStoreProfit =
+      snapshot.practicedPrice > 0
+        ? snapshot.practicedProfitReais
+        : snapshot.profitReaisOnSuggested;
+
+    const hasPlatformFeeConfigured =
+      f99Config.platformDeliveryFee !== undefined &&
+      Number.isFinite(f99Config.platformDeliveryFee);
+    const defaultDeliveryMode: DeliveryMode =
+      hasPlatformFeeConfigured || snapshot.food99.fee >= 10.9 ? 'platform' : 'own';
+
     return {
-      deliveryMode: isPlatformAlready ? 'platform' : 'own',
-      freightMode: 'free',
-      freightChargedToCustomer: snapshot.food99.delivery,
+      deliveryMode: defaultDeliveryMode,
+      freightMode: f99Config.defaultFreeDeliveryActive ? 'free' : 'charged',
+      freightChargedToCustomer: f99Config.defaultCustomerFreight ?? 0,
       deliveryCostPaid: snapshot.food99.delivery,
       promoType: 'none',
       storeCouponValue: snapshot.food99.coupon > 0 ? snapshot.food99.coupon : 5,
@@ -334,25 +444,91 @@ export function createDefaultSimOptions(
       platformCouponValue: 5,
       campaignDiscountValue: 5,
       campaignStoreSharePct: 100,
-      commissionPctOverride: isPlatformAlready ? snapshot.food99.fee : undefined,
+      commissionPctOverride: undefined,
       simulatedProductPrice: null,
+      food99Campaign: 'none',
+      food99FeeBaseMode: f99Config.feeBaseMode ?? 'after_store_promo',
+      food99LogisticsSelection: defaultLogisticsSelection,
+      food99DistanceBandId: defaultBandId,
+      food99DistanceBands: undefined,
+      food99Surcharge: f99Config.defaultSurcharge ?? 0,
+      food99FreeDeliveryActive: f99Config.defaultFreeDeliveryActive ?? false,
+      food99FreeDeliveryStoreCost: f99Config.defaultFreeDeliveryStoreCost ?? 0,
+      food99ItemsPerOrder: f99Config.defaultItemsPerOrder ?? null,
+      food99NewCustomerPromoEnabled: false,
+      food99NewCustomerContribution: 0,
+      food99ProfitGoalMode: 'preserve_store_reais',
+      food99ProfitPctBasis: 'on_price',
+      food99TargetProfitReais: Number(
+        (refStoreProfit > 0 ? refStoreProfit : Math.max(0, snapshot.profitReaisOnSuggested)).toFixed(2)
+      ),
+      food99TargetProfitPct: snapshot.profitMargin,
     };
   }
 
   // Keeta
+  const keetaConfig = platformConfig.keeta;
+  const defaultKeetaBands = cloneKeetaDistanceBands(keetaConfig.distanceBands);
+  const defaultKeetaBandId =
+    keetaConfig.defaultDistanceBandId &&
+    defaultKeetaBands.some((b) => b.id === keetaConfig.defaultDistanceBandId)
+      ? keetaConfig.defaultDistanceBandId
+      : defaultKeetaBands[0]?.id;
+  const refStoreProfit =
+    snapshot.practicedPrice > 0
+      ? snapshot.practicedProfitReais
+      : snapshot.profitReaisOnSuggested;
+  const hasKeetaPlatformFeeConfigured =
+    keetaConfig.platformDeliveryFee !== undefined &&
+    Number.isFinite(keetaConfig.platformDeliveryFee) &&
+    keetaConfig.platformDeliveryFee > 0;
+  const defaultKeetaDeliveryMode: DeliveryMode = hasKeetaPlatformFeeConfigured
+    ? 'platform'
+    : 'own';
+  const defaultKeetaFreightMode: KeetaFreightMode =
+    keetaConfig.defaultFreightMode ?? 'free_store';
+
   return {
-    deliveryMode: 'own',
-    freightMode: 'free',
-    freightChargedToCustomer: snapshot.keeta.delivery,
+    deliveryMode: defaultKeetaDeliveryMode,
+    freightMode: defaultKeetaFreightMode === 'free_store' ? 'free' : 'charged',
+    freightChargedToCustomer: keetaConfig.defaultCustomerFreight ?? 0,
     deliveryCostPaid: snapshot.keeta.delivery,
     promoType: 'none',
     storeCouponValue: snapshot.keeta.coupon > 0 ? snapshot.keeta.coupon : 5,
     smartCampaignValue: 5,
     platformCouponValue: 5,
     campaignDiscountValue: 5,
-    campaignStoreSharePct: 0,
+    campaignStoreSharePct: 100,
     commissionPctOverride: undefined,
     simulatedProductPrice: null,
+    keetaFeeBaseMode: keetaConfig.feeBaseMode ?? 'after_store_promo',
+    keetaLogisticsSelection: keetaConfig.defaultLogisticsSelection ?? 'band',
+    keetaDistanceBandId: defaultKeetaBandId,
+    keetaDistanceBands: undefined,
+    keetaFreightMode: defaultKeetaFreightMode,
+    keetaOriginalFreight: keetaConfig.defaultCustomerFreight ?? null,
+    keetaDeliveryDiscount: keetaConfig.defaultDeliveryDiscount ?? null,
+    keetaDeliveryDiscountConfirmedPlatformReimbursed: Boolean(
+      keetaConfig.defaultDeliveryDiscountConfirmedPlatformReimbursed
+    ),
+    keetaDeliveryDiscountStoreSharePct:
+      keetaConfig.defaultDeliveryDiscountStoreSharePct ?? 100,
+    keetaFreeDeliveryStoreCost: keetaConfig.defaultFreeDeliveryStoreCost ?? 0,
+    keetaItemsPerOrder: keetaConfig.defaultItemsPerOrder ?? null,
+    keetaChargeFeesOnOwnFreight: true,
+    keetaCouponKind: 'none',
+    keetaStoreCouponMode: 'fixed',
+    keetaStoreCouponPct: 10,
+    keetaPlatformCouponMode: 'fixed',
+    keetaPlatformCouponPct: 10,
+    keetaCouponStoreSharePct: 50,
+    keetaCouponConfirmedPlatformReimbursed: false,
+    keetaProfitGoalMode: 'preserve_store_reais',
+    keetaProfitPctBasis: 'on_price',
+    keetaTargetProfitReais: Number(
+      (refStoreProfit > 0 ? refStoreProfit : Math.max(0, snapshot.profitReaisOnSuggested)).toFixed(2)
+    ),
+    keetaTargetProfitPct: snapshot.profitMargin,
   };
 }
 
@@ -363,7 +539,9 @@ export function createDefaultSimOptions(
 export function resolveChannelCommissionPct(
   channel: PricingChannelKey,
   deliveryMode: DeliveryMode,
-  snapshot: ProductPricingSnapshot
+  snapshot: ProductPricingSnapshot,
+  platformConfig?: PlatformConfig,
+  product?: Product
 ): number {
   if (channel === 'loja') return 0;
   if (channel === 'ifood') {
@@ -373,12 +551,19 @@ export function resolveChannelCommissionPct(
     return snapshot.ifood.fee;
   }
   if (channel === 'food99') {
-    if (deliveryMode === 'platform') {
-      return Math.max(snapshot.food99.fee, 10.9);
-    }
-    return snapshot.food99.fee;
+    return resolveFood99CommissionForMode({
+      deliveryMode: deliveryMode === 'platform' ? 'platform' : 'own',
+      productFood99: product?.pricing?.food99,
+      platformFood99: platformConfig?.food99,
+      fallbackFee: snapshot.food99.fee,
+    });
   }
-  return snapshot.keeta.fee;
+  return resolveKeetaCommissionForMode({
+    deliveryMode: deliveryMode === 'platform' ? 'platform' : 'own',
+    productKeeta: product?.pricing?.keeta,
+    platformKeeta: platformConfig?.keeta,
+    fallbackFee: snapshot.keeta.fee,
+  });
 }
 
 /**
@@ -405,7 +590,13 @@ export function computeChannelSimulation(params: {
   const rawCommissionPct =
     options.commissionPctOverride !== undefined
       ? options.commissionPctOverride
-      : resolveChannelCommissionPct(channel, options.deliveryMode, snapshot);
+      : resolveChannelCommissionPct(
+          channel,
+          options.deliveryMode,
+          snapshot,
+          platformConfig,
+          product
+        );
   const commissionPct =
     typeof rawCommissionPct === 'number' && Number.isFinite(rawCommissionPct) && rawCommissionPct >= 0
       ? rawCommissionPct
@@ -417,8 +608,8 @@ export function computeChannelSimulation(params: {
       : channel === 'ifood'
       ? snapshot.ifood.onlinePayment
       : channel === 'food99'
-      ? snapshot.food99.onlinePayment
-      : snapshot.keeta.onlinePayment;
+      ? options.food99OnlinePaymentPctOverride ?? snapshot.food99.onlinePayment
+      : options.keetaOnlinePaymentPctOverride ?? snapshot.keeta.onlinePayment;
   const onlinePaymentPct =
     typeof rawOnlinePaymentPct === 'number' && Number.isFinite(rawOnlinePaymentPct) && rawOnlinePaymentPct >= 0
       ? rawOnlinePaymentPct
@@ -430,18 +621,56 @@ export function computeChannelSimulation(params: {
       : channel === 'ifood'
       ? snapshot.ifood.anticipation
       : channel === 'food99'
-      ? snapshot.food99.anticipation
-      : snapshot.keeta.anticipation;
+      ? options.food99AnticipationPctOverride ?? snapshot.food99.anticipation
+      : options.keetaAnticipationPctOverride ?? snapshot.keeta.anticipation;
   const anticipationPct =
     typeof rawAnticipationPct === 'number' && Number.isFinite(rawAnticipationPct) && rawAnticipationPct >= 0
       ? rawAnticipationPct
       : 0;
 
-  const totalMarketplaceFeesPct = commissionPct + onlinePaymentPct + anticipationPct;
+  const totalMarketplaceFeesPct = Number(
+    (commissionPct + onlinePaymentPct + anticipationPct).toFixed(4)
+  );
 
   // Caminho isolado para iFood Hits (não altera os canais nem promoções convencionais)
   if (channel === 'ifood' && options.promoType === 'ifood_hits') {
     return computeIfoodHitsChannelSimulation({
+      product,
+      snapshot,
+      options,
+      platformConfig,
+      cmvReais,
+      totalCfiCostPct,
+      targetMarginPct,
+      practicedStorePrice,
+      commissionPct,
+      onlinePaymentPct,
+      anticipationPct,
+      totalMarketplaceFeesPct,
+    });
+  }
+
+  // Caminho isolado para 99Food (não altera Venda Direta, iFood, iFood Hits ou Keeta)
+  if (channel === 'food99') {
+    return computeFood99ChannelSimulation({
+      product,
+      snapshot,
+      options,
+      platformConfig,
+      cmvReais,
+      totalCfiCostPct,
+      targetMarginPct,
+      practicedStorePrice,
+      commissionPct,
+      onlinePaymentPct,
+      anticipationPct,
+      totalMarketplaceFeesPct,
+    });
+  }
+
+  // Caminho isolado para Keeta (não altera Venda Direta, iFood, iFood Hits ou 99Food)
+  if (channel === 'keeta') {
+    return computeKeetaChannelSimulation({
       product,
       snapshot,
       options,
@@ -477,17 +706,11 @@ export function computeChannelSimulation(params: {
     subsidyResponsibleLabel = 'Investimento da loja por pedido (CI)';
   } else if (options.promoType === 'ifood_coupon' || options.promoType === 'platform_coupon') {
     const val = Math.max(0, options.platformCouponValue);
-    const storePct =
-      channel === 'keeta' ? Math.min(100, Math.max(0, options.campaignStoreSharePct)) : 0;
     promoDiscountToCustomer = val;
-    storePromoSubsidy = val * (storePct / 100);
-    platformPromoSubsidy = val - storePromoSubsidy;
-    const platformName =
-      channel === 'ifood' ? 'iFood' : channel === 'food99' ? '99Food' : 'Keeta';
-    subsidyResponsibleLabel =
-      storePct === 0
-        ? `100% subsidiado pelo ${platformName}`
-        : `Dividido (${storePct.toFixed(0)}% Loja / ${(100 - storePct).toFixed(0)}% ${platformName})`;
+    storePromoSubsidy = 0;
+    platformPromoSubsidy = val;
+    const platformName = channel === 'ifood' ? 'iFood' : 'Plataforma';
+    subsidyResponsibleLabel = `100% subsidiado pelo ${platformName}`;
   } else if (options.promoType === 'promo_campaign') {
     const val = Math.max(0, options.campaignDiscountValue);
     const storePct = Math.min(100, Math.max(0, options.campaignStoreSharePct));
@@ -527,33 +750,12 @@ export function computeChannelSimulation(params: {
   const freightFeesReais =
     freightChargedToCustomer > 0 ? freightChargedToCustomer * (freightFeeRatePct / 100) : 0;
 
-  if (channel === 'food99' && isPlatformDelivery) {
-    gaps.push(
-      'A tabela progressiva de taxa logística por km da 99Food não está cadastrada no sistema; ajuste o campo de custo logístico manualmente se aplicável.'
-    );
-  }
-  if (channel === 'keeta' && isPlatformDelivery) {
-    gaps.push(
-      'A tabela fixa progressiva de logística da Keeta varia por distância/ticket e não possui tabela automática no sistema; confira o custo de logística informado.'
-    );
-  }
-  if (
-    (channel === 'food99' && options.promoType === 'promo_campaign') ||
-    (channel === 'keeta' && options.promoType === 'platform_coupon')
-  ) {
-    gaps.push(
-      'A divisão comercial exata do subsídio depende da campanha aceita no painel do aplicativo; ajuste a participação da loja (%) conforme a regra da sua campanha.'
-    );
-  }
-
   // 4. Preço oficial da tabela e Preço necessário para a meta configurada
   const officialChannelPrice =
     channel === 'loja'
       ? snapshot.storePrice
       : channel === 'ifood'
       ? snapshot.ifood.price
-      : channel === 'food99'
-      ? snapshot.food99.price
       : snapshot.keeta.price;
 
   const baseRequiredStoreRevenue = calculateStorePrice(cmvReais, totalCfiCostPct, targetMarginPct);
@@ -1630,6 +1832,1040 @@ function computeIfoodHitsChannelSimulation(params: {
   };
 }
 
+function computeFood99ChannelSimulation(params: {
+  product: Product;
+  snapshot: ProductPricingSnapshot;
+  options: ChannelSimOptions;
+  platformConfig?: PlatformConfig;
+  cmvReais: number;
+  totalCfiCostPct: number;
+  targetMarginPct: number;
+  practicedStorePrice: number;
+  commissionPct: number;
+  onlinePaymentPct: number;
+  anticipationPct: number;
+  totalMarketplaceFeesPct: number;
+}): SimulationResult {
+  const {
+    product,
+    snapshot,
+    options,
+    platformConfig,
+    cmvReais,
+    totalCfiCostPct,
+    targetMarginPct,
+    practicedStorePrice,
+    commissionPct,
+    onlinePaymentPct,
+    anticipationPct,
+    totalMarketplaceFeesPct,
+  } = params;
+
+  const gaps: string[] = [];
+  const missingContractualData: string[] = [];
+
+  const deliveryMode: 'own' | 'platform' =
+    options.deliveryMode === 'own' ? 'own' : 'platform';
+  const enabledCampaigns = resolveFood99EnabledCampaigns(platformConfig?.food99);
+  const campaignId: Food99CampaignId = options.food99Campaign ?? 'none';
+  const feeBaseMode: Food99FeeBaseMode =
+    options.food99FeeBaseMode ?? platformConfig?.food99?.feeBaseMode ?? 'after_store_promo';
+
+  if (totalMarketplaceFeesPct <= 0) {
+    missingContractualData.push(
+      'Taxas da 99Food estão zeradas (0%). Informe comissão, pagamento online e eventual antecipação conforme seu contrato.'
+    );
+  } else if (commissionPct <= 0) {
+    missingContractualData.push(
+      'Comissão da 99Food está em 0%. Verifique a taxa contratada para a loja.'
+    );
+  }
+
+  if (campaignId !== 'none' && !enabledCampaigns[campaignId]) {
+    gaps.push(
+      `A campanha ${FOOD99_CAMPAIGN_CATALOG[campaignId].shortLabel} não está habilitada no contrato desta loja em Taxas Globais.`
+    );
+  }
+
+  const logistics = calculateFood99LogisticsBreakdown({
+    deliveryMode,
+    logisticsSelection:
+      options.food99LogisticsSelection ??
+      platformConfig?.food99?.defaultLogisticsSelection ??
+      'band',
+    distanceBands:
+      options.food99DistanceBands ??
+      platformConfig?.food99?.distanceBands ??
+      [],
+    selectedBandId:
+      options.food99DistanceBandId ?? platformConfig?.food99?.defaultDistanceBandId,
+    ownDeliveryCostPerOrder: options.deliveryCostPaid ?? snapshot.food99.delivery,
+    surchargePerOrder:
+      options.food99Surcharge ?? platformConfig?.food99?.defaultSurcharge ?? 0,
+    freeDeliveryActive:
+      options.food99FreeDeliveryActive ??
+      (options.freightMode === 'free' &&
+        Boolean(platformConfig?.food99?.defaultFreeDeliveryActive)),
+    freeDeliveryStoreCostPerOrder:
+      options.food99FreeDeliveryStoreCost ??
+      platformConfig?.food99?.defaultFreeDeliveryStoreCost ??
+      0,
+    customerFreightPerOrder:
+      options.freightChargedToCustomer ??
+      platformConfig?.food99?.defaultCustomerFreight ??
+      0,
+    itemsPerOrder:
+      options.food99ItemsPerOrder !== undefined
+        ? options.food99ItemsPerOrder
+        : platformConfig?.food99?.defaultItemsPerOrder ?? null,
+    newCustomerPromoEnabled: Boolean(options.food99NewCustomerPromoEnabled),
+    newCustomerContributionPerOrder: options.food99NewCustomerContribution ?? 0,
+    totalMarketplaceFeesPct,
+  });
+
+  if (deliveryMode === 'platform' && logistics.hasMissingSelectedBandCost) {
+    missingContractualData.push(
+      `O valor da faixa de distância "${logistics.selectedBandLabel || 'selecionada'}" não foi informado; cadastre o custo real da sua loja.`
+    );
+  }
+  if (deliveryMode === 'platform' && logistics.hasNoValidBandsForAverage) {
+    missingContractualData.push(
+      'Nenhuma faixa de distância da Logística 99Food possui valor preenchido para calcular a média.'
+    );
+  }
+
+  if (logistics.newCustomerPromoEnabled && logistics.newCustomerContributionAppliedPerOrder > 0) {
+    gaps.push(
+      'Promoção de clientes novos (1º e 2º pedido) ativa apenas nesta simulação. O preço permanente recomendado ignora esse abatimento temporário.'
+    );
+  }
+
+  const isEstimateOnly = missingContractualData.length > 0;
+  for (const item of missingContractualData) {
+    gaps.push(item);
+  }
+
+  // Referência real da loja
+  const hasValidPracticedPrice = snapshot.practicedPrice > 0;
+  const storeReferenceSource: 'practiced' | 'suggested' = hasValidPracticedPrice
+    ? 'practiced'
+    : 'suggested';
+  const storeReferencePrice = hasValidPracticedPrice
+    ? snapshot.practicedPrice
+    : snapshot.storePrice;
+  const storeReferenceProfitReais = hasValidPracticedPrice
+    ? snapshot.practicedProfitReais
+    : snapshot.profitReaisOnSuggested;
+  const storeReferenceProfitPct = hasValidPracticedPrice
+    ? snapshot.practicedProfitPct
+    : targetMarginPct;
+
+  const storeReferenceStatus: 'profit' | 'breakeven' | 'loss' =
+    storeReferenceProfitReais < -0.005
+      ? 'loss'
+      : storeReferenceProfitReais <= 0.005
+      ? 'breakeven'
+      : 'profit';
+
+  if (storeReferenceStatus === 'loss') {
+    gaps.push(
+      `Alerta de prejuízo na loja: com o preço praticado de ${formatReais(storeReferencePrice)}, este produto gera prejuízo de ${formatReais(storeReferenceProfitReais)}. Defina uma meta positiva para recuperar margem na 99Food.`
+    );
+  } else if (storeReferenceStatus === 'breakeven') {
+    gaps.push(
+      `Na referência da loja (${formatReais(storeReferencePrice)}), o lucro é R$ 0,00 (equilíbrio). Defina uma meta positiva para lucrar na 99Food.`
+    );
+  }
+
+  // Cupons fixos em R$ (quando nenhuma campanha percentual está selecionada)
+  let fixedDiscountToCustomer = 0;
+  let fixedStorePromoCost = 0;
+  let fixedPlatformSubsidy = 0;
+  if (campaignId === 'none') {
+    if (options.promoType === 'store_coupon') {
+      const val = Math.max(0, options.storeCouponValue);
+      fixedDiscountToCustomer = val;
+      fixedStorePromoCost = val;
+    } else if (options.promoType === 'platform_coupon') {
+      const val = Math.max(0, options.platformCouponValue);
+      fixedDiscountToCustomer = val;
+      fixedPlatformSubsidy = val;
+    } else if (options.promoType === 'promo_campaign') {
+      const val = Math.max(0, options.campaignDiscountValue);
+      const storePct = Math.min(100, Math.max(0, options.campaignStoreSharePct));
+      fixedDiscountToCustomer = val;
+      fixedStorePromoCost = roundFood99Cents(val * (storePct / 100));
+      fixedPlatformSubsidy = roundFood99Cents(val - fixedStorePromoCost);
+    }
+  }
+
+  const profitGoalMode: Food99ProfitGoalMode =
+    options.simulatedProductPrice !== null
+      ? 'manual_price'
+      : options.food99ProfitGoalMode ?? 'preserve_store_reais';
+  const profitPctBasis: Food99ProfitPctBasis = options.food99ProfitPctBasis ?? 'on_price';
+
+  const solveForLogistics = (
+    allocatedLogistics: number,
+    mode: Food99ProfitGoalMode
+  ): number | null => {
+    if (mode === 'preserve_store_reais') {
+      const targetReais =
+        storeReferenceStatus === 'profit' ? storeReferenceProfitReais : 0;
+      return solveFood99PriceForTargetProfitReais({
+        cmvReais,
+        totalCfiCostPct,
+        totalMarketplaceFeesPct,
+        campaignId,
+        feeBaseMode,
+        storeLogisticsAllocated: allocatedLogistics,
+        targetProfitReais: targetReais,
+        fixedStorePromoDrain: fixedStorePromoCost,
+        fixedPlatformPromoCredit: fixedPlatformSubsidy,
+      });
+    }
+    if (mode === 'same_store_pct') {
+      return solveFood99PriceForTargetProfitPercent({
+        cmvReais,
+        totalCfiCostPct,
+        totalMarketplaceFeesPct,
+        campaignId,
+        feeBaseMode,
+        storeLogisticsAllocated: allocatedLogistics,
+        targetProfitPct: targetMarginPct,
+        basis: profitPctBasis,
+        fixedStorePromoDrain: fixedStorePromoCost,
+        fixedPlatformPromoCredit: fixedPlatformSubsidy,
+      });
+    }
+    if (mode === 'custom_pct') {
+      return solveFood99PriceForTargetProfitPercent({
+        cmvReais,
+        totalCfiCostPct,
+        totalMarketplaceFeesPct,
+        campaignId,
+        feeBaseMode,
+        storeLogisticsAllocated: allocatedLogistics,
+        targetProfitPct: options.food99TargetProfitPct ?? targetMarginPct,
+        basis: profitPctBasis,
+        fixedStorePromoDrain: fixedStorePromoCost,
+        fixedPlatformPromoCredit: fixedPlatformSubsidy,
+      });
+    }
+    if (mode === 'custom_reais') {
+      return solveFood99PriceForTargetProfitReais({
+        cmvReais,
+        totalCfiCostPct,
+        totalMarketplaceFeesPct,
+        campaignId,
+        feeBaseMode,
+        storeLogisticsAllocated: allocatedLogistics,
+        targetProfitReais:
+          options.food99TargetProfitReais ??
+          (storeReferenceStatus === 'profit' ? storeReferenceProfitReais : 0),
+        fixedStorePromoDrain: fixedStorePromoCost,
+        fixedPlatformPromoCredit: fixedPlatformSubsidy,
+      });
+    }
+    return null;
+  };
+
+  const permanentRecommendedPrice =
+    profitGoalMode === 'manual_price'
+      ? solveForLogistics(
+          logistics.permanentStoreLogisticsAllocated,
+          'preserve_store_reais'
+        )
+      : solveForLogistics(logistics.permanentStoreLogisticsAllocated, profitGoalMode);
+
+  const simulatedGoalPrice =
+    profitGoalMode === 'manual_price'
+      ? null
+      : solveForLogistics(logistics.simulatedStoreLogisticsAllocated, profitGoalMode);
+
+  const hasViableSolution =
+    options.simulatedProductPrice !== null ? true : simulatedGoalPrice !== null;
+
+  let infeasibleSolutionMessage: string | null = null;
+  if (simulatedGoalPrice === null && profitGoalMode !== 'manual_price') {
+    infeasibleSolutionMessage =
+      'Não existe solução matemática viável para atingir essa meta considerando o desconto da campanha, taxas da 99Food e CFI atuais.';
+    gaps.push(infeasibleSolutionMessage);
+  }
+
+  const requiredPriceForConfiguredMargin =
+    solveForLogistics(logistics.permanentStoreLogisticsAllocated, 'same_store_pct') ??
+    permanentRecommendedPrice ??
+    snapshot.food99.price;
+
+  const productPrice =
+    options.simulatedProductPrice !== null
+      ? Math.max(0, roundFood99Cents(options.simulatedProductPrice))
+      : simulatedGoalPrice ?? permanentRecommendedPrice ?? snapshot.food99.price;
+
+  // Avaliação numérica conciliada no productPrice ativo
+  let promoDiscountToCustomer = 0;
+  let storePromoSubsidy = 0;
+  let platformPromoSubsidy = 0;
+  let productChargedToCustomer = productPrice;
+  let customerSurcharge5Pct = 0;
+  let feeBaseReais = productPrice;
+  let storeEarningsAfterPromo = productPrice;
+  let effectivePromoType: PromoType = options.promoType;
+  let subsidyResponsibleLabel = 'Sem promoção ativa';
+
+  if (campaignId !== 'none') {
+    const split = calculateFood99CampaignSplit({
+      productPrice,
+      campaignId,
+      feeBaseMode,
+      enabledCampaigns,
+    });
+    promoDiscountToCustomer = split.discountToCustomer;
+    storePromoSubsidy = split.storePromoCost;
+    platformPromoSubsidy = split.platformSubsidy;
+    productChargedToCustomer = split.productAfterCustomerDiscount;
+    customerSurcharge5Pct = split.customerSurcharge5Pct;
+    feeBaseReais = split.feeBaseReais;
+    storeEarningsAfterPromo = split.storeEarningsAfterPromo;
+    effectivePromoType = 'promo_campaign';
+    subsidyResponsibleLabel = split.campaignMeta.label;
+  } else {
+    const appliedDiscount = Math.min(productPrice, fixedDiscountToCustomer);
+    promoDiscountToCustomer = appliedDiscount;
+    if (appliedDiscount > 0) {
+      if (options.promoType === 'store_coupon') {
+        storePromoSubsidy = appliedDiscount;
+        platformPromoSubsidy = 0;
+        subsidyResponsibleLabel = 'Cupom da loja (100% loja)';
+      } else if (options.promoType === 'platform_coupon') {
+        storePromoSubsidy = 0;
+        platformPromoSubsidy = appliedDiscount;
+        subsidyResponsibleLabel = 'Cupom 99Food (100% plataforma)';
+      } else {
+        const ratio =
+          fixedDiscountToCustomer > 0 ? fixedStorePromoCost / fixedDiscountToCustomer : 1;
+        storePromoSubsidy = roundFood99Cents(appliedDiscount * ratio);
+        platformPromoSubsidy = roundFood99Cents(appliedDiscount - storePromoSubsidy);
+        subsidyResponsibleLabel = `Campanha promocional (${Math.round(ratio * 100)}% loja)`;
+      }
+    }
+    productChargedToCustomer = Math.max(0, roundFood99Cents(productPrice - appliedDiscount));
+    customerSurcharge5Pct = roundFood99Cents(productChargedToCustomer * 0.05);
+    storeEarningsAfterPromo = Math.max(0, roundFood99Cents(productPrice - storePromoSubsidy));
+    feeBaseReais =
+      feeBaseMode === 'after_customer_discount'
+        ? productChargedToCustomer
+        : storeEarningsAfterPromo;
+  }
+
+  const commissionReais = roundFood99Cents(feeBaseReais * (commissionPct / 100));
+  const onlinePaymentReais = roundFood99Cents(feeBaseReais * (onlinePaymentPct / 100));
+  const anticipationReais = roundFood99Cents(feeBaseReais * (anticipationPct / 100));
+  const marketplaceFeesOnProductReais = roundFood99Cents(
+    commissionReais + onlinePaymentReais + anticipationReais
+  );
+
+  // Acréscimo de 5% e frete cobrado na Logística 99 vão para a plataforma (neutros para repasse da loja)
+  const freightChargedToCustomer = logistics.customerFreightChargedPerOrder;
+  const customerPaysTotal = roundFood99Cents(
+    productChargedToCustomer + customerSurcharge5Pct + freightChargedToCustomer
+  );
+
+  const netAfterDeliveryAndFreight = roundFood99Cents(
+    storeEarningsAfterPromo - logistics.simulatedStoreLogisticsAllocated
+  );
+
+  const netTransferToStore = roundFood99Cents(
+    storeEarningsAfterPromo -
+      marketplaceFeesOnProductReais -
+      logistics.simulatedStoreLogisticsAllocated
+  );
+
+  const cfiBaseReais = Math.max(0, netTransferToStore);
+  const cfiReais = roundFood99Cents(cfiBaseReais * (totalCfiCostPct / 100));
+  const profitReais = roundFood99Cents(netTransferToStore - cfiReais - cmvReais);
+
+  const cmvPctOnPrice = productPrice > 0 ? (cmvReais / productPrice) * 100 : 0;
+  const cfiPctOnPrice = productPrice > 0 ? (cfiReais / productPrice) * 100 : 0;
+  const profitPctOnPrice = productPrice > 0 ? (profitReais / productPrice) * 100 : 0;
+  const profitPctOnNetTransfer =
+    netTransferToStore > 0 ? (profitReais / netTransferToStore) * 100 : 0;
+  const profitPctOnStoreBase =
+    storeReferencePrice > 0 ? (profitReais / storeReferencePrice) * 100 : profitPctOnPrice;
+
+  const refMeta = Math.max(targetMarginPct, 15);
+  let scaleTier: PriceScaleTier = 'nao_recomendado';
+  if (profitReais <= 0 || profitPctOnPrice < 15) {
+    scaleTier = 'nao_recomendado';
+  } else if (profitPctOnPrice > 40) {
+    scaleTier = 'esplendido';
+  } else if (profitPctOnStoreBase < refMeta) {
+    scaleTier = 'media_mercado';
+  } else if (profitPctOnStoreBase < refMeta * 1.25) {
+    scaleTier = 'acima_media';
+  } else {
+    scaleTier = 'magnifico';
+  }
+
+  let tone: ResultTone = 'positive';
+  let statusHeadline =
+    scaleTier === 'esplendido'
+      ? 'Esplêndido! Lucro acima de 40%.'
+      : scaleTier === 'magnifico'
+      ? 'Magnífico! Acima da sua meta.'
+      : 'Lucro preservado na 99Food';
+  let statusDescription =
+    scaleTier === 'esplendido'
+      ? 'Rentabilidade excepcional na 99Food: lucro líquido acima de 40% após campanha, taxas, logística, CFI e CMV.'
+      : `Ganhos do pedido de ${formatReais(netTransferToStore)} e lucro líquido de ${formatReais(profitReais)} (cliente paga ${formatReais(customerPaysTotal)} incluindo acréscimo de 5% da 99Food).`;
+
+  if (!hasViableSolution) {
+    tone = 'loss';
+    statusHeadline = 'Meta matematicamente inviável neste cenário';
+    statusDescription =
+      infeasibleSolutionMessage ||
+      'A combinação de desconto, taxas da 99Food, CFI e margem desejada não permite solução positiva.';
+  } else if (cmvReais <= 0 && productPrice <= 0) {
+    tone = 'warning';
+    statusHeadline = 'Ficha técnica ou preço pendente';
+    statusDescription =
+      'Cadastre ingredientes na Ficha Técnica ou informe um preço simulado para avaliar a lucratividade na 99Food.';
+  } else if (profitReais < -0.005) {
+    tone = 'loss';
+    statusHeadline = 'Atenção: este cenário gera prejuízo';
+    statusDescription = `Cada venda neste valor na 99Food consome ${formatReais(Math.abs(profitReais))} do seu caixa após taxas, logística, CFI e CMV.`;
+  } else if (profitReais <= 0.005) {
+    tone = 'warning';
+    statusHeadline = 'No limite do ponto de equilíbrio (R$ 0,00)';
+    statusDescription =
+      'Este preço apenas empata custos e taxas (lucro zero). Aumente o preço ou defina uma meta positiva para gerar lucro.';
+  } else if (isEstimateOnly) {
+    tone = 'warning';
+    statusHeadline = 'Simulação parcial na 99Food (preencha os dados pendentes)';
+    statusDescription = `Verifique os alertas contratuais/logísticos: ${missingContractualData.join(' ')}`;
+  } else if (
+    profitPctOnStoreBase + 0.05 < targetMarginPct ||
+    profitPctOnPrice < 15
+  ) {
+    tone = 'warning';
+    statusHeadline =
+      storeReferenceSource === 'practiced' &&
+      profitGoalMode === 'preserve_store_reais' &&
+      profitReais + 0.01 >= storeReferenceProfitReais
+        ? 'Lucro praticado da loja preservado (abaixo da meta configurada)'
+        : 'Margem apertada ou abaixo da meta na 99Food';
+    statusDescription =
+      storeReferenceSource === 'practiced' &&
+      profitGoalMode === 'preserve_store_reais' &&
+      profitReais + 0.01 >= storeReferenceProfitReais
+        ? `Preserva ${formatReais(storeReferenceProfitReais)} de lucro praticado na loja, abaixo da meta ideal (${targetMarginPct.toFixed(1).replace('.', ',')}%).`
+        : `O lucro líquido atual é ${formatReais(profitReais)}. Para atingir ${targetMarginPct.toFixed(1).replace('.', ',')}% de margem na loja, ajuste o preço para ${formatReais(requiredPriceForConfiguredMargin)}.`;
+  }
+
+  let promoOutcome: PromoOutcome = 'sem_promocao';
+  if (effectivePromoType !== 'none' || campaignId !== 'none') {
+    if (profitReais < -0.005) promoOutcome = 'prejuizo';
+    else if (profitPctOnStoreBase + 0.05 < targetMarginPct || profitPctOnPrice < 15)
+      promoOutcome = 'abaixo_meta';
+    else promoOutcome = 'lucrativa';
+  }
+
+  const practicedFood99Price =
+    product.pricing?.food99?.practicedPrice && product.pricing.food99.practicedPrice > 0
+      ? product.pricing.food99.practicedPrice
+      : 0;
+
+  return {
+    channel: 'food99',
+    deliveryMode,
+    freightMode: logistics.freeDeliveryActive ? 'free' : 'charged',
+    promoType: effectivePromoType,
+    productPrice,
+    requiredPriceForConfiguredMargin,
+    officialChannelPrice: snapshot.food99.price,
+    practicedStorePrice,
+    promoDiscountToCustomer,
+    storePromoSubsidy,
+    platformPromoSubsidy,
+    subsidyResponsibleLabel,
+    productChargedToCustomer,
+    freightChargedToCustomer,
+    customerPaysTotal,
+    commissionPct,
+    onlinePaymentPct,
+    anticipationPct,
+    totalMarketplaceFeesPct,
+    commissionReais,
+    onlinePaymentReais,
+    anticipationReais,
+    marketplaceFeesOnProductReais,
+    deliveryCostPaidToCourier: logistics.simulatedStoreLogisticsAllocated,
+    freightFeesReais: logistics.freightFeesOnCustomerFreightPerOrder / logistics.itemsPerOrder,
+    freightFeeRatePct:
+      deliveryMode === 'own' && freightChargedToCustomer > 0 ? totalMarketplaceFeesPct : 0,
+    netAfterDeliveryAndFreight,
+    netTransferToStore,
+    cmvReais,
+    cmvPctOnPrice,
+    totalCfiCostPct,
+    cfiReais,
+    cfiPctOnPrice,
+    profitReais,
+    profitPctOnPrice,
+    profitPctOnStoreBase,
+    tone,
+    promoOutcome,
+    statusHeadline,
+    statusDescription,
+    scaleTier,
+    gaps,
+    food99: {
+      campaignId,
+      campaignLabel: FOOD99_CAMPAIGN_CATALOG[campaignId].label,
+      discountPct: FOOD99_CAMPAIGN_CATALOG[campaignId].discountPct,
+      platformShareOfDiscountPct:
+        FOOD99_CAMPAIGN_CATALOG[campaignId].platformShareOfDiscountPct,
+      storeShareOfDiscountPct: FOOD99_CAMPAIGN_CATALOG[campaignId].storeShareOfDiscountPct,
+      isCampaignEnabledInContract:
+        campaignId === 'none' ? true : Boolean(enabledCampaigns[campaignId]),
+      enabledCampaigns,
+      commissionPct,
+      onlinePaymentPct,
+      anticipationPct,
+      totalFeesPct: totalMarketplaceFeesPct,
+      feeBaseMode,
+      feeBaseReais,
+      productAfterCustomerDiscount: productChargedToCustomer,
+      customerSurcharge5Pct,
+      storeEarningsAfterPromo,
+      logistics,
+      storeReferencePrice,
+      storeReferenceProfitReais,
+      storeReferenceProfitPct,
+      storeReferenceSource,
+      storeReferenceStatus,
+      practicedFood99Price,
+      profitGoalMode,
+      profitPctBasis,
+      profitPctOnNetTransfer,
+      permanentRecommendedPrice,
+      simulatedGoalPrice,
+      hasViableSolution,
+      infeasibleSolutionMessage,
+      missingContractualData,
+      isEstimateOnly,
+    },
+  };
+}
+
+function computeKeetaChannelSimulation(params: {
+  product: Product;
+  snapshot: ProductPricingSnapshot;
+  options: ChannelSimOptions;
+  platformConfig?: PlatformConfig;
+  cmvReais: number;
+  totalCfiCostPct: number;
+  targetMarginPct: number;
+  practicedStorePrice: number;
+  commissionPct: number;
+  onlinePaymentPct: number;
+  anticipationPct: number;
+  totalMarketplaceFeesPct: number;
+}): SimulationResult {
+  const {
+    product,
+    snapshot,
+    options,
+    platformConfig,
+    cmvReais,
+    totalCfiCostPct,
+    targetMarginPct,
+    practicedStorePrice,
+    commissionPct,
+    onlinePaymentPct,
+    anticipationPct,
+    totalMarketplaceFeesPct,
+  } = params;
+
+  const gaps: string[] = [];
+  const missingContractualData: string[] = [];
+
+  const rawProdKeeta = product.pricing?.keeta;
+  const rawPlatKeeta = platformConfig?.keeta;
+
+  const deliveryMode: 'platform' | 'own' =
+    options.deliveryMode === 'platform' ? 'platform' : 'own';
+
+  // Diferencia explicitamente taxa 0% configurada de dado contratual ausente (null/undefined)
+  const rawCommissionSource =
+    options.commissionPctOverride !== undefined
+      ? options.commissionPctOverride
+      : deliveryMode === 'platform'
+      ? rawProdKeeta?.platformDeliveryFee ??
+        rawPlatKeeta?.platformDeliveryFee ??
+        rawProdKeeta?.fee ??
+        rawPlatKeeta?.fee
+      : rawProdKeeta?.fee ?? rawPlatKeeta?.fee;
+
+  const rawOnlineSource =
+    options.keetaOnlinePaymentPctOverride !== undefined
+      ? options.keetaOnlinePaymentPctOverride
+      : rawProdKeeta?.onlinePayment ?? rawPlatKeeta?.onlinePayment;
+
+  const rawAnticipationSource =
+    options.keetaAnticipationPctOverride !== undefined
+      ? options.keetaAnticipationPctOverride
+      : rawProdKeeta?.anticipation ?? rawPlatKeeta?.anticipation;
+
+  if (!isValidConfiguredRate(rawCommissionSource)) {
+    missingContractualData.push(
+      `Comissão Keeta (${deliveryMode === 'platform' ? 'Logística Keeta' : 'Logística própria'}) não informada.`
+    );
+  }
+  if (!isValidConfiguredRate(rawOnlineSource)) {
+    missingContractualData.push('Taxa de pagamento online da Keeta não informada.');
+  }
+  if (!isValidConfiguredRate(rawAnticipationSource)) {
+    missingContractualData.push('Taxa de antecipação da Keeta não informada.');
+  }
+
+  const hasExplicitZeroRate =
+    (isValidConfiguredRate(rawCommissionSource) && commissionPct === 0) ||
+    (isValidConfiguredRate(rawOnlineSource) && onlinePaymentPct === 0) ||
+    (isValidConfiguredRate(rawAnticipationSource) && anticipationPct === 0);
+
+  const feeBaseMode: KeetaFeeBaseMode =
+    options.keetaFeeBaseMode ?? platformConfig?.keeta?.feeBaseMode ?? 'after_store_promo';
+
+  const keetaFreightMode: KeetaFreightMode =
+    options.keetaFreightMode ??
+    platformConfig?.keeta?.defaultFreightMode ??
+    (options.freightMode === 'free' ? 'free_store' : 'charged_full');
+
+  const logistics = calculateKeetaLogisticsBreakdown({
+    deliveryMode,
+    logisticsSelection:
+      options.keetaLogisticsSelection ??
+      platformConfig?.keeta?.defaultLogisticsSelection ??
+      'band',
+    distanceBandId:
+      options.keetaDistanceBandId ?? platformConfig?.keeta?.defaultDistanceBandId,
+    distanceBands:
+      options.keetaDistanceBands ?? platformConfig?.keeta?.distanceBands ?? [],
+    ownCourierCostPerOrder: options.deliveryCostPaid ?? snapshot.keeta.delivery,
+    freightMode: keetaFreightMode,
+    originalFreightInput:
+      options.keetaOriginalFreight !== undefined
+        ? options.keetaOriginalFreight
+        : options.freightMode === 'charged'
+        ? options.freightChargedToCustomer
+        : platformConfig?.keeta?.defaultCustomerFreight ?? null,
+    deliveryDiscountInput:
+      options.keetaDeliveryDiscount !== undefined
+        ? options.keetaDeliveryDiscount
+        : platformConfig?.keeta?.defaultDeliveryDiscount ?? null,
+    deliveryDiscountConfirmedPlatformReimbursed: Boolean(
+      options.keetaDeliveryDiscountConfirmedPlatformReimbursed ??
+        platformConfig?.keeta?.defaultDeliveryDiscountConfirmedPlatformReimbursed
+    ),
+    deliveryDiscountStoreSharePct:
+      options.keetaDeliveryDiscountStoreSharePct ??
+      platformConfig?.keeta?.defaultDeliveryDiscountStoreSharePct ??
+      100,
+    freeDeliveryStoreCostPerOrder:
+      options.keetaFreeDeliveryStoreCost ??
+      platformConfig?.keeta?.defaultFreeDeliveryStoreCost ??
+      0,
+    itemsPerOrder:
+      options.keetaItemsPerOrder !== undefined
+        ? options.keetaItemsPerOrder
+        : platformConfig?.keeta?.defaultItemsPerOrder ?? null,
+    totalFeesPct: totalMarketplaceFeesPct,
+    chargeFeesOnOwnFreight: options.keetaChargeFeesOnOwnFreight ?? true,
+  });
+
+  if (deliveryMode === 'platform' && logistics.hasMissingSelectedBandCost) {
+    missingContractualData.push(
+      `O custo logístico da faixa "${logistics.selectedBandLabel || 'selecionada'}" não foi informado; cadastre o valor contratual real da loja.`
+    );
+  }
+  if (deliveryMode === 'platform' && logistics.hasNoValidBandsForAverage) {
+    missingContractualData.push(
+      'Nenhuma faixa de distância da Logística Keeta possui valor preenchido para calcular a média.'
+    );
+  }
+  if (logistics.hasUnconfirmedFreightSubsidy) {
+    missingContractualData.push(
+      'Desconto na taxa de entrega sem reembolso confirmado pela Keeta: por segurança, o sistema considerou R$ 0,00 de subsídio da plataforma até confirmação contratual.'
+    );
+  }
+
+  // Cupom ativo na Keeta (compatível com promoType e keetaCouponKind)
+  const resolvedCouponKind: KeetaCouponKind =
+    options.keetaCouponKind !== undefined
+      ? options.keetaCouponKind
+      : options.promoType === 'store_coupon'
+      ? 'store_coupon'
+      : options.promoType === 'platform_coupon' || options.promoType === 'promo_campaign'
+      ? 'keeta_coupon'
+      : 'none';
+
+  const effectivePromoType: PromoType =
+    resolvedCouponKind === 'store_coupon'
+      ? 'store_coupon'
+      : resolvedCouponKind === 'keeta_coupon'
+      ? 'platform_coupon'
+      : 'none';
+
+  const storeCouponMode: KeetaCouponValueMode = options.keetaStoreCouponMode ?? 'fixed';
+  const platformCouponMode: KeetaCouponValueMode = options.keetaPlatformCouponMode ?? 'fixed';
+  const activeCouponMode: KeetaCouponValueMode =
+    resolvedCouponKind === 'store_coupon' ? storeCouponMode : platformCouponMode;
+  const activeCouponFixedValue =
+    resolvedCouponKind === 'store_coupon'
+      ? Math.max(0, options.storeCouponValue)
+      : resolvedCouponKind === 'keeta_coupon'
+      ? Math.max(0, options.platformCouponValue)
+      : 0;
+  const activeCouponPctValue =
+    resolvedCouponKind === 'store_coupon'
+      ? Math.max(0, options.keetaStoreCouponPct ?? 0)
+      : resolvedCouponKind === 'keeta_coupon'
+      ? Math.max(0, options.keetaPlatformCouponPct ?? 0)
+      : 0;
+  const declaredCouponStoreSharePct =
+    resolvedCouponKind === 'keeta_coupon'
+      ? options.keetaCouponStoreSharePct ?? options.campaignStoreSharePct ?? 50
+      : 100;
+  const isCouponCopayConfirmed = Boolean(options.keetaCouponConfirmedPlatformReimbursed);
+
+  if (
+    resolvedCouponKind === 'keeta_coupon' &&
+    declaredCouponStoreSharePct < 100 &&
+    !isCouponCopayConfirmed &&
+    (activeCouponMode === 'percent' ? activeCouponPctValue > 0 : activeCouponFixedValue > 0)
+  ) {
+    missingContractualData.push(
+      'Coparticipação da Keeta no cupom não confirmada: sem confirmação contratual da campanha, o sistema não presume reembolso automático da Keeta.'
+    );
+  }
+
+  const isEstimateOnly = missingContractualData.length > 0;
+  for (const item of missingContractualData) {
+    gaps.push(item);
+  }
+
+  // Referência real da loja (praticado vs sugerido)
+  const hasValidPracticedPrice = snapshot.practicedPrice > 0;
+  const storeReferenceSource: 'practiced' | 'suggested' = hasValidPracticedPrice
+    ? 'practiced'
+    : 'suggested';
+  const storeReferencePrice = hasValidPracticedPrice
+    ? snapshot.practicedPrice
+    : snapshot.storePrice;
+  const storeReferenceProfitReais = hasValidPracticedPrice
+    ? snapshot.practicedProfitReais
+    : snapshot.profitReaisOnSuggested;
+  const storeReferenceProfitPct = hasValidPracticedPrice
+    ? snapshot.practicedProfitPct
+    : targetMarginPct;
+
+  const storeReferenceStatus: 'profit' | 'breakeven' | 'loss' =
+    storeReferenceProfitReais < -0.005
+      ? 'loss'
+      : storeReferenceProfitReais <= 0.005
+      ? 'breakeven'
+      : 'profit';
+
+  if (storeReferenceStatus === 'loss') {
+    gaps.push(
+      `Alerta de prejuízo na loja: com o preço praticado de ${formatReais(storeReferencePrice)}, este produto gera prejuízo de ${formatReais(storeReferenceProfitReais)}. Defina uma meta positiva para recuperar margem na Keeta.`
+    );
+  } else if (storeReferenceStatus === 'breakeven') {
+    gaps.push(
+      `Na referência da loja (${formatReais(storeReferencePrice)}), o lucro é R$ 0,00 (equilíbrio). Defina uma meta positiva para gerar lucro na Keeta.`
+    );
+  }
+
+  const profitGoalMode: KeetaProfitGoalMode =
+    options.simulatedProductPrice !== null
+      ? 'manual_price'
+      : options.keetaProfitGoalMode ?? 'preserve_store_reais';
+  const profitPctBasis: KeetaProfitPctBasis = options.keetaProfitPctBasis ?? 'on_price';
+
+  const solveForMode = (mode: KeetaProfitGoalMode): number | null => {
+    const commonParams = {
+      cmvReais,
+      totalCfiCostPct,
+      totalMarketplaceFeesPct,
+      feeBaseMode,
+      couponKind: resolvedCouponKind,
+      couponMode: activeCouponMode,
+      couponFixedValue: activeCouponFixedValue,
+      couponPctValue: activeCouponPctValue,
+      declaredStoreSharePct: declaredCouponStoreSharePct,
+      isCopayConfirmed: isCouponCopayConfirmed,
+      netStoreLogisticsDrainAllocated: logistics.netStoreLogisticsDrainAllocated,
+    };
+
+    if (mode === 'preserve_store_reais') {
+      const targetReais = storeReferenceStatus === 'profit' ? storeReferenceProfitReais : 0;
+      return solveKeetaPriceForTargetProfitReais({
+        ...commonParams,
+        targetProfitReais: targetReais,
+      });
+    }
+    if (mode === 'custom_reais') {
+      return solveKeetaPriceForTargetProfitReais({
+        ...commonParams,
+        targetProfitReais: options.keetaTargetProfitReais ?? storeReferenceProfitReais,
+      });
+    }
+    if (mode === 'same_store_pct') {
+      return solveKeetaPriceForTargetProfitPercent({
+        ...commonParams,
+        targetProfitPct: targetMarginPct,
+        basis: profitPctBasis,
+      });
+    }
+    if (mode === 'custom_pct') {
+      return solveKeetaPriceForTargetProfitPercent({
+        ...commonParams,
+        targetProfitPct: options.keetaTargetProfitPct ?? targetMarginPct,
+        basis: profitPctBasis,
+      });
+    }
+    return options.simulatedProductPrice ?? null;
+  };
+
+  const permanentRecommendedPrice = solveForMode('preserve_store_reais');
+  const requiredPriceForConfiguredMarginRaw = solveForMode('same_store_pct');
+  const requiredPriceForConfiguredMargin = requiredPriceForConfiguredMarginRaw ?? 0;
+
+  let hasViableSolution = true;
+  let infeasibleSolutionMessage: string | undefined;
+  let simulatedGoalPrice: number | null = null;
+  let productPrice = 0;
+
+  if (options.simulatedProductPrice !== null) {
+    productPrice = roundKeetaCents(Math.max(0, options.simulatedProductPrice));
+  } else {
+    simulatedGoalPrice = solveForMode(profitGoalMode);
+    if (simulatedGoalPrice === null) {
+      hasViableSolution = false;
+      infeasibleSolutionMessage =
+        'Meta ou desconto matematicamente inviável neste cenário: a soma de cupom da loja, taxas da Keeta, CFI e margem desejada impede solução positiva.';
+      productPrice = 0;
+    } else {
+      productPrice = simulatedGoalPrice;
+    }
+  }
+
+  const evalRes = evaluateKeetaUnitNumbers({
+    productPrice,
+    commissionPct,
+    onlinePaymentPct,
+    anticipationPct,
+    cmvReais,
+    totalCfiCostPct,
+    feeBaseMode,
+    logistics,
+    couponKind: resolvedCouponKind,
+    storeCouponMode,
+    storeCouponValue: options.storeCouponValue,
+    storeCouponPct: options.keetaStoreCouponPct ?? 0,
+    platformCouponMode,
+    platformCouponValue: options.platformCouponValue,
+    platformCouponPct: options.keetaPlatformCouponPct ?? 0,
+    declaredStoreSharePct: declaredCouponStoreSharePct,
+    isCopayConfirmed: isCouponCopayConfirmed,
+  });
+
+  const baseRequiredStoreRevenue = calculateStorePrice(
+    cmvReais,
+    totalCfiCostPct,
+    targetMarginPct
+  );
+  const cmvPctOnPrice = productPrice > 0 ? (cmvReais / productPrice) * 100 : 0;
+  const cfiPctOnPrice = productPrice > 0 ? (evalRes.cfiReais / productPrice) * 100 : 0;
+  const profitPctOnStoreBase =
+    baseRequiredStoreRevenue > 0
+      ? (evalRes.profitReais / baseRequiredStoreRevenue) * 100
+      : evalRes.profitPctOnPrice;
+
+  const refMeta = Math.max(targetMarginPct, 15);
+  let scaleTier: PriceScaleTier = 'nao_recomendado';
+  if (!hasViableSolution || evalRes.profitReais <= 0 || evalRes.profitPctOnPrice < 15) {
+    scaleTier = 'nao_recomendado';
+  } else if (evalRes.profitPctOnPrice > 40) {
+    scaleTier = 'esplendido';
+  } else if (profitPctOnStoreBase < refMeta) {
+    scaleTier = 'media_mercado';
+  } else if (profitPctOnStoreBase < refMeta * 1.25) {
+    scaleTier = 'acima_media';
+  } else {
+    scaleTier = 'magnifico';
+  }
+
+  let tone: ResultTone = 'positive';
+  let statusHeadline =
+    scaleTier === 'esplendido'
+      ? 'Esplêndido! Lucro acima de 40%.'
+      : scaleTier === 'magnifico'
+      ? 'Magnífico! Acima da sua meta.'
+      : 'Lucro preservado na Keeta';
+  let statusDescription =
+    scaleTier === 'esplendido'
+      ? 'Rentabilidade excepcional na Keeta: lucro líquido acima de 40% após cupom, taxas, logística, CFI e CMV.'
+      : `Repasse líquido de ${formatReais(evalRes.netTransferToStore)} e lucro líquido de ${formatReais(evalRes.profitReais)} (cliente paga ${formatReais(evalRes.productAfterCustomerDiscount + logistics.customerPaidFreightPerOrder)}).`;
+
+  if (!hasViableSolution) {
+    tone = 'loss';
+    statusHeadline = 'Meta matematicamente inviável neste cenário';
+    statusDescription =
+      infeasibleSolutionMessage ||
+      'A combinação de desconto, taxas da Keeta, CFI e margem desejada não permite solução positiva.';
+  } else if (cmvReais <= 0 && productPrice <= 0) {
+    tone = 'warning';
+    statusHeadline = 'Ficha técnica ou preço pendente';
+    statusDescription =
+      'Cadastre ingredientes na Ficha Técnica ou informe um preço simulado para avaliar a lucratividade na Keeta.';
+  } else if (evalRes.profitReais < -0.005) {
+    tone = 'loss';
+    statusHeadline = 'Atenção: este cenário gera prejuízo';
+    statusDescription = `Cada venda neste valor na Keeta consome ${formatReais(Math.abs(evalRes.profitReais))} do seu caixa após taxas, logística, CFI e CMV.`;
+  } else if (evalRes.profitReais <= 0.005) {
+    tone = 'warning';
+    statusHeadline = 'No limite do ponto de equilíbrio (R$ 0,00)';
+    statusDescription =
+      'Este preço apenas empata custos e taxas (lucro zero). Aumente o preço ou defina uma meta positiva para gerar lucro.';
+  } else if (isEstimateOnly) {
+    tone = 'warning';
+    statusHeadline = 'Simulação parcial na Keeta (verifique os dados pendentes)';
+    statusDescription = `Atenção aos itens pendentes/não confirmados: ${missingContractualData.join(' ')}`;
+  } else if (
+    profitPctOnStoreBase + 0.05 < targetMarginPct ||
+    evalRes.profitPctOnPrice < 15
+  ) {
+    tone = 'warning';
+    statusHeadline =
+      storeReferenceSource === 'practiced' &&
+      profitGoalMode === 'preserve_store_reais' &&
+      evalRes.profitReais + 0.01 >= storeReferenceProfitReais
+        ? 'Lucro praticado da loja preservado (abaixo da meta configurada)'
+        : 'Margem apertada ou abaixo da meta na Keeta';
+    statusDescription =
+      storeReferenceSource === 'practiced' &&
+      profitGoalMode === 'preserve_store_reais' &&
+      evalRes.profitReais + 0.01 >= storeReferenceProfitReais
+        ? `Preserva ${formatReais(storeReferenceProfitReais)} de lucro praticado na loja, abaixo da meta ideal (${targetMarginPct.toFixed(1).replace('.', ',')}%).`
+        : `O lucro líquido atual é ${formatReais(evalRes.profitReais)}. Para atingir ${targetMarginPct.toFixed(1).replace('.', ',')}% de margem na loja, ajuste o preço para ${formatReais(requiredPriceForConfiguredMargin)}.`;
+  }
+
+  let promoOutcome: PromoOutcome = 'sem_promocao';
+  if (resolvedCouponKind !== 'none') {
+    if (evalRes.profitReais < -0.005) promoOutcome = 'prejuizo';
+    else if (profitPctOnStoreBase + 0.05 < targetMarginPct || evalRes.profitPctOnPrice < 15)
+      promoOutcome = 'abaixo_meta';
+    else promoOutcome = 'lucrativa';
+  }
+
+  const practicedKeetaPrice =
+    product.pricing?.keeta?.practicedPrice && product.pricing.keeta.practicedPrice > 0
+      ? product.pricing.keeta.practicedPrice
+      : 0;
+
+  const customerPaysTotal = roundKeetaCents(
+    evalRes.productAfterCustomerDiscount + logistics.customerPaidFreightPerOrder
+  );
+  const freightFeesAllocated = roundKeetaCents(
+    logistics.freightFeesOnCustomerFreightAllocated
+  );
+  const netAfterDeliveryAndFreight = roundKeetaCents(
+    evalRes.productAfterCustomerDiscount +
+      evalRes.coupon.confirmedPlatformCouponSubsidy -
+      logistics.netStoreLogisticsDrainAllocated
+  );
+
+  return {
+    channel: 'keeta',
+    deliveryMode,
+    freightMode: keetaFreightMode === 'free_store' ? 'free' : 'charged',
+    promoType: effectivePromoType,
+    productPrice,
+    requiredPriceForConfiguredMargin,
+    officialChannelPrice: snapshot.keeta.price,
+    practicedStorePrice,
+    promoDiscountToCustomer: evalRes.coupon.discountToCustomer,
+    storePromoSubsidy: evalRes.coupon.storeCouponCost,
+    platformPromoSubsidy: evalRes.coupon.confirmedPlatformCouponSubsidy,
+    subsidyResponsibleLabel: evalRes.coupon.responsibleLabel,
+    productChargedToCustomer: evalRes.productAfterCustomerDiscount,
+    freightChargedToCustomer: logistics.customerPaidFreightPerOrder,
+    customerPaysTotal,
+    commissionPct,
+    onlinePaymentPct,
+    anticipationPct,
+    totalMarketplaceFeesPct,
+    commissionReais: evalRes.commissionReais,
+    onlinePaymentReais: evalRes.onlinePaymentReais,
+    anticipationReais: evalRes.anticipationReais,
+    marketplaceFeesOnProductReais: evalRes.marketplaceFeesOnProductReais,
+    deliveryCostPaidToCourier: logistics.logisticsOrCourierCostAllocated,
+    freightFeesReais: freightFeesAllocated,
+    freightFeeRatePct:
+      deliveryMode === 'own' && logistics.customerPaidFreightPerOrder > 0 && (options.keetaChargeFeesOnOwnFreight ?? true)
+        ? totalMarketplaceFeesPct
+        : 0,
+    netAfterDeliveryAndFreight,
+    netTransferToStore: evalRes.netTransferToStore,
+    cmvReais,
+    cmvPctOnPrice,
+    totalCfiCostPct,
+    cfiReais: evalRes.cfiReais,
+    cfiPctOnPrice,
+    profitReais: evalRes.profitReais,
+    profitPctOnPrice: evalRes.profitPctOnPrice,
+    profitPctOnStoreBase,
+    tone,
+    promoOutcome,
+    statusHeadline,
+    statusDescription,
+    scaleTier,
+    gaps,
+    keeta: {
+      deliveryMode,
+      commissionPct,
+      onlinePaymentPct,
+      anticipationPct,
+      totalFeesPct: totalMarketplaceFeesPct,
+      hasExplicitZeroRate,
+      feeBaseMode,
+      feeBaseReais: evalRes.feeBaseReais,
+      productAfterCustomerDiscount: evalRes.productAfterCustomerDiscount,
+      logistics,
+      coupon: evalRes.coupon,
+      storeReferencePrice,
+      storeReferenceProfitReais,
+      storeReferenceProfitPct,
+      storeReferenceSource,
+      storeReferenceStatus,
+      practicedKeetaPrice,
+      profitGoalMode,
+      profitPctBasis,
+      profitPctOnNetTransfer: evalRes.profitPctOnNetTransfer,
+      permanentRecommendedPrice,
+      simulatedGoalPrice,
+      hasViableSolution,
+      infeasibleSolutionMessage,
+      missingContractualData,
+      isEstimateOnly,
+      reconciliationDelta: evalRes.reconciliationDelta,
+    },
+  };
+}
+
 /**
  * Resolve o preço do produto no canal para atingir exatamente um Lucro desejado em Reais (R$).
  */
@@ -1644,6 +2880,40 @@ export function solvePriceForTargetProfitReais(
       totalMarketplaceFeesPct: sim.totalMarketplaceFeesPct,
       targetProfitReais,
       storeFreightDrainReais: sim.hits?.storeAbsorbedFreightReais ?? 0,
+    });
+  }
+
+  if (sim.channel === 'food99' && sim.food99) {
+    const f99 = sim.food99;
+    const isFixedPromo = f99.campaignId === 'none' && sim.promoDiscountToCustomer > 0;
+    return solveFood99PriceForTargetProfitReais({
+      cmvReais: sim.cmvReais,
+      totalCfiCostPct: sim.totalCfiCostPct,
+      totalMarketplaceFeesPct: sim.totalMarketplaceFeesPct,
+      campaignId: f99.campaignId,
+      feeBaseMode: f99.feeBaseMode,
+      storeLogisticsAllocated: f99.logistics.simulatedStoreLogisticsAllocated,
+      targetProfitReais,
+      fixedStorePromoDrain: isFixedPromo ? sim.storePromoSubsidy : 0,
+      fixedPlatformPromoCredit: isFixedPromo ? sim.platformPromoSubsidy : 0,
+    });
+  }
+
+  if (sim.channel === 'keeta' && sim.keeta) {
+    const k = sim.keeta;
+    return solveKeetaPriceForTargetProfitReais({
+      cmvReais: sim.cmvReais,
+      totalCfiCostPct: sim.totalCfiCostPct,
+      totalMarketplaceFeesPct: sim.totalMarketplaceFeesPct,
+      feeBaseMode: k.feeBaseMode,
+      couponKind: k.coupon.couponKind,
+      couponMode: k.coupon.valueMode,
+      couponFixedValue: k.coupon.valueMode === 'fixed' ? k.coupon.configuredValue : 0,
+      couponPctValue: k.coupon.valueMode === 'percent' ? k.coupon.configuredValue : 0,
+      declaredStoreSharePct: k.coupon.declaredStoreSharePct,
+      isCopayConfirmed: k.coupon.isCopayConfirmed,
+      netStoreLogisticsDrainAllocated: k.logistics.netStoreLogisticsDrainAllocated,
+      targetProfitReais,
     });
   }
 
@@ -1677,6 +2947,42 @@ export function solvePriceForTargetProfitPercent(
       totalMarketplaceFeesPct: sim.totalMarketplaceFeesPct,
       targetProfitPct,
       storeFreightDrainReais: sim.hits?.storeAbsorbedFreightReais ?? 0,
+    });
+  }
+
+  if (sim.channel === 'food99' && sim.food99) {
+    const f99 = sim.food99;
+    const isFixedPromo = f99.campaignId === 'none' && sim.promoDiscountToCustomer > 0;
+    return solveFood99PriceForTargetProfitPercent({
+      cmvReais: sim.cmvReais,
+      totalCfiCostPct: sim.totalCfiCostPct,
+      totalMarketplaceFeesPct: sim.totalMarketplaceFeesPct,
+      campaignId: f99.campaignId,
+      feeBaseMode: f99.feeBaseMode,
+      storeLogisticsAllocated: f99.logistics.simulatedStoreLogisticsAllocated,
+      targetProfitPct,
+      basis: f99.profitPctBasis,
+      fixedStorePromoDrain: isFixedPromo ? sim.storePromoSubsidy : 0,
+      fixedPlatformPromoCredit: isFixedPromo ? sim.platformPromoSubsidy : 0,
+    });
+  }
+
+  if (sim.channel === 'keeta' && sim.keeta) {
+    const k = sim.keeta;
+    return solveKeetaPriceForTargetProfitPercent({
+      cmvReais: sim.cmvReais,
+      totalCfiCostPct: sim.totalCfiCostPct,
+      totalMarketplaceFeesPct: sim.totalMarketplaceFeesPct,
+      feeBaseMode: k.feeBaseMode,
+      couponKind: k.coupon.couponKind,
+      couponMode: k.coupon.valueMode,
+      couponFixedValue: k.coupon.valueMode === 'fixed' ? k.coupon.configuredValue : 0,
+      couponPctValue: k.coupon.valueMode === 'percent' ? k.coupon.configuredValue : 0,
+      declaredStoreSharePct: k.coupon.declaredStoreSharePct,
+      isCopayConfirmed: k.coupon.isCopayConfirmed,
+      netStoreLogisticsDrainAllocated: k.logistics.netStoreLogisticsDrainAllocated,
+      targetProfitPct,
+      basis: k.profitPctBasis,
     });
   }
 

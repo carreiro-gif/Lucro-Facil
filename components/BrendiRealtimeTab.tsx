@@ -27,7 +27,7 @@ import {
   Play,
   CheckCircle2
 } from 'lucide-react';
-import { collection, onSnapshot, query, orderBy, limit, doc, setDoc, getDoc } from 'firebase/firestore';
+import { collection, onSnapshot, query, where, orderBy, limit, doc, setDoc, getDoc } from 'firebase/firestore';
 import { db } from '../firebase';
 import { useAuth } from '../context/AuthContext';
 import { useApp } from '../context/AppContext';
@@ -225,6 +225,7 @@ export const BrendiRealtimeTab: React.FC<BrendiRealtimeTabProps> = ({
     // Primary: user subcollection users/{activeUserId}/brendi_orders
     const ordersColRef = collection(db, 'users', activeUserId, 'brendi_orders');
     const q = query(ordersColRef, orderBy('createdAt', 'desc'), limit(150));
+    let unsubRoot: (() => void) | null = null;
 
     const unsubscribe = onSnapshot(q, (snapshot) => {
       const list: BrendiOrder[] = [];
@@ -247,51 +248,64 @@ export const BrendiRealtimeTab: React.FC<BrendiRealtimeTabProps> = ({
         });
       });
 
-      // If empty in subcollection, check if there are mirror orders in root
+      // If empty in subcollection, check legacy root orders strictly scoped to activeUserId
       if (list.length === 0) {
-        try {
-          const rootRef = collection(db, 'brendi_orders');
-          const rootQ = query(rootRef, orderBy('createdAt', 'desc'), limit(50));
-          const unsubRoot = onSnapshot(rootQ, (rootSnap) => {
-            if (!rootSnap.empty && list.length === 0) {
-              const rootList: BrendiOrder[] = [];
-              rootSnap.forEach(rd => {
-                const rdata = rd.data() as any;
-                rootList.push({
-                  id: rd.id,
-                  orderId: rdata.orderId || rd.id,
-                  createdAt: rdata.createdAt || new Date().toISOString(),
-                  channel: rdata.channel || 'Brendi Balcão',
-                  merchantId: rdata.merchantId,
-                  items: Array.isArray(rdata.items) ? rdata.items : [],
-                  total: Number(rdata.total || 0),
-                  status: rdata.status || 'CONCLUDED',
-                  customerName: rdata.customerName,
-                  customerPhone: rdata.customerPhone,
-                  deliveryType: rdata.deliveryType,
-                  userId: rdata.userId,
-                  processed: rdata.processed || false
+        setOrders([]);
+        if (!unsubRoot) {
+          try {
+            const rootRef = collection(db, 'brendi_orders');
+            const rootQ = query(rootRef, where('userId', '==', activeUserId), limit(50));
+            unsubRoot = onSnapshot(rootQ, (rootSnap) => {
+              if (!rootSnap.empty) {
+                const rootList: BrendiOrder[] = [];
+                rootSnap.forEach(rd => {
+                  const rdata = rd.data() as any;
+                  rootList.push({
+                    id: rd.id,
+                    orderId: rdata.orderId || rd.id,
+                    createdAt: rdata.createdAt || new Date().toISOString(),
+                    channel: rdata.channel || 'Brendi Balcão',
+                    merchantId: rdata.merchantId,
+                    items: Array.isArray(rdata.items) ? rdata.items : [],
+                    total: Number(rdata.total || 0),
+                    status: rdata.status || 'CONCLUDED',
+                    customerName: rdata.customerName,
+                    customerPhone: rdata.customerPhone,
+                    deliveryType: rdata.deliveryType,
+                    userId: rdata.userId,
+                    processed: rdata.processed || false
+                  });
                 });
-              });
-              setOrders(rootList);
-            }
-          });
-        } catch (e) {
-          // Ignore
+                rootList.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+                setOrders(rootList);
+                setHasConfiguredBrendi(true);
+              }
+            }, (rootErr) => {
+              console.warn('[BRENDI-REALTIME] Legacy root snapshot warning:', rootErr);
+            });
+          } catch (e) {
+            // Ignore
+          }
         }
-      }
-
-      setOrders(list);
-      if (list.length > 0) {
+      } else {
+        if (unsubRoot) {
+          unsubRoot();
+          unsubRoot = null;
+        }
+        setOrders(list);
         setHasConfiguredBrendi(true);
       }
+
       setLoading(false);
     }, (error) => {
       console.warn('[BRENDI-REALTIME] Snapshot error:', error);
       setLoading(false);
     });
 
-    return () => unsubscribe();
+    return () => {
+      unsubscribe();
+      if (unsubRoot) unsubRoot();
+    };
   }, [activeUserId]);
 
   // 2. Integration Status: Active (green) if order received in last 30 minutes, otherwise red
@@ -810,15 +824,15 @@ export const BrendiRealtimeTab: React.FC<BrendiRealtimeTabProps> = ({
     }
   };
 
-  // Helper for mock test order insertion (development testing)
+  // Helper for mock test order insertion (development testing only)
   const handleInsertTestOrder = async () => {
-    if (!activeUserId) return;
+    if (!import.meta.env.DEV || !activeUserId) return;
     try {
       const mockId = `brendi_test_${Date.now()}`;
       const sampleProducts = products.length > 0 ? products : [{ name: 'Hambúrguer Artesanal', id: '1' }, { name: 'Batata Frita Rústica', id: '2' }];
       const chosenProd = sampleProducts[Math.floor(Math.random() * sampleProducts.length)];
 
-      const mockOrder: BrendiOrder = {
+      const mockOrder: BrendiOrder & { isTestOrder?: boolean } = {
         id: mockId,
         orderId: mockId.slice(-6).toUpperCase(),
         createdAt: new Date().toISOString(),
@@ -842,7 +856,8 @@ export const BrendiRealtimeTab: React.FC<BrendiRealtimeTabProps> = ({
         status: 'CONCLUDED',
         customerName: 'Cliente Teste Brendi',
         customerPhone: '(11) 99999-8888',
-        userId: activeUserId
+        userId: activeUserId,
+        isTestOrder: true
       };
 
       const docRef = doc(db, 'users', activeUserId, 'brendi_orders', mockId);
@@ -1262,14 +1277,14 @@ export const BrendiRealtimeTab: React.FC<BrendiRealtimeTabProps> = ({
               />
             </div>
 
-            {/* Simulation button for tests if empty */}
-            {orders.length === 0 && (
+            {/* Simulation button for tests if empty (development only) */}
+            {import.meta.env.DEV && orders.length === 0 && (
               <button
                 onClick={handleInsertTestOrder}
                 className="px-2.5 py-1.5 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 font-bold text-xs rounded-lg transition"
-                title="Gera um pedido mock no banco para testar a interface"
+                title="Gera um pedido mock no banco para testar a interface (apenas DEV)"
               >
-                + Gerar Pedido Teste
+                + Gerar Pedido Teste (DEV)
               </button>
             )}
           </div>
@@ -1288,14 +1303,16 @@ export const BrendiRealtimeTab: React.FC<BrendiRealtimeTabProps> = ({
             <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 max-w-md mx-auto">
               Assim que o PDV ou delivery da Brendi registrar uma venda, o pedido aparecerá aqui automaticamente em segundos.
             </p>
-            <div className="mt-4 flex justify-center gap-2">
-              <button
-                onClick={handleInsertTestOrder}
-                className="px-3 py-1.5 bg-brand-red text-white text-xs font-bold rounded-lg hover:bg-red-700 transition"
-              >
-                Simular Pedido de Teste
-              </button>
-            </div>
+            {import.meta.env.DEV && (
+              <div className="mt-4 flex justify-center gap-2">
+                <button
+                  onClick={handleInsertTestOrder}
+                  className="px-3 py-1.5 bg-brand-red text-white text-xs font-bold rounded-lg hover:bg-red-700 transition"
+                >
+                  Simular Pedido de Teste (DEV)
+                </button>
+              </div>
+            )}
           </div>
         ) : (
           <div className="overflow-x-auto">

@@ -67,9 +67,25 @@
       "schema": "storeData",
       "description": "Each store belonging to a user containing its complete global state"
     },
-    "/sales_data/{saleId}": {
+    "/users/{userId}/sales_data/{saleId}": {
       "schema": "salesRecord",
-      "description": "Consolidated sales records across all sources"
+      "description": "Tenant-isolated consolidated sales records across all sources"
+    },
+    "/users/{userId}/brendi_orders/{orderId}": {
+      "schema": "storeData",
+      "description": "Tenant-isolated real-time Brendi OpenDelivery orders"
+    },
+    "/users/{userId}/brendi_reports/{reportId}": {
+      "schema": "storeData",
+      "description": "Tenant-isolated consolidated Brendi reports"
+    },
+    "/processed_webhooks/{eventId}": {
+      "schema": "userProfile",
+      "description": "Server-only idempotency registry for payment webhooks"
+    },
+    "/payment_sessions/{sessionId}": {
+      "schema": "userProfile",
+      "description": "Server-only pending payment sessions"
     }
   }
 }

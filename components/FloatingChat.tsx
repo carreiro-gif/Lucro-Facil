@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { MessageSquare, X, Send, ChevronDown, User, Bot, Sparkles } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { auth } from '../firebase';
 
 interface Message {
   role: 'user' | 'model';
@@ -327,10 +328,16 @@ const FloatingChat: React.FC<FloatingChatProps> = ({ activeTab }) => {
       
       const fullPrompt = '\nHistórico da conversa:\n' + historyMsg + '\n\nUsuário: ' + textToSend + '\n';
 
+      const idToken = await auth.currentUser?.getIdToken();
+      if (!idToken) {
+        throw new Error('Sessão expirada. Faça login novamente para conversar com o Xande.');
+      }
+
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          "Authorization": `Bearer ${idToken}`
         },
         body: JSON.stringify({
           systemInstruction: SYSTEM_INSTRUCTION + '\n\nDados atuais do sistema (para contexto): ' + JSON.stringify(smartContext),

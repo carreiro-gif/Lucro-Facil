@@ -28,41 +28,31 @@ const cleanData = <T extends Record<string, any>>(obj: T): T => {
 };
 
 /**
- * Save a single sales record to the consolidated `sales_data` collection
- * (and mirror inside user's subcollection for isolated querying and security rules)
+ * Save a single sales record to the tenant-scoped `users/{userId}/sales_data` collection
  */
 export const saveSalesDataRecord = async (record: SalesDataRecord, userId: string): Promise<void> => {
-  if (!record.id) return;
+  if (!record.id || !userId) return;
   const payload = cleanData({
     ...record,
     userId,
     updatedAt: new Date().toISOString()
   });
 
-  // 1. Root collection
   try {
-    const rootRef = doc(db, 'sales_data', record.id);
-    await setDoc(rootRef, payload, { merge: true });
+    const userDocRef = doc(db, 'users', userId, 'sales_data', record.id);
+    await setDoc(userDocRef, payload, { merge: true });
   } catch (err) {
-    console.warn('[salesDataService] Warning saving to root sales_data:', err);
-  }
-
-  // 2. User subcollection
-  if (userId) {
-    try {
-      const userDocRef = doc(db, 'users', userId, 'sales_data', record.id);
-      await setDoc(userDocRef, payload, { merge: true });
-    } catch (err) {
-      console.warn('[salesDataService] Warning saving to user sales_data:', err);
-    }
+    console.warn('[salesDataService] Warning saving to user sales_data:', err);
+    throw err;
   }
 };
 
 /**
- * Save a batch of sales records (batches of 400 to respect Firestore 500 limits)
+ * Save a batch of sales records to the tenant-scoped `users/{userId}/sales_data` collection
+ * (batches of 400 to respect Firestore 500 limits)
  */
 export const saveSalesDataBatch = async (records: SalesDataRecord[], userId: string): Promise<void> => {
-  if (!records || records.length === 0) return;
+  if (!records || records.length === 0 || !userId) return;
 
   const chunkSize = 400;
   for (let i = 0; i < records.length; i += chunkSize) {
@@ -70,21 +60,15 @@ export const saveSalesDataBatch = async (records: SalesDataRecord[], userId: str
     const batch = writeBatch(db);
 
     chunk.forEach(record => {
+      if (!record.id) return;
       const payload = cleanData({
         ...record,
         userId,
         updatedAt: new Date().toISOString()
       });
 
-      // User subcollection
-      if (userId) {
-        const userRef = doc(db, 'users', userId, 'sales_data', record.id);
-        batch.set(userRef, payload, { merge: true });
-      }
-
-      // Root collection
-      const rootRef = doc(db, 'sales_data', record.id);
-      batch.set(rootRef, payload, { merge: true });
+      const userRef = doc(db, 'users', userId, 'sales_data', record.id);
+      batch.set(userRef, payload, { merge: true });
     });
 
     await batch.commit();
@@ -92,32 +76,28 @@ export const saveSalesDataBatch = async (records: SalesDataRecord[], userId: str
 };
 
 /**
- * Retrieve all sales data for a specific reference month (e.g. '2026-09')
+ * Retrieve all sales data for a specific reference month (e.g. '2026-09') scoped strictly to userId
  */
 export const getSalesDataForMonth = async (userId: string, month: string): Promise<SalesDataRecord[]> => {
   const recordsMap = new Map<string, SalesDataRecord>();
+  if (!userId || !month) return [];
 
-  if (userId) {
-    try {
-      const userColRef = collection(db, 'users', userId, 'sales_data');
-      const q = query(userColRef, where('month', '==', month));
-      const snap = await getDocs(q);
-      snap.forEach(docSnap => {
-        recordsMap.set(docSnap.id, docSnap.data() as SalesDataRecord);
-      });
-    } catch (err) {
-      console.warn('[salesDataService] Error querying user sales_data for month:', err);
-    }
+  try {
+    const userColRef = collection(db, 'users', userId, 'sales_data');
+    const q = query(userColRef, where('month', '==', month));
+    const snap = await getDocs(q);
+    snap.forEach(docSnap => {
+      recordsMap.set(docSnap.id, docSnap.data() as SalesDataRecord);
+    });
+  } catch (err) {
+    console.warn('[salesDataService] Error querying user sales_data for month:', err);
   }
 
-  // If user subcollection is empty, query root collection
+  // Legacy read-only fallback strictly filtered by userId
   if (recordsMap.size === 0) {
     try {
       const rootColRef = collection(db, 'sales_data');
-      let q = query(rootColRef, where('month', '==', month));
-      if (userId) {
-        q = query(rootColRef, where('month', '==', month), where('userId', '==', userId));
-      }
+      const q = query(rootColRef, where('month', '==', month), where('userId', '==', userId));
       const snap = await getDocs(q);
       snap.forEach(docSnap => {
         recordsMap.set(docSnap.id, docSnap.data() as SalesDataRecord);
@@ -131,7 +111,7 @@ export const getSalesDataForMonth = async (userId: string, month: string): Promi
 };
 
 /**
- * Delete sales records for a specific month
+ * Delete sales records for a specific month scoped strictly to userId
  */
 export const deleteSalesDataByMonth = async (userId: string, month: string): Promise<number> => {
   let count = 0;
@@ -143,26 +123,38 @@ export const deleteSalesDataByMonth = async (userId: string, month: string): Pro
     const snap = await getDocs(q);
 
     const batch = writeBatch(db);
+    let userBatchCount = 0;
     snap.forEach(d => {
       batch.delete(d.ref);
-      // Also delete from root
-      const rootRef = doc(db, 'sales_data', d.id);
-      batch.delete(rootRef);
+      userBatchCount++;
       count++;
     });
 
-    if (count > 0) {
+    if (userBatchCount > 0) {
       await batch.commit();
     }
   } catch (err) {
-    console.error('[salesDataService] Error deleting sales_data for month:', err);
+    console.error('[salesDataService] Error deleting user sales_data for month:', err);
+  }
+
+  // Clean up any legacy root documents owned by this user in a separate operation
+  try {
+    const rootColRef = collection(db, 'sales_data');
+    const rootQ = query(rootColRef, where('month', '==', month), where('userId', '==', userId));
+    const rootSnap = await getDocs(rootQ);
+    for (const d of rootSnap.docs) {
+      await deleteDoc(d.ref);
+      count++;
+    }
+  } catch (err) {
+    console.warn('[salesDataService] Warning deleting legacy root sales_data for month:', err);
   }
 
   return count;
 };
 
 /**
- * Complete purge of sales data and brendi orders requested by Admin
+ * Complete purge of sales data and brendi orders scoped strictly to userId
  */
 export const purgeAllSalesDataAndBrendiOrders = async (userId: string): Promise<{
   brendiCount: number;
@@ -170,61 +162,53 @@ export const purgeAllSalesDataAndBrendiOrders = async (userId: string): Promise<
 }> => {
   let brendiCount = 0;
   let salesCount = 0;
+  if (!userId) return { brendiCount, salesCount };
 
   // 1. Purge user brendi_orders
-  if (userId) {
-    try {
-      const brendiCol = collection(db, 'users', userId, 'brendi_orders');
-      const snap = await getDocs(brendiCol);
-      for (const d of snap.docs) {
-        await deleteDoc(d.ref);
-        brendiCount++;
-      }
-    } catch (e) {
-      console.warn('Error deleting user brendi_orders:', e);
+  try {
+    const brendiCol = collection(db, 'users', userId, 'brendi_orders');
+    const snap = await getDocs(brendiCol);
+    for (const d of snap.docs) {
+      await deleteDoc(d.ref);
+      brendiCount++;
     }
+  } catch (e) {
+    console.warn('Error deleting user brendi_orders:', e);
   }
 
-  // 2. Purge root brendi_orders
+  // 2. Purge legacy root brendi_orders owned by this userId
   try {
     const rootBrendiCol = collection(db, 'brendi_orders');
-    const snap = await getDocs(rootBrendiCol);
+    const rootBrendiQ = query(rootBrendiCol, where('userId', '==', userId));
+    const snap = await getDocs(rootBrendiQ);
     for (const d of snap.docs) {
-      const data = d.data();
-      // If belongs to user or admin is wiping
-      if (!userId || data.userId === userId || !data.userId) {
-        await deleteDoc(d.ref);
-        brendiCount++;
-      }
+      await deleteDoc(d.ref);
+      brendiCount++;
     }
   } catch (e) {
     console.warn('Error deleting root brendi_orders:', e);
   }
 
   // 3. Purge user sales_data
-  if (userId) {
-    try {
-      const salesCol = collection(db, 'users', userId, 'sales_data');
-      const snap = await getDocs(salesCol);
-      for (const d of snap.docs) {
-        await deleteDoc(d.ref);
-        salesCount++;
-      }
-    } catch (e) {
-      console.warn('Error deleting user sales_data:', e);
+  try {
+    const salesCol = collection(db, 'users', userId, 'sales_data');
+    const snap = await getDocs(salesCol);
+    for (const d of snap.docs) {
+      await deleteDoc(d.ref);
+      salesCount++;
     }
+  } catch (e) {
+    console.warn('Error deleting user sales_data:', e);
   }
 
-  // 4. Purge root sales_data
+  // 4. Purge legacy root sales_data owned by this userId
   try {
     const rootSalesCol = collection(db, 'sales_data');
-    const snap = await getDocs(rootSalesCol);
+    const rootSalesQ = query(rootSalesCol, where('userId', '==', userId));
+    const snap = await getDocs(rootSalesQ);
     for (const d of snap.docs) {
-      const data = d.data();
-      if (!userId || data.userId === userId || !data.userId) {
-        await deleteDoc(d.ref);
-        salesCount++;
-      }
+      await deleteDoc(d.ref);
+      salesCount++;
     }
   } catch (e) {
     console.warn('Error deleting root sales_data:', e);
@@ -278,21 +262,35 @@ export const deleteCorruptedImportRecords = async (userId: string, targetMonth =
     const snap = await getDocs(q);
 
     const batch = writeBatch(db);
+    let userBatchCount = 0;
     snap.forEach(d => {
       const data = d.data();
       if (isCorruptedTitleOrItem(data)) {
         batch.delete(d.ref);
-        const rootRef = doc(db, 'sales_data', d.id);
-        batch.delete(rootRef);
+        userBatchCount++;
         count++;
       }
     });
 
-    if (count > 0) {
+    if (userBatchCount > 0) {
       await batch.commit();
     }
   } catch (err) {
-    console.error('[salesDataService] Error deleting corrupted sales records:', err);
+    console.error('[salesDataService] Error deleting corrupted user sales records:', err);
+  }
+
+  try {
+    const rootColRef = collection(db, 'sales_data');
+    const rootQ = query(rootColRef, where('month', '==', targetMonth), where('userId', '==', userId));
+    const rootSnap = await getDocs(rootQ);
+    for (const d of rootSnap.docs) {
+      if (isCorruptedTitleOrItem(d.data())) {
+        await deleteDoc(d.ref);
+        count++;
+      }
+    }
+  } catch (err) {
+    console.warn('[salesDataService] Warning deleting corrupted legacy root sales records:', err);
   }
 
   return count;

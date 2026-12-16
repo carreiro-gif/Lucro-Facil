@@ -2,6 +2,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
+import { resolveEffectiveTrialEndMs } from '../utils/subscriptionDates';
 import { 
   LayoutDashboard, 
   Receipt, 
@@ -214,10 +215,10 @@ const Sidebar: React.FC<SidebarProps> = ({
   const { profile } = useAuth();
 
   const diffDays = React.useMemo(() => {
-    if (!profile || profile.status !== 'trial' || !profile.trialEnd) return null;
-    const now = new Date();
-    const end = new Date(profile.trialEnd);
-    const diffTime = end.getTime() - now.getTime();
+    if (!profile || profile.status !== 'trial') return null;
+    const endMs = resolveEffectiveTrialEndMs(profile);
+    if (Number.isNaN(endMs)) return null;
+    const diffTime = endMs - Date.now();
     return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
   }, [profile]);
 

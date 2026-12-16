@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ShieldAlert, Check, LogOut, Store, CreditCard, Sparkles, CheckCircle } from 'lucide-react';
+import { ShieldAlert, Check, LogOut, Store, CreditCard, Sparkles } from 'lucide-react';
 import { UserProfile } from '../context/AuthContext';
 
 interface SubscriptionBlockScreenProps {
@@ -10,16 +10,14 @@ interface SubscriptionBlockScreenProps {
 
 export const SubscriptionBlockScreen: React.FC<SubscriptionBlockScreenProps> = ({ profile, onSignOut, onRenew }) => {
   const [loadingPlan, setLoadingPlan] = useState<'starter' | 'growth' | 'pro' | null>(null);
-  const [success, setSuccess] = useState(false);
 
   const handleSelectPlan = async (plan: 'starter' | 'growth' | 'pro', maxStores: number) => {
     setLoadingPlan(plan);
     try {
       await onRenew(plan, maxStores);
-      setSuccess(true);
-    } catch (e) {
+    } catch (e: any) {
       console.error(e);
-      alert("Falha ao atualizar plano.");
+      alert(e?.message || "Falha ao iniciar checkout de renovação.");
     } finally {
       setLoadingPlan(null);
     }
@@ -83,26 +81,6 @@ export const SubscriptionBlockScreen: React.FC<SubscriptionBlockScreenProps> = (
       color: 'border-slate-800'
     }
   ];
-
-  if (success) {
-    return (
-      <div className="min-h-screen bg-slate-950 text-white flex flex-col items-center justify-center p-6 text-center animate-fade-in">
-        <div className="w-20 h-20 bg-emerald-500/10 border border-emerald-500/20 text-emerald-500 rounded-full flex items-center justify-center mb-6 shadow-2xl shadow-emerald-500/20">
-          <CheckCircle size={44} />
-        </div>
-        <h1 className="text-3xl font-extrabold text-white mb-2">Plano Ativado com Sucesso!</h1>
-        <p className="text-slate-400 max-w-md mb-8">
-          Sua conta foi reativada com o plano escolhido e já está pronta para uso imediato. Vamos faturar e precificar com lucro!
-        </p>
-        <button
-          onClick={() => window.location.reload()}
-          className="bg-brand-yellow hover:bg-yellow-500 text-slate-900 font-bold px-8 py-3 rounded-xl shadow-lg shadow-brand-yellow/20 transition-all font-sans"
-        >
-          Acessar o Cardápio Blindado
-        </button>
-      </div>
-    );
-  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-950 to-black text-white py-16 px-4 md:px-8 relative overflow-hidden flex flex-col justify-between font-sans">

@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
+import { auth } from '../firebase';
 import { 
   Upload, 
   Plus, 
@@ -29,7 +30,6 @@ import {
   ShieldCheck,
   CheckCircle2
 } from 'lucide-react';
-import { GoogleGenAI } from '@google/genai';
 import * as XLSX from 'xlsx';
 import { formatMoney, formatPercent } from '../constants';
 import { SalesTransaction } from '../types';
@@ -931,10 +931,16 @@ const SalesImport: React.FC = () => {
       const historyContext = xandeChatMessages.map(m => `${m.role === 'user' ? 'Usuário' : 'Você (Xande)'}: ${m.text}`).join('\n');
       const fullPrompt = historyContext + '\nUsuário: ' + textToSend + '\nVocê (Xande):';
 
+      const idToken = await auth.currentUser?.getIdToken();
+      if (!idToken) {
+        throw new Error('Sessão expirada. Faça login novamente para usar o chat.');
+      }
+
       const response = await fetch('/api/chat', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'Authorization': `Bearer ${idToken}`,
         },
         body: JSON.stringify({
           systemInstruction: salesOverviewContext,

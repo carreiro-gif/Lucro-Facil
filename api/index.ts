@@ -1,224 +1,236 @@
-import express from "express";
+import express, { type Request, type Response, type NextFunction } from "express";
 import path from "path";
-import fs from "fs";
 import { GoogleGenAI } from "@google/genai";
-import { initializeApp, getApps, getApp } from "firebase/app";
-import { getFirestore, doc, updateDoc, setDoc } from "firebase/firestore";
+import { getAdminDb, hasExplicitAdminCredentials, verifyBearerToken, type VerifiedCaller } from "./firebaseAdmin";
+import {
+  DEFAULT_ADMIN_EMAIL,
+  SlidingWindowRateLimiter,
+  computeEffectiveSubscriptionState,
+  isOriginAllowed,
+  isSimulationEndpointAllowed,
+  isValidFirestoreId,
+  processVerifiedStoneWebhookEvent,
+  resolveSafeAppOrigin,
+  validateChatInput,
+  validatePlanAndCycle,
+  verifyStoneEventWithPagarmeApi,
+  verifyStoneSignatureOrSecret,
+} from "./security";
+import brendiWebhookHandler from "./brendi-webhook";
+
+interface AuthenticatedRequest extends Request {
+  authUser?: VerifiedCaller;
+  rawBody?: Buffer;
+}
 
 const app = express();
+app.set("trust proxy", 1);
 const PORT = Number(process.env.PORT) || 3000;
 
-// Custom CORS middleware to allow cross-origin requests in development
-app.use((req, res, next) => {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+const chatLimiter = new SlidingWindowRateLimiter(20, 60_000);
+const paymentLimiter = new SlidingWindowRateLimiter(10, 60_000);
+const statusLimiter = new SlidingWindowRateLimiter(30, 60_000);
+const webhookLimiter = new SlidingWindowRateLimiter(120, 60_000);
+
+function getClientIp(req: Request): string {
+  const forwarded = req.headers["x-forwarded-for"];
+  if (typeof forwarded === "string" && forwarded.trim()) {
+    return forwarded.split(",")[0].trim();
+  }
+  return req.ip || req.socket?.remoteAddress || "unknown";
+}
+
+// Strict CORS allowlist middleware (no wildcard '*' on API endpoints)
+app.use((req: Request, res: Response, next: NextFunction) => {
+  const origin = typeof req.headers.origin === "string" ? req.headers.origin : undefined;
+  const host = typeof req.headers.host === "string" ? req.headers.host : undefined;
+
+  if (origin) {
+    res.setHeader("Vary", "Origin");
+    if (!isOriginAllowed(origin, host)) {
+      if (req.path.startsWith("/api/")) {
+        res.status(403).json({ error: "Origem não autorizada." });
+        return;
+      }
+    } else {
+      res.setHeader("Access-Control-Allow-Origin", origin);
+      res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+      res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+      res.setHeader("Access-Control-Max-Age", "600");
+    }
+  }
+
   if (req.method === "OPTIONS") {
-    res.sendStatus(200);
+    res.sendStatus(204);
     return;
   }
+
   next();
 });
 
-app.use(express.json());
+app.use(
+  express.json({
+    limit: "512kb",
+    verify: (req: AuthenticatedRequest, _res, buf) => {
+      req.rawBody = buf;
+    },
+  })
+);
 
-// Lazy-initialized Firestore instance for backend updates
-let dbInstance: any = null;
-
-function getBackendDb() {
+async function requireAuth(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
   try {
-    if (!dbInstance) {
-      let firebaseConfig: any = {
-        apiKey: process.env.VITE_FIREBASE_API_KEY,
-        authDomain: process.env.VITE_FIREBASE_AUTH_DOMAIN,
-        projectId: process.env.VITE_FIREBASE_PROJECT_ID,
-        storageBucket: process.env.VITE_FIREBASE_STORAGE_BUCKET,
-        messagingSenderId: process.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
-        appId: process.env.VITE_FIREBASE_APP_ID
-      };
-
-      let databaseId: string | undefined = undefined;
-
-      // Fallback to loading from firebase-applet-config.json if variables are missing
-      try {
-        const configPath = path.join(process.cwd(), "firebase-applet-config.json");
-        if (fs.existsSync(configPath)) {
-          const fileContent = fs.readFileSync(configPath, "utf-8");
-          const localConfig = JSON.parse(fileContent);
-          
-          firebaseConfig = {
-            apiKey: firebaseConfig.apiKey || localConfig.apiKey,
-            authDomain: firebaseConfig.authDomain || localConfig.authDomain,
-            projectId: firebaseConfig.projectId || localConfig.projectId,
-            storageBucket: firebaseConfig.storageBucket || localConfig.storageBucket,
-            messagingSenderId: firebaseConfig.messagingSenderId || localConfig.messagingSenderId,
-            appId: firebaseConfig.appId || localConfig.appId
-          };
-          databaseId = localConfig.firestoreDatabaseId;
-          console.log(`[BACKEND-FIREBASE] Loaded config from firebase-applet-config.json successfully. ProjectId: ${firebaseConfig.projectId}, databaseId: ${databaseId}`);
-        }
-      } catch (e: any) {
-        console.warn("[BACKEND-FIREBASE] Failed to load firebase-applet-config.json fallback:", e.message);
-      }
-
-      // Final default fallback just in case
-      if (!firebaseConfig.projectId) {
-        firebaseConfig.projectId = "lucro-facil-28aaf";
-      }
-
-      const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
-      if (databaseId) {
-        dbInstance = getFirestore(app, databaseId);
-      } else {
-        dbInstance = getFirestore(app);
-      }
-    }
-    return dbInstance;
-  } catch (err: any) {
-    console.error("[BACKEND-FIREBASE] Fatal error initializing Firebase DB:", err);
-    throw err;
+    req.authUser = await verifyBearerToken(req.headers.authorization);
+    next();
+  } catch {
+    res.status(401).json({ error: "Autenticação necessária." });
   }
 }
 
-// Secure API Route for Xande chat sessions
-app.post("/api/chat", async (req, res) => {
-  console.log("[XANDE-API] === NOVO ATENDIMENTO DE CHAT INICIADO ===");
+async function requireAdmin(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+  const caller = req.authUser;
+  if (!caller) {
+    res.status(401).json({ error: "Autenticação necessária." });
+    return;
+  }
+
+  if (caller.email === DEFAULT_ADMIN_EMAIL) {
+    next();
+    return;
+  }
+
   try {
-    const { systemInstruction, fullPrompt } = req.body;
-    
-    console.log("[XANDE-API] Comprimento de systemInstruction:", systemInstruction?.length || 0);
-    console.log("[XANDE-API] Comprimento de fullPrompt:", fullPrompt?.length || 0);
-
-    const apiKey = process.env.GEMINI_API_KEY;
-    console.log("[XANDE-API] Verificando existência da chave GEMINI_API_KEY no servidor.");
-    if (!apiKey) {
-      console.error("[XANDE-API] ERRO CRÍTICO: GEMINI_API_KEY não foi encontrada nas variáveis de ambiente!");
-      res.status(500).json({ 
-        error: "Chave do Gemini (GEMINI_API_KEY) não está configurada no servidor Vercel. Por favor, adicione-a nas variáveis de ambiente do seu projeto no menu do Vercel." 
-      });
+    const db = getAdminDb();
+    const userSnap = await db.collection("users").doc(caller.uid).get();
+    if (userSnap.exists && userSnap.data()?.role === "admin") {
+      next();
       return;
-    } else {
-      console.log("[XANDE-API] GEMINI_API_KEY está presente. Tamanho da chave:", apiKey.length);
-      console.log("[XANDE-API] Início da chave:", apiKey.substring(0, 8) + "...");
     }
+  } catch {
+    // Fall through to 403 if role cannot be verified
+  }
 
-    console.log("[XANDE-API] Inicializando o cliente do GoogleGenAI...");
-    // Initialize Gemini safely inside the request handler as mandated by SDK patterns
+  res.status(403).json({ error: "Acesso restrito a administradores." });
+}
+
+// 1. Authenticated AI Chat Proxy (Xande)
+app.post("/api/chat", requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+  const uid = req.authUser!.uid;
+  const rate = chatLimiter.consume(`chat:${uid}`);
+  if (!rate.allowed) {
+    res.setHeader("Retry-After", String(rate.retryAfterSeconds));
+    res.status(429).json({ error: "Limite temporário de mensagens atingido. Aguarde alguns segundos." });
+    return;
+  }
+
+  const parsed = validateChatInput(req.body);
+  if ("error" in parsed) {
+    res.status(400).json({ error: parsed.error });
+    return;
+  }
+
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    console.error("[XANDE-API] GEMINI_API_KEY ausente no ambiente do servidor.");
+    res.status(503).json({
+      error: "Serviço do consultor temporariamente indisponível no servidor.",
+    });
+    return;
+  }
+
+  try {
     const ai = new GoogleGenAI({
-      apiKey: apiKey,
+      apiKey,
       httpOptions: {
         headers: {
-          'User-Agent': 'aistudio-build',
-        }
-      }
+          "User-Agent": "aistudio-build",
+        },
+      },
     });
 
-    console.log("[XANDE-API] Criando sessão de chat do Gemini utilizando o modelo gemini-3.5-flash...");
     const chat = ai.chats.create({
       model: "gemini-3.5-flash",
       config: {
-        systemInstruction: systemInstruction,
+        systemInstruction: parsed.systemInstruction,
         temperature: 0.7,
-      }
+      },
     });
 
-    console.log("[XANDE-API] Enviando mensagem e abrindo stream de resposta...");
-    const responseStream = await chat.sendMessageStream({ message: fullPrompt });
+    const responseStream = await chat.sendMessageStream({ message: parsed.fullPrompt });
 
-    console.log("[XANDE-API] Conectado e transmitindo dados em partes...");
-    
-    // Setup chunked stream headers for immediate real-time rendering
-    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-    res.setHeader('Transfer-Encoding', 'chunked');
+    res.setHeader("Content-Type", "text/plain; charset=utf-8");
+    res.setHeader("Transfer-Encoding", "chunked");
 
-    let chunkCount = 0;
     for await (const chunk of responseStream) {
       if (chunk.text) {
         res.write(chunk.text);
-        chunkCount++;
       }
     }
-    console.log(`[XANDE-API] Resposta concluída com sucesso com ${chunkCount} pedaços de dados enviados.`);
     res.end();
   } catch (error: any) {
-    console.error("[XANDE-API] ERRO COMPLETO CAPTURADO NO PROXY DO GEMINI:", error);
-    if (error.stack) {
-      console.error("[XANDE-API] STACK TRACE DO ERRO:", error.stack);
-    }
+    console.error("[XANDE-API] Falha ao processar consulta:", error?.message || "Erro interno");
     if (!res.headersSent) {
-      res.status(500).json({ 
-        error: `Erro ao processar conversa com o Xande: ${error.message || "Erro desconhecido"}` 
+      res.status(500).json({
+        error: "Erro ao processar conversa com o consultor.",
       });
     }
   }
 });
 
-// 1. Create Payment Endpoint (Stone / Pagar.me V5)
-app.post("/api/create-payment", async (req, res) => {
-  const { userId, email, plan, billingCycle } = req.body;
-  console.log(`[STONE-API] Solicitação de pagamento para o usuário ${userId}, plano ${plan}, ciclo ${billingCycle}`);
-
-  if (!userId || !plan) {
-    res.status(400).json({ error: "Faltando parâmetros userId ou plan" });
+// 2. Authenticated Checkout Creation (Stone / Pagar.me V5)
+app.post("/api/create-payment", requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+  const caller = req.authUser!;
+  const rate = paymentLimiter.consume(`payment:${caller.uid}`);
+  if (!rate.allowed) {
+    res.setHeader("Retry-After", String(rate.retryAfterSeconds));
+    res.status(429).json({ error: "Muitas tentativas de checkout. Aguarde um instante." });
     return;
   }
 
-  const billingCycleName = (billingCycle || "monthly").toLowerCase().trim();
-  const isYearly = billingCycleName === "yearly";
+  const validation = validatePlanAndCycle(req.body?.plan, req.body?.billingCycle);
+  if ("error" in validation) {
+    res.status(400).json({ error: validation.error });
+    return;
+  }
 
-  const planPrices: Record<string, number> = isYearly ? {
-    starter: 29900,
-    growth: 49900,
-    pro: 59900
-  } : {
-    starter: 2990,
-    growth: 4990,
-    pro: 5990
-  };
-
-  const planName = plan.toLowerCase().trim();
-  const price = planPrices[planName] || (isYearly ? 29900 : 2990);
+  const { plan, billingCycle, entry, priceCents } = validation;
+  const isYearly = billingCycle === "yearly";
 
   const apiKey = process.env.STONE_SECRET_KEY;
   if (!apiKey) {
-    console.log("[STONE-API] STONE_SECRET_KEY não configurada. Ativando redirecionamento de simulador.");
-    const referer = req.headers.referer || req.headers.origin || "http://localhost:3000";
-    const urlObj = new URL(referer);
-    urlObj.searchParams.set("simulated_checkout", "true");
-    urlObj.searchParams.set("userId", userId);
-    urlObj.searchParams.set("plan", planName);
-    urlObj.searchParams.set("billingCycle", billingCycleName);
-    
-    res.json({
-      checkout_url: urlObj.toString(),
-      is_simulated: true,
-      message: "Stone API está em modo de simulação porque STONE_SECRET_KEY não foi configurada."
+    console.error("[STONE-API] STONE_SECRET_KEY não configurada.");
+    res.status(503).json({
+      error: "Gateway de pagamento não configurado no servidor.",
     });
     return;
   }
 
-  const authHeader = "Basic " + Buffer.from(apiKey + ":").toString("base64");
+  const safeOrigin = resolveSafeAppOrigin(
+    typeof req.headers.origin === "string" ? req.headers.origin : undefined,
+    typeof req.headers.host === "string" ? req.headers.host : undefined,
+    req.protocol
+  );
 
+  const authHeader = "Basic " + Buffer.from(apiKey.trim() + ":").toString("base64");
   const payload = {
     payment_method: "checkout",
     currency: "BRL",
     interval: isYearly ? "year" : "month",
     interval_count: 1,
     customer: {
-      name: `Cliente Cardápio Blindado - ID ${userId}`,
-      email: email || "comercial@lucrofacil.pro",
+      name: `Cliente Cardápio Blindado - ${caller.uid.slice(0, 12)}`,
+      email: caller.email || "comercial@lucrofacil.pro",
       type: "individual",
-      document: "11111111111"
+      document: "11111111111",
     },
     items: [
       {
-        description: `Assinatura Cardápio Blindado - Plano ${plan.toUpperCase()} (${isYearly ? "Anual" : "Mensal"})`,
+        description: `Assinatura Cardápio Blindado - Plano ${entry.name} (${isYearly ? "Anual" : "Mensal"})`,
         pricing_scheme: {
           scheme_type: "flat",
-          price: price
+          price: priceCents,
         },
-        quantity: 1
-      }
+        quantity: 1,
+      },
     ],
     checkout: {
       customer_editable: true,
@@ -226,19 +238,19 @@ app.post("/api/create-payment", async (req, res) => {
       accepted_multi_payment_methods: [["credit_card"], ["pix"]],
       credit_card: {
         capture: true,
-        statement_descriptor: "LUCRO FACIL"
+        statement_descriptor: "LUCRO FACIL",
       },
       pix: {
-        expires_in: 86400
+        expires_in: 86400,
       },
-      success_url: `${req.protocol}://${req.get('host')}/?payment_status=success`,
-      skip_checkout_success_page: true
+      success_url: `${safeOrigin}/?payment_status=success`,
+      skip_checkout_success_page: true,
     },
     metadata: {
-      userId: userId,
-      plan: planName,
-      billingCycle: billingCycleName
-    }
+      userId: caller.uid,
+      plan,
+      billingCycle,
+    },
   };
 
   try {
@@ -246,174 +258,258 @@ app.post("/api/create-payment", async (req, res) => {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "Authorization": authHeader
+        Authorization: authHeader,
       },
-      body: JSON.stringify(payload)
+      body: JSON.stringify(payload),
     });
 
     if (!response.ok) {
-      const errorBody = await response.text();
-      console.error("[STONE-API] Erro ao criar assinatura na Pagar.me:", errorBody);
-      throw new Error(`Erro na API Pagar.me: ${response.status} - ${errorBody}`);
+      console.error("[STONE-API] Erro da Pagar.me ao criar assinatura. Status:", response.status);
+      res.status(502).json({ error: "Não foi possível iniciar o checkout no gateway de pagamento." });
+      return;
     }
 
-    const data = await response.json() as any;
+    const data = (await response.json()) as any;
     const checkoutUrl = data.checkout_url || (data.checkout && data.checkout.url) || data.payment_link;
 
     if (!checkoutUrl) {
-      console.error("[STONE-API] URL de checkout não encontrada na resposta:", data);
-      throw new Error("URL de checkout não gerada pela Pagar.me.");
+      console.error("[STONE-API] URL de checkout ausente na resposta da Pagar.me.");
+      res.status(502).json({ error: "Gateway não retornou um link de pagamento válido." });
+      return;
+    }
+
+    // Best-effort pending session tracking via Admin SDK when credentials are available
+    if (data.id && hasExplicitAdminCredentials() && isValidFirestoreId(String(data.id))) {
+      try {
+        const db = getAdminDb();
+        await db.collection("payment_sessions").doc(String(data.id)).set({
+          subscriptionId: String(data.id),
+          userId: caller.uid,
+          plan,
+          billingCycle,
+          amountCents: priceCents,
+          status: "pending",
+          createdAt: new Date().toISOString(),
+        });
+      } catch (sessionErr: any) {
+        console.warn("[STONE-API] Aviso ao registrar sessão de pagamento:", sessionErr?.message);
+      }
     }
 
     res.json({
       checkout_url: checkoutUrl,
       is_simulated: false,
-      subscription_id: data.id
+      subscription_id: data.id,
     });
   } catch (error: any) {
-    console.error("[STONE-API] Exceção ao criar pagamento:", error);
-    res.status(500).json({ error: error.message || "Erro interno ao processar assinatura." });
+    console.error("[STONE-API] Exceção ao criar pagamento:", error?.message || "Erro interno");
+    res.status(500).json({ error: "Erro interno ao iniciar pagamento." });
   }
 });
 
-// 2. Webhook Endpoint for Stone / Pagar.me events
-app.post("/api/stone-webhook", async (req, res) => {
-  console.log("[STONE-WEBHOOK] Recebeu evento da Stone/Pagar.me");
-  
+// 3. Authoritative Server Subscription Verification Endpoint
+app.get("/api/subscription-status", requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+  const caller = req.authUser!;
+  const rate = statusLimiter.consume(`status:${caller.uid}`);
+  if (!rate.allowed) {
+    res.setHeader("Retry-After", String(rate.retryAfterSeconds));
+    res.status(429).json({ error: "Muitas verificações em sequência." });
+    return;
+  }
+
   try {
-    const event = req.body;
-    console.log("[STONE-WEBHOOK] Tipo de evento:", event?.type);
-    
-    const eventType = event?.type;
-    if (eventType === "subscription.paid" || eventType === "invoice.paid") {
-      const data = event.data;
-      const metadata = data?.metadata || data?.subscription?.metadata;
-      
-      const userId = metadata?.userId;
-      const plan = metadata?.plan || "starter";
-      const billingCycle = metadata?.billingCycle || "monthly";
-      
-      console.log(`[STONE-WEBHOOK] Atualizando assinatura para o usuário ${userId}, plano ${plan}, ciclo ${billingCycle}`);
-      
-      if (userId) {
-        const firestoreDb = getBackendDb();
-        const userRef = doc(firestoreDb, "users", userId);
-        
-        const now = new Date();
-        const isYearly = billingCycle.toLowerCase().trim() === "yearly";
-        const days = isYearly ? 365 : 30;
-        const expiryDate = new Date(now.getTime() + days * 24 * 60 * 60 * 1000);
-        
-        const maxStoresMap: Record<string, number> = {
-          starter: 1,
-          growth: 5,
-          pro: 999
-        };
-        const maxStores = maxStoresMap[plan.toLowerCase()] || 1;
-        
-        await setDoc(userRef, {
-          plan: plan.toLowerCase(),
-          status: "active",
-          planExpiry: expiryDate.toISOString(),
-          maxStores: maxStores
-        }, { merge: true });
-        
-        console.log(`[STONE-WEBHOOK] Firestore atualizado com sucesso para o usuário ${userId}!`);
-      } else {
-        console.warn("[STONE-WEBHOOK] userId não encontrado no metadata do evento.");
-      }
-    } else {
-      console.log(`[STONE-WEBHOOK] Evento ignorado: ${eventType}`);
+    const db = getAdminDb();
+    const userSnap = await db.collection("users").doc(caller.uid).get();
+    if (!userSnap.exists) {
+      res.status(404).json({ error: "Perfil não encontrado." });
+      return;
     }
-    
-    res.status(200).send("Webhook processado com sucesso");
+
+    const data = userSnap.data() || {};
+    const state = computeEffectiveSubscriptionState(data);
+    res.json({
+      verifiedByServer: true,
+      plan: data.plan || "starter",
+      status: state.effectiveStatus,
+      isAccessActive: state.isAccessActive,
+      planExpiry: data.planExpiry || "",
+      trialEnd: data.trialEnd || "",
+      maxStores: data.maxStores ?? 1,
+    });
   } catch (err: any) {
-    console.error("[STONE-WEBHOOK] Erro ao processar webhook:", err);
-    res.status(500).send("Erro interno ao processar webhook");
+    console.warn("[SUBSCRIPTION-STATUS] Admin Firestore indisponível:", err?.message || "erro");
+    res.status(503).json({
+      verifiedByServer: false,
+      error: "Não foi possível verificar a assinatura no servidor.",
+    });
   }
 });
 
-// 3. Simulated Payment Success Endpoint for developers/testing environments
-app.post("/api/simulate-payment-success", async (req, res) => {
-  const { userId, plan, billingCycle } = req.body;
-  console.log(`[SIMULATOR] Recebida solicitação de faturamento simulado para usuário ${userId}, plano ${plan}, ciclo ${billingCycle}`);
-  
+// 4. Hardened Stone / Pagar.me Webhook Endpoint (Signature/API verification + Transaction Idempotency)
+app.post("/api/stone-webhook", async (req: AuthenticatedRequest, res: Response) => {
+  const ip = getClientIp(req);
+  const rate = webhookLimiter.consume(`stone-webhook:${ip}`);
+  if (!rate.allowed) {
+    res.setHeader("Retry-After", String(rate.retryAfterSeconds));
+    res.status(429).json({ error: "Rate limit exceeded." });
+    return;
+  }
+
+  const webhookSecret = (process.env.STONE_WEBHOOK_SECRET || "").trim();
+  const stoneSecretKey = (process.env.STONE_SECRET_KEY || "").trim();
+
+  if (!webhookSecret && !stoneSecretKey) {
+    console.error("[STONE-WEBHOOK] Nem STONE_WEBHOOK_SECRET nem STONE_SECRET_KEY estão configurados.");
+    res.status(503).json({ error: "Webhook não configurado." });
+    return;
+  }
+
+  let authoritativeData: any = undefined;
+  let requireSessionMatch = false;
+
+  if (webhookSecret) {
+    const rawBody = req.rawBody ?? JSON.stringify(req.body || {});
+    const isAuthentic = verifyStoneSignatureOrSecret({
+      headers: req.headers,
+      rawBody,
+      webhookSecret,
+    });
+
+    if (!isAuthentic) {
+      console.warn("[STONE-WEBHOOK] Assinatura ou segredo do webhook inválido.");
+      res.status(401).json({ error: "Webhook não autenticado." });
+      return;
+    }
+  } else {
+    // Fallback when STONE_WEBHOOK_SECRET is not set: NEVER trust unverified payload directly;
+    // verify the transaction directly with Pagar.me V5 API and require strict payment_sessions + amount matching.
+    const verifiedRemote = await verifyStoneEventWithPagarmeApi({
+      event: req.body,
+      stoneSecretKey,
+    });
+    if ("error" in verifiedRemote) {
+      console.warn("[STONE-WEBHOOK] Falha na verificação remota Pagar.me:", verifiedRemote.error);
+      res.status(verifiedRemote.status).json({ error: verifiedRemote.error });
+      return;
+    }
+    authoritativeData = verifiedRemote.data;
+    requireSessionMatch = true;
+  }
+
   try {
-    if (!userId || !plan) {
-      res.status(400).json({ error: "Faltando parâmetros userId ou plan" });
+    const adminDb = getAdminDb();
+    const result = await processVerifiedStoneWebhookEvent({
+      db: adminDb as any,
+      event: req.body,
+      authoritativeData,
+      requireSessionMatch,
+    });
+
+    if (result.status === "deduplicated") {
+      res.status(200).json({ ok: true, deduplicated: true, reason: result.reason });
       return;
     }
-    
-    let firestoreDb;
-    try {
-      firestoreDb = getBackendDb();
-    } catch (dbErr: any) {
-      console.error("[SIMULATOR] Erro ao inicializar o banco de dados Firebase:", dbErr);
-      res.status(500).json({ error: `Falha ao inicializar o banco de dados: ${dbErr.message}` });
+
+    res.status(200).json({ ok: true, status: result.status, reason: result.reason });
+  } catch (err: any) {
+    const code = err?.message;
+    if (
+      code === "INVALID_USER_ID" ||
+      code === "INVALID_PLAN_OR_CYCLE" ||
+      code === "MISSING_IDEMPOTENCY_KEY" ||
+      code === "MISSING_AUTHORITATIVE_METADATA"
+    ) {
+      res.status(400).json({ error: "Dados do evento inválidos." });
       return;
     }
-    
-    const userRef = doc(firestoreDb, "users", userId);
-    
+    if (
+      code === "PAYMENT_SESSION_NOT_FOUND" ||
+      code === "PAYMENT_SESSION_MISMATCH" ||
+      code === "AMOUNT_MISMATCH" ||
+      code === "MISSING_PAID_AMOUNT"
+    ) {
+      console.warn("[STONE-WEBHOOK] Ativação rejeitada por divergência de sessão ou valor:", code);
+      res.status(422).json({ error: "Cobrança não corresponde a uma sessão/valor válido." });
+      return;
+    }
+    if (code === "USER_NOT_FOUND") {
+      res.status(404).json({ error: "Usuário associado não encontrado." });
+      return;
+    }
+    console.error("[STONE-WEBHOOK] Erro ao processar webhook:", err?.message || "Erro interno");
+    res.status(500).json({ error: "Erro interno ao processar webhook." });
+  }
+});
+
+// 5. Dev-Only Admin Simulation Endpoint (Strictly disabled in production)
+app.post("/api/simulate-payment-success", requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  if (!isSimulationEndpointAllowed(process.env)) {
+    res.status(403).json({ error: "Endpoint de simulação desabilitado neste ambiente." });
+    return;
+  }
+
+  const targetUserId = req.body?.userId;
+  if (!isValidFirestoreId(targetUserId)) {
+    res.status(400).json({ error: "userId inválido." });
+    return;
+  }
+
+  const validation = validatePlanAndCycle(req.body?.plan, req.body?.billingCycle);
+  if ("error" in validation) {
+    res.status(400).json({ error: validation.error });
+    return;
+  }
+
+  try {
+    const adminDb = getAdminDb();
+    const userRef = adminDb.collection("users").doc(targetUserId);
+    const snap = await userRef.get();
+    if (!snap.exists) {
+      res.status(404).json({ error: "Usuário não encontrado." });
+      return;
+    }
+
     const now = new Date();
-    const isYearly = (billingCycle || "").toLowerCase().trim() === "yearly";
-    const days = isYearly ? 365 : 30;
-    const expiryDate = new Date(now.getTime() + days * 24 * 60 * 60 * 1000);
-    
-    const maxStoresMap: Record<string, number> = {
-      starter: 1,
-      growth: 5,
-      pro: 999
-    };
-    const maxStores = maxStoresMap[plan.toLowerCase()] || 1;
-    
-    // Timeout of 2 seconds for the Firestore operation to prevent hanging
-    const timeoutPromise = new Promise((_, reject) =>
-      setTimeout(() => reject(new Error("Timeout de 2 segundos excedido ao conectar com o Firestore. Verifique se o servidor consegue se conectar com o banco de dados.")), 2000)
+    const days = validation.billingCycle === "yearly" ? 365 : 30;
+    const expiryDate = new Date(now.getTime() + days * 24 * 60 * 60 * 1000).toISOString();
+
+    await userRef.set(
+      {
+        plan: validation.plan,
+        status: "active",
+        planExpiry: expiryDate,
+        maxStores: validation.entry.maxStores,
+        billingCycle: validation.billingCycle,
+        isSimulated: true,
+        lastPaymentAt: now.toISOString(),
+      },
+      { merge: true }
     );
-    
-    try {
-      await Promise.race([
-        setDoc(userRef, {
-          plan: plan.toLowerCase(),
-          status: "active",
-          planExpiry: expiryDate.toISOString(),
-          maxStores: maxStores
-        }, { merge: true }),
-        timeoutPromise
-      ]);
-      console.log(`[SIMULATOR] Firestore atualizado com sucesso em modo simulado para o usuário ${userId}!`);
-    } catch (writeErr: any) {
-      console.warn("[SIMULATOR] Erro ou aviso de escrita no Firestore capturado:", writeErr);
-      
-      const isPermissionError = writeErr.message?.includes("permission") || writeErr.code === "permission-denied" || String(writeErr).includes("permission");
-      if (isPermissionError) {
-        console.log(`[SIMULATOR] Ocorreu um erro de permissão (permission-denied) normal e esperado porque o backend opera unauthenticated. A atualização do Firestore será realizada perfeitamente do lado do cliente via updateProfile(). Prosseguindo com sucesso.`);
-      } else {
-        throw writeErr;
-      }
-    }
-    
-    res.json({ success: true });
+
+    res.json({ success: true, isSimulated: true, plan: validation.plan, planExpiry: expiryDate });
   } catch (err: any) {
-    console.error("[SIMULATOR] Erro no pagamento simulado (capturado no Try/Catch):", err);
-    res.status(500).json({ error: err.message || "Erro interno no servidor" });
+    console.error("[SIMULATOR] Erro ao atualizar assinatura simulada:", err?.message || "Erro interno");
+    res.status(500).json({ error: "Falha ao atualizar assinatura simulada no servidor." });
   }
 });
-
-import brendiWebhookHandler from "./brendi-webhook";
 
 // Brendi OpenDelivery Webhook Route
-app.all("/api/brendi-webhook", (req, res) => {
+app.all("/api/brendi-webhook", (req: Request, res: Response) => {
+  const ip = getClientIp(req);
+  const rate = webhookLimiter.consume(`brendi-webhook:${ip}`);
+  if (!rate.allowed) {
+    res.setHeader("Retry-After", String(rate.retryAfterSeconds));
+    res.status(429).json({ error: "Rate limit exceeded." });
+    return;
+  }
   return brendiWebhookHandler(req, res);
 });
 
 // API Healthcheck
-app.get("/api/health", (req, res) => {
+app.get("/api/health", (_req: Request, res: Response) => {
   res.json({ status: "ok" });
 });
 
-// Export app for Vercel Serverless Function support
 export { app, startServer };
 export default app;
 
@@ -423,7 +519,6 @@ async function startServer() {
   if (serverStarted) return;
   serverStarted = true;
 
-  // Vite development middleware vs Static Production routes
   if (process.env.NODE_ENV !== "production") {
     const { createServer: createViteServer } = await import("vite");
     const vite = await createViteServer({
@@ -432,14 +527,13 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    const distPath = path.join(process.cwd(), 'dist');
+    const distPath = path.join(process.cwd(), "dist");
     app.use(express.static(distPath));
-    app.get('*', (req, res) => {
-      res.sendFile(path.join(distPath, 'index.html'));
+    app.get("*", (_req: Request, res: Response) => {
+      res.sendFile(path.join(distPath, "index.html"));
     });
   }
 
-  // Only listen if not executing in Vercel environment
   if (!process.env.VERCEL) {
     app.listen(PORT, "0.0.0.0", () => {
       console.log(`Cardápio Blindado Server running on http://localhost:${PORT}`);
@@ -450,4 +544,3 @@ async function startServer() {
 if (!process.env.VERCEL) {
   startServer();
 }
-

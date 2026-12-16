@@ -28,6 +28,47 @@ export interface ProductIngredient {
   quantity: number;
 }
 
+export type Food99CampaignId = 'none' | 'off_30' | 'off_40' | 'off_50';
+export type Food99FeeBaseMode = 'after_store_promo' | 'after_customer_discount';
+export type Food99LogisticsSelection = 'band' | 'average';
+
+export interface Food99DistanceBand {
+  id: string;
+  label: string;
+  minKm?: number;
+  maxKm?: number;
+  cost: number | null;
+}
+
+export interface Food99EnabledCampaigns {
+  off_30: boolean;
+  off_40: boolean;
+  off_50: boolean;
+}
+
+export type KeetaLogisticsSelection = 'band' | 'average';
+export type KeetaFreightMode =
+  | 'free_store'
+  | 'charged_full'
+  | 'partial_subsidy'
+  | 'delivery_discount';
+export type KeetaFeeBaseMode =
+  | 'after_store_promo'
+  | 'after_customer_discount'
+  | 'before_discount';
+export type KeetaCouponKind = 'none' | 'store_coupon' | 'keeta_coupon';
+export type KeetaCouponValueMode = 'fixed' | 'percent';
+
+export interface KeetaDistanceBand {
+  id: string;
+  label: string;
+  minKm: number | null;
+  maxKm: number | null;
+  logisticsCost: number | null;
+  customerFreight: number | null;
+  deliveryDiscount: number | null;
+}
+
 export interface ProductPricing {
   profitMargin?: number;
   ifood?: {
@@ -44,13 +85,16 @@ export interface ProductPricing {
     anticipation?: number;
     delivery?: number;
     coupon?: number;
+    practicedPrice?: number;
   };
   keeta?: {
     fee?: number;
+    platformDeliveryFee?: number;
     onlinePayment?: number;
     anticipation?: number;
     delivery?: number;
     coupon?: number;
+    practicedPrice?: number;
   };
 }
 
@@ -199,15 +243,38 @@ export interface PlatformConfig {
   };
   food99: {
     fee: number;
+    platformDeliveryFee?: number;
     onlinePayment: number;
     anticipation: number;
     delivery: number;
+    enabledCampaigns?: Food99EnabledCampaigns;
+    distanceBands?: Food99DistanceBand[];
+    defaultLogisticsSelection?: Food99LogisticsSelection;
+    defaultDistanceBandId?: string;
+    defaultSurcharge?: number;
+    defaultFreeDeliveryActive?: boolean;
+    defaultFreeDeliveryStoreCost?: number;
+    defaultCustomerFreight?: number;
+    defaultItemsPerOrder?: number | null;
+    feeBaseMode?: Food99FeeBaseMode;
   };
   keeta: {
     fee: number;
+    platformDeliveryFee?: number;
     onlinePayment: number;
     anticipation: number;
     delivery: number;
+    distanceBands?: KeetaDistanceBand[];
+    defaultLogisticsSelection?: KeetaLogisticsSelection;
+    defaultDistanceBandId?: string;
+    defaultFreightMode?: KeetaFreightMode;
+    defaultCustomerFreight?: number;
+    defaultDeliveryDiscount?: number;
+    defaultDeliveryDiscountConfirmedPlatformReimbursed?: boolean;
+    defaultDeliveryDiscountStoreSharePct?: number;
+    defaultFreeDeliveryStoreCost?: number;
+    defaultItemsPerOrder?: number | null;
+    feeBaseMode?: KeetaFeeBaseMode;
   };
 }
 

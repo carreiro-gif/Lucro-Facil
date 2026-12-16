@@ -157,24 +157,38 @@ export const IfoodHitsConsultantPanel: React.FC<IfoodHitsConsultantPanelProps> =
             </p>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             {isManualPrice && hits.recommendedRegistrationPrice !== null && (
+              <div className="inline-flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => selectGoalMode('preserve_store_reais')}
+                  className={`px-3 py-2 rounded-xl border text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors ${theme.softBadgeClass}`}
+                >
+                  <RotateCcw size={13} />
+                  <span>Usar recomendado ({formatMoney(hits.recommendedRegistrationPrice)})</span>
+                </button>
+                <ContextualHelp
+                  testId="hits-help-use-recommended"
+                  title="Usar preço recomendado"
+                  text="Volta para o cálculo automático do iFood Hits e aplica o preço de cadastro recomendado para preservar seu lucro."
+                />
+              </div>
+            )}
+            <div className="inline-flex items-center gap-1">
               <button
                 type="button"
-                onClick={() => selectGoalMode('preserve_store_reais')}
-                className={`px-3 py-2 rounded-xl border text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors ${theme.softBadgeClass}`}
+                onClick={onExitHits}
+                className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer transition-colors"
               >
-                <RotateCcw size={13} />
-                <span>Usar recomendado ({formatMoney(hits.recommendedRegistrationPrice)})</span>
+                Sair do iFood Hits
               </button>
-            )}
-            <button
-              type="button"
-              onClick={onExitHits}
-              className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer transition-colors"
-            >
-              Sair do iFood Hits
-            </button>
+              <ContextualHelp
+                testId="hits-help-exit-hits"
+                title="Sair do iFood Hits"
+                text="Desativa a simulação do programa iFood Hits e retorna para a precificação convencional do iFood."
+              />
+            </div>
           </div>
         </div>
 
@@ -335,13 +349,20 @@ export const IfoodHitsConsultantPanel: React.FC<IfoodHitsConsultantPanelProps> =
               <span>{hits.storeLossAlert}</span>
             </div>
             {hits.recoveryRegistrationPrice !== null && positiveRecoveryTarget > 0.005 && (
-              <button
-                type="button"
-                onClick={() => selectGoalMode('custom_reais', Number(positiveRecoveryTarget.toFixed(2)))}
-                className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors"
-              >
-                Recuperar margem ({formatMoney(hits.recoveryRegistrationPrice)})
-              </button>
+              <div className="inline-flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => selectGoalMode('custom_reais', Number(positiveRecoveryTarget.toFixed(2)))}
+                  className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                >
+                  Recuperar margem ({formatMoney(hits.recoveryRegistrationPrice)})
+                </button>
+                <ContextualHelp
+                  testId="hits-help-recover-margin"
+                  title="Recuperar margem no iFood Hits"
+                  text="Ajusta automaticamente a meta de lucro para sair do prejuízo ou empate e recompor a margem alvo definida para este item."
+                />
+              </div>
             )}
           </div>
         )}
@@ -366,17 +387,24 @@ export const IfoodHitsConsultantPanel: React.FC<IfoodHitsConsultantPanelProps> =
               <span>{hits.commercialComparison.alertMessage}</span>
             </div>
             {hits.commercialComparison.recommendedFloorRegistrationPrice !== null && (
-              <button
-                type="button"
-                onClick={() =>
-                  handleManualPriceChange(
-                    hits.commercialComparison.recommendedFloorRegistrationPrice as number
-                  )
-                }
-                className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors"
-              >
-                Ajustar para {formatMoney(hits.commercialComparison.recommendedFloorRegistrationPrice)}
-              </button>
+              <div className="inline-flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleManualPriceChange(
+                      hits.commercialComparison.recommendedFloorRegistrationPrice as number
+                    )
+                  }
+                  className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                >
+                  Ajustar para {formatMoney(hits.commercialComparison.recommendedFloorRegistrationPrice)}
+                </button>
+                <ContextualHelp
+                  testId="hits-help-adjust-floor"
+                  title="Ajustar ao piso comercial"
+                  text="Eleva o preço de cadastro para que o preço final pago no iFood Hits não fique abaixo do valor praticado na loja física."
+                />
+              </div>
             )}
           </div>
         )}
@@ -623,11 +651,18 @@ export const IfoodHitsConsultantPanel: React.FC<IfoodHitsConsultantPanelProps> =
           </div>
 
           <div className="lg:col-span-4 space-y-1.5">
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200">
-              {activeGoalMode === 'custom_pct' || activeGoalMode === 'same_store_pct'
-                ? 'Ajuste rápido de meta (%)'
-                : 'Ajuste rápido de lucro (R$)'}
-            </label>
+            <div className="flex items-center gap-1.5">
+              <label className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                {activeGoalMode === 'custom_pct' || activeGoalMode === 'same_store_pct'
+                  ? 'Ajuste rápido de meta (%)'
+                  : 'Ajuste rápido de lucro (R$)'}
+              </label>
+              <ContextualHelp
+                testId="hits-help-quick-adjust-goal"
+                title="Ajuste rápido de lucro"
+                text="Altera rapidamente a meta de lucro em reais ou percentual e recalcula automaticamente o preço de cadastro ideal no iFood Hits."
+              />
+            </div>
             {activeGoalMode === 'custom_pct' || activeGoalMode === 'same_store_pct' ? (
               <div className="flex items-center gap-2">
                 <button
@@ -699,9 +734,16 @@ export const IfoodHitsConsultantPanel: React.FC<IfoodHitsConsultantPanelProps> =
           </div>
 
           <div className="lg:col-span-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 px-3.5 py-2.5 text-xs tabular-nums">
-            <span className="text-slate-500 dark:text-slate-400 block">
-              Praticado salvo (loja)
-            </span>
+            <div className="flex items-center justify-between gap-1">
+              <span className="text-slate-500 dark:text-slate-400">
+                Praticado salvo (loja)
+              </span>
+              <ContextualHelp
+                testId="hits-help-saved-store-price"
+                title="Preço praticado na loja"
+                text="Preço de venda na sua loja física usado como referência para calcular o lucro preservado e evitar que o Hits fique mais barato que o balcão."
+              />
+            </div>
             <strong className="text-sm font-bold text-slate-900 dark:text-white">
               {snapshot.practicedPrice > 0
                 ? formatMoney(snapshot.practicedPrice)
@@ -720,6 +762,11 @@ export const IfoodHitsConsultantPanel: React.FC<IfoodHitsConsultantPanelProps> =
           <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200">
             <Truck size={14} className={theme.accentTextClass} />
             <span>Consultor de Entrega (iFood Hits)</span>
+            <ContextualHelp
+              testId="hits-help-delivery-consultant"
+              title="Consultor de Entrega iFood Hits"
+              text="Analisa o impacto do teto de frete grátis de R$ 6,99, da política contratual de subsídio e do custo pago ao entregador sobre a rentabilidade do pedido."
+            />
           </div>
           <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
             {isPartner
@@ -848,25 +895,32 @@ export const IfoodHitsConsultantPanel: React.FC<IfoodHitsConsultantPanelProps> =
             {hits.deliveryConsultant.recommendedFreightMode &&
               hits.deliveryConsultant.recommendedAppDeliveryFee !== null &&
               hits.deliveryConsultant.profitGainIfRecommendedReais > 0 && (
-                <button
-                  type="button"
-                  data-testid="hits-apply-recommended-delivery-btn"
-                  onClick={() =>
-                    onUpdateOptions((prev) =>
-                      applyRecommendedDeliveryFee(prev, hits.deliveryConsultant)
-                    )
-                  }
-                  className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
-                >
-                  <span>
-                    Aplicar taxa recomendada: {formatMoney(hits.deliveryConsultant.recommendedAppDeliveryFee)} (economiza{' '}
-                    {formatMoney(
-                      roundToCents(hits.deliveryConsultant.profitGainIfRecommendedReais * hits.itemsPerOrder)
-                    )}
-                    /pedido no frete)
-                  </span>
-                  <ArrowRight size={13} />
-                </button>
+                <div className="inline-flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    data-testid="hits-apply-recommended-delivery-btn"
+                    onClick={() =>
+                      onUpdateOptions((prev) =>
+                        applyRecommendedDeliveryFee(prev, hits.deliveryConsultant)
+                      )
+                    }
+                    className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
+                  >
+                    <span>
+                      Aplicar taxa recomendada: {formatMoney(hits.deliveryConsultant.recommendedAppDeliveryFee)} (economiza{' '}
+                      {formatMoney(
+                        roundToCents(hits.deliveryConsultant.profitGainIfRecommendedReais * hits.itemsPerOrder)
+                      )}
+                      /pedido no frete)
+                    </span>
+                    <ArrowRight size={13} />
+                  </button>
+                  <ContextualHelp
+                    testId="hits-help-apply-recommended-delivery"
+                    title="Aplicar taxa de entrega recomendada"
+                    text="Configura a taxa no aplicativo para o valor sugerido pelo consultor, reduzindo o prejuízo com entrega mantendo a competitividade no Hits."
+                  />
+                </div>
               )}
           </div>
 
@@ -1337,6 +1391,11 @@ export const IfoodHitsConsultantPanel: React.FC<IfoodHitsConsultantPanelProps> =
           <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200">
             <Bike size={14} className={theme.accentTextClass} />
             <span>Comparador de cenários — Impacto no preço e no lucro</span>
+            <ContextualHelp
+              testId="hits-help-scenario-comparator"
+              title="Comparador de cenários iFood Hits"
+              text="Compara diferentes estratégias de preço e regra de frete lado a lado para você escolher a opção mais rentável e aplicá-la em um clique."
+            />
           </div>
           <span className="text-[11px] text-slate-500 dark:text-slate-400">
             Recomendação principal preserva o lucro da loja sempre que viável
@@ -1348,11 +1407,56 @@ export const IfoodHitsConsultantPanel: React.FC<IfoodHitsConsultantPanelProps> =
             <thead className="bg-slate-50 dark:bg-slate-950 text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
               <tr>
                 <th className="py-2.5 px-3 font-semibold">Cenário</th>
-                <th className="py-2.5 px-3 font-semibold text-right">Cadastro</th>
-                <th className="py-2.5 px-3 font-semibold text-right">Cupom</th>
-                <th className="py-2.5 px-3 font-semibold text-right">Cliente paga</th>
-                <th className="py-2.5 px-3 font-semibold text-right">Frete loja</th>
-                <th className="py-2.5 px-3 font-semibold text-right">Lucro / un.</th>
+                <th className="py-2.5 px-3 font-semibold text-right">
+                  <span className="inline-flex items-center justify-end gap-1">
+                    <span>Cadastro</span>
+                    <ContextualHelp
+                      testId="hits-help-col-registration"
+                      title="Preço de cadastro"
+                      text="Valor anunciado no iFood antes do cupom automático do Hits."
+                    />
+                  </span>
+                </th>
+                <th className="py-2.5 px-3 font-semibold text-right">
+                  <span className="inline-flex items-center justify-end gap-1">
+                    <span>Cupom</span>
+                    <ContextualHelp
+                      testId="hits-help-col-coupon"
+                      title="Cupom da faixa"
+                      text="Desconto automático aplicado pela faixa do iFood Hits."
+                    />
+                  </span>
+                </th>
+                <th className="py-2.5 px-3 font-semibold text-right">
+                  <span className="inline-flex items-center justify-end gap-1">
+                    <span>Cliente paga</span>
+                    <ContextualHelp
+                      testId="hits-help-col-customer"
+                      title="Cliente paga pelo produto"
+                      text="Valor líquido pago pelo consumidor no produto após o cupom do Hits."
+                    />
+                  </span>
+                </th>
+                <th className="py-2.5 px-3 font-semibold text-right">
+                  <span className="inline-flex items-center justify-end gap-1">
+                    <span>Frete loja</span>
+                    <ContextualHelp
+                      testId="hits-help-col-store-freight"
+                      title="Frete absorvido pela loja"
+                      text="Custo líquido da entrega que fica por conta da loja por unidade."
+                    />
+                  </span>
+                </th>
+                <th className="py-2.5 px-3 font-semibold text-right">
+                  <span className="inline-flex items-center justify-end gap-1">
+                    <span>Lucro / un.</span>
+                    <ContextualHelp
+                      testId="hits-help-col-profit"
+                      title="Lucro líquido por unidade"
+                      text="Lucro final da loja em reais e % após todas as taxas, frete, CFI e CMV."
+                    />
+                  </span>
+                </th>
                 <th className="py-2.5 px-3 font-semibold text-right">Ação</th>
               </tr>
             </thead>

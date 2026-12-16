@@ -22,6 +22,20 @@ import {
 } from '../components/pricing/pricingCalc';
 import { ProductPricingView } from '../components/pricing/ProductPricingView';
 import { PlatformDefaultsModal } from '../components/pricing/PlatformDefaultsModal';
+import { ContextualHelp } from '../components/pricing/ContextualHelp';
+
+const ThHelp: React.FC<{
+  label: React.ReactNode;
+  helpTitle: string;
+  helpText: string;
+  testId: string;
+  tone?: 'neutral' | 'onActive';
+}> = ({ label, helpTitle, helpText, testId, tone = 'neutral' }) => (
+  <div className="inline-flex items-center justify-center gap-1">
+    <span>{label}</span>
+    <ContextualHelp testId={testId} title={helpTitle} text={helpText} tone={tone} />
+  </div>
+);
 
 const PricingTableHeader: React.FC = () => (
   <thead className="bg-gray-50 dark:bg-[#0f111a] text-gray-500 dark:text-gray-400 text-[10px] uppercase font-bold tracking-wider">
@@ -30,87 +44,211 @@ const PricingTableHeader: React.FC = () => (
         Produto
       </th>
       <th className="p-3 border-b border-gray-200 dark:border-gray-800 text-center bg-gray-50 dark:bg-[#0f111a] w-24 sticky top-0 z-20">
-        CMV + Emb
+        <ThHelp
+          label="CMV + Emb"
+          testId="table-help-cmv"
+          helpTitle="CMV + Embalagem"
+          helpText="Custo total dos ingredientes e embalagens da ficha técnica do produto."
+        />
       </th>
       <th className="p-3 border-b border-gray-200 dark:border-gray-800 text-center bg-gray-50 dark:bg-[#0f111a] w-20 sticky top-0 z-20">
-        CFI %
+        <ThHelp
+          label="CFI %"
+          testId="table-help-cfi"
+          helpTitle="CFI %"
+          helpText="Percentual de Custos Fixos Integrados aplicados sobre o faturamento para cobrir despesas fixas e taxas do negócio."
+        />
       </th>
       <th className="p-3 border-b border-gray-200 dark:border-gray-800 text-center w-24 bg-gray-50 dark:bg-[#0f111a] sticky top-0 z-20">
-        Lucro %
+        <ThHelp
+          label="Lucro %"
+          testId="table-help-margin"
+          helpTitle="Meta de Lucro (%)"
+          helpText="Margem de lucro líquido desejada que guia o cálculo dos preços sugeridos nos canais."
+        />
       </th>
       <th className="p-3 border-b border-gray-200 dark:border-gray-800 text-center w-32 bg-gray-200 dark:bg-[#1f2937] text-gray-900 dark:text-white border-x border-gray-300 dark:border-gray-700 sticky top-0 z-20">
-        PV Loja
+        <ThHelp
+          label="PV Loja"
+          testId="table-help-pv-loja"
+          helpTitle="Preço de Venda Loja"
+          helpText="Preço sugerido na venda direta considerando CMV, CFI da Empresa e meta de lucro."
+        />
       </th>
       <th className="p-3 border-b border-red-100 dark:border-gray-800 bg-red-50 dark:bg-red-900/10 text-center border-l border-gray-200 dark:border-gray-800 w-20 text-red-900 dark:text-red-100 sticky top-0 z-20">
-        Ifood %
+        <ThHelp
+          label="Ifood %"
+          testId="table-help-ifood-fee"
+          helpTitle="Comissão iFood (%)"
+          helpText="Taxa base de comissão cobrada pelo iFood conforme o plano do produto."
+        />
       </th>
       <th className="p-3 border-b border-red-100 dark:border-gray-800 bg-red-50 dark:bg-red-900/10 text-center w-20 text-red-900 dark:text-red-100 sticky top-0 z-20">
-        Online %
+        <ThHelp
+          label="Online %"
+          testId="table-help-ifood-online"
+          helpTitle="Pagamento Online iFood (%)"
+          helpText="Taxa adicional de pagamento via aplicativo ou carteira no iFood."
+        />
       </th>
       <th className="p-3 border-b border-red-100 dark:border-gray-800 bg-red-50 dark:bg-red-900/10 text-center w-20 text-red-900 dark:text-red-100 sticky top-0 z-20">
-        Antec. %
+        <ThHelp
+          label="Antec. %"
+          testId="table-help-ifood-antec"
+          helpTitle="Antecipação iFood (%)"
+          helpText="Taxa extra aplicada quando há antecipação de repasse no iFood."
+        />
       </th>
       <th className="p-3 border-b border-red-100 dark:border-gray-800 bg-red-50 dark:bg-red-900/10 text-center w-24 text-red-900 dark:text-red-100 sticky top-0 z-20">
-        Entrega R$
+        <ThHelp
+          label="Entrega R$"
+          testId="table-help-ifood-delivery"
+          helpTitle="Entrega iFood (R$)"
+          helpText="Custo fixo de entrega repassado no preço sugerido do iFood."
+        />
       </th>
       <th className="p-3 border-b border-red-100 dark:border-gray-800 bg-red-50 dark:bg-red-900/10 text-center w-24 text-red-900 dark:text-red-100 sticky top-0 z-20">
-        Cupom R$
+        <ThHelp
+          label="Cupom R$"
+          testId="table-help-ifood-coupon"
+          helpTitle="Cupom da Loja no iFood (R$)"
+          helpText="Desconto médio custeado pelo restaurante embutido no preço sugerido do iFood."
+        />
       </th>
       <th className="p-3 border-b border-red-200 dark:border-gray-800 bg-[#E53935] text-center text-white font-bold border-x border-red-300 dark:border-red-800 w-32 sticky top-0 z-20">
-        <div className="flex items-center justify-center gap-1.5">
+        <div className="flex items-center justify-center gap-1">
           <IFoodLogo className="w-4 h-4 shrink-0" />
           <span>PV Ifood</span>
+          <ContextualHelp
+            testId="table-help-pv-ifood"
+            title="Preço Sugerido iFood"
+            text="Preço final calculado para preservar sua meta de lucro após CMV, CFI e taxas do iFood."
+            tone="onActive"
+          />
         </div>
       </th>
       <th className="p-3 border-b border-purple-100 dark:border-gray-800 bg-purple-50 dark:bg-purple-900/10 text-center w-24 text-purple-900 dark:text-purple-100 sticky top-0 z-20">
-        CI (R$)
+        <ThHelp
+          label="CI (R$)"
+          testId="table-help-ifood-ci"
+          helpTitle="Cupom Inteligente / CI (R$)"
+          helpText="Valor de subsídio aplicado para calcular o preço sugerido da coluna PV CI no iFood."
+        />
       </th>
       <th className="p-3 border-b border-purple-200 dark:border-gray-800 bg-[#B71C1C] text-center text-white font-bold border-x border-purple-300 dark:border-purple-800 w-32 sticky top-0 z-20">
-        <div className="flex items-center justify-center gap-1.5">
+        <div className="flex items-center justify-center gap-1">
           <IFoodLogo className="w-4 h-4 shrink-0 opacity-90" />
           <span>PV CI</span>
+          <ContextualHelp
+            testId="table-help-pv-ci"
+            title="Preço com Cupom Inteligente"
+            text="Preço sugerido considerando a estratégia de Cupom Inteligente (CI) no iFood."
+            tone="onActive"
+          />
         </div>
       </th>
       <th className="p-3 border-b border-yellow-105 dark:border-gray-800 bg-yellow-50 dark:bg-yellow-900/10 text-center w-20 text-yellow-900 dark:text-yellow-100 sticky top-0 z-20">
-        Taxa %
+        <ThHelp
+          label="Taxa %"
+          testId="table-help-food99-fee"
+          helpTitle="Comissão 99Food (%)"
+          helpText="Comissão base da 99Food aplicada ao cálculo da tabela."
+        />
       </th>
       <th className="p-3 border-b border-yellow-105 dark:border-gray-800 bg-yellow-50 dark:bg-yellow-900/10 text-center w-20 text-yellow-900 dark:text-yellow-100 sticky top-0 z-20">
-        Online %
+        <ThHelp
+          label="Online %"
+          testId="table-help-food99-online"
+          helpTitle="Pagamento Online 99Food (%)"
+          helpText="Taxa de processamento online de pagamentos na 99Food."
+        />
       </th>
       <th className="p-3 border-b border-yellow-105 dark:border-gray-800 bg-yellow-50 dark:bg-yellow-900/10 text-center w-24 text-yellow-900 dark:text-yellow-100 sticky top-0 z-20">
-        Entrega R$
+        <ThHelp
+          label="Entrega R$"
+          testId="table-help-food99-delivery"
+          helpTitle="Entrega 99Food (R$)"
+          helpText="Custo fixo de entrega usado na coluna base da 99Food."
+        />
       </th>
       <th className="p-3 border-b border-yellow-105 dark:border-gray-800 bg-yellow-50 dark:bg-yellow-900/10 text-center w-20 text-yellow-900 dark:text-yellow-100 sticky top-0 z-20">
-        Antec. %
+        <ThHelp
+          label="Antec. %"
+          testId="table-help-food99-antec"
+          helpTitle="Antecipação 99Food (%)"
+          helpText="Taxa de antecipação de repasse contratada na 99Food."
+        />
       </th>
       <th className="p-3 border-b border-yellow-105 dark:border-gray-800 bg-yellow-50 dark:bg-yellow-900/10 text-center w-24 text-yellow-900 dark:text-yellow-100 sticky top-0 z-20">
-        Cupom R$
+        <ThHelp
+          label="Cupom R$"
+          testId="table-help-food99-coupon"
+          helpTitle="Cupom 99Food (R$)"
+          helpText="Desconto em R$ assumido pelo restaurante na precificação base da 99Food."
+        />
       </th>
       <th className="p-3 border-b border-yellow-200 dark:border-gray-800 bg-[#FBC02D] text-center text-white font-bold border-x border-yellow-300 dark:border-yellow-700 w-32 sticky top-0 z-20">
-        <div className="flex items-center justify-center gap-1.5 text-black">
+        <div className="flex items-center justify-center gap-1 text-black">
           <Food99Logo className="w-4 h-4 shrink-0" />
           <span>PV 99Food</span>
+          <ContextualHelp
+            testId="table-help-pv-food99"
+            title="Preço Sugerido 99Food"
+            text="Preço sugerido na 99Food na visão em tabela. Use a Visão por Produto para simular faixas de distância, campanhas e acréscimo de 5%."
+            tone="onActive"
+          />
         </div>
       </th>
       <th className="p-3 border-b border-green-100 dark:border-gray-800 bg-green-50 dark:bg-green-900/10 text-center w-20 text-green-900 dark:text-green-100 sticky top-0 z-20">
-        Taxa %
+        <ThHelp
+          label="Taxa %"
+          testId="table-help-keeta-fee"
+          helpTitle="Comissão Keeta (%)"
+          helpText="Comissão base da Keeta configurada para o produto."
+        />
       </th>
       <th className="p-3 border-b border-green-100 dark:border-gray-800 bg-green-50 dark:bg-green-900/10 text-center w-20 text-green-900 dark:text-green-100 sticky top-0 z-20">
-        Online %
+        <ThHelp
+          label="Online %"
+          testId="table-help-keeta-online"
+          helpTitle="Pagamento Online Keeta (%)"
+          helpText="Taxa de processamento online na Keeta."
+        />
       </th>
       <th className="p-3 border-b border-green-100 dark:border-gray-800 bg-green-50 dark:bg-green-900/10 text-center w-24 text-green-900 dark:text-green-100 sticky top-0 z-20">
-        Entrega R$
+        <ThHelp
+          label="Entrega R$"
+          testId="table-help-keeta-delivery"
+          helpTitle="Entrega Keeta (R$)"
+          helpText="Custo fixo de entrega usado na tabela para a Keeta."
+        />
       </th>
       <th className="p-3 border-b border-green-100 dark:border-gray-800 bg-green-50 dark:bg-green-900/10 text-center w-20 text-green-900 dark:text-green-100 sticky top-0 z-20">
-        Antec. %
+        <ThHelp
+          label="Antec. %"
+          testId="table-help-keeta-antec"
+          helpTitle="Antecipação Keeta (%)"
+          helpText="Taxa de antecipação contratada na Keeta."
+        />
       </th>
       <th className="p-3 border-b border-green-100 dark:border-gray-800 bg-green-50 dark:bg-green-900/10 text-center w-24 text-green-900 dark:text-green-100 sticky top-0 z-20">
-        Cupom R$
+        <ThHelp
+          label="Cupom R$"
+          testId="table-help-keeta-coupon"
+          helpTitle="Cupom Keeta (R$)"
+          helpText="Valor de cupom embutido no cálculo da tabela para a Keeta."
+        />
       </th>
       <th className="p-3 border-b border-green-200 dark:border-gray-800 bg-[#43A047] text-center text-white font-bold border-x border-green-300 dark:border-green-700 w-32 sticky top-0 z-20">
-        <div className="flex items-center justify-center gap-1.5">
+        <div className="flex items-center justify-center gap-1">
           <KeetaLogo className="w-4 h-4 shrink-0" />
           <span>PV Keeta</span>
+          <ContextualHelp
+            testId="table-help-pv-keeta"
+            title="Preço Sugerido Keeta"
+            text="Preço sugerido base na Keeta. Use a Visão por Produto para simular Logística Keeta/própria, faixas de distância, 4 modos de frete e cupons."
+            tone="onActive"
+          />
         </div>
       </th>
     </tr>
@@ -303,7 +441,13 @@ const Pricing: React.FC = () => {
     const product = sortedProducts.find((p) => p.id === productId);
     if (!product) return;
     const newPricing = { ...(product.pricing || {}) };
-    delete newPricing[channel];
+    if (channel === 'food99' && newPricing.food99?.practicedPrice !== undefined) {
+      newPricing.food99 = { practicedPrice: newPricing.food99.practicedPrice };
+    } else if (channel === 'keeta' && newPricing.keeta?.practicedPrice !== undefined) {
+      newPricing.keeta = { practicedPrice: newPricing.keeta.practicedPrice };
+    } else {
+      delete newPricing[channel];
+    }
     updateProduct(productId, { pricing: newPricing });
   };
 
@@ -618,14 +762,21 @@ const Pricing: React.FC = () => {
             </button>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setShowGlobalConfigModal(true)}
-            className="px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 hover:bg-gray-50 dark:hover:bg-gray-800 text-xs font-bold text-gray-700 dark:text-gray-200 flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-sm transition-colors cursor-pointer"
-          >
-            <Settings size={15} className="text-gray-500 dark:text-gray-400" />
-            <span>Taxas Globais</span>
-          </button>
+          <div className="inline-flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setShowGlobalConfigModal(true)}
+              className="px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 hover:bg-gray-50 dark:hover:bg-gray-800 text-xs font-bold text-gray-700 dark:text-gray-200 flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-sm transition-colors cursor-pointer"
+            >
+              <Settings size={15} className="text-gray-500 dark:text-gray-400" />
+              <span>Taxas Globais</span>
+            </button>
+            <ContextualHelp
+              testId="pricing-page-help-global-config"
+              title="Taxas Globais dos Marketplaces"
+              text="Abre as configurações padrão de iFood, 99Food e Keeta desta loja, incluindo faixas de distância, campanhas e bases de taxa."
+            />
+          </div>
 
           <ExportReportButton
             onExportPDF={() => {
@@ -705,6 +856,14 @@ const Pricing: React.FC = () => {
           onUpdateFixedPrice={handleUpdateFixedPrice}
           onOpenGlobalConfig={() => setShowGlobalConfigModal(true)}
           onSwitchToTable={() => setViewMode('table')}
+          onSaveGlobalKeetaBands={(bands) =>
+            updatePlatformConfig({
+              keeta: {
+                ...platformConfig.keeta,
+                distanceBands: bands,
+              },
+            })
+          }
         />
       )}
 
@@ -735,9 +894,16 @@ const Pricing: React.FC = () => {
 
             <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
               <div className="md:col-span-5 space-y-1">
-                <label className="text-[9px] uppercase font-bold tracking-wider text-gray-500 dark:text-gray-400 block px-0.5">
-                  Coluna para Alteração
-                </label>
+                <div className="flex items-center gap-1 px-0.5">
+                  <label className="text-[9px] uppercase font-bold tracking-wider text-gray-500 dark:text-gray-400">
+                    Coluna para Alteração
+                  </label>
+                  <ContextualHelp
+                    testId="pricing-bulk-help-column"
+                    title="Coluna para ajuste em lote"
+                    text="Selecione qual coluna da tabela (meta de lucro, comissão, online, antecipação, entrega ou cupom) será atualizada em todos os produtos."
+                  />
+                </div>
                 <select
                   value={selectedBulkKey}
                   onChange={(e) => setSelectedBulkKey(e.target.value)}
@@ -752,9 +918,16 @@ const Pricing: React.FC = () => {
               </div>
 
               <div className="md:col-span-3 space-y-1">
-                <label className="text-[9px] uppercase font-bold tracking-wider text-gray-500 dark:text-gray-400 block px-0.5">
-                  Novo Valor ({bulkColumnsList.find((c) => c.key === selectedBulkKey)?.unit})
-                </label>
+                <div className="flex items-center gap-1 px-0.5">
+                  <label className="text-[9px] uppercase font-bold tracking-wider text-gray-500 dark:text-gray-400">
+                    Novo Valor ({bulkColumnsList.find((c) => c.key === selectedBulkKey)?.unit})
+                  </label>
+                  <ContextualHelp
+                    testId="pricing-bulk-help-value"
+                    title="Novo valor em lote"
+                    text="Informe o valor numérico (inclusive 0) que substituirá a coluna selecionada em todos os itens do cardápio."
+                  />
+                </div>
                 <div className="relative">
                   {bulkColumnsList.find((c) => c.key === selectedBulkKey)?.unit === 'R$' && (
                     <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 font-bold text-xs font-mono">
@@ -779,12 +952,12 @@ const Pricing: React.FC = () => {
                 </div>
               </div>
 
-              <div className="md:col-span-4">
+              <div className="md:col-span-4 flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={handleApplyBulkUpdate}
                   disabled={!bulkValString}
-                  className={`w-full uppercase text-[10px] font-black tracking-widest py-3.5 px-4 rounded-xl flex items-center justify-center gap-2 transition duration-200 border shadow-sm ${
+                  className={`flex-1 uppercase text-[10px] font-black tracking-widest py-3.5 px-4 rounded-xl flex items-center justify-center gap-2 transition duration-200 border shadow-sm ${
                     bulkValString
                       ? 'bg-purple-600 dark:bg-purple-700 hover:bg-purple-700 dark:hover:bg-purple-600 hover:border-purple-700 text-white border-transparent cursor-pointer'
                       : 'bg-gray-100 dark:bg-gray-800 text-gray-400 border-gray-200 dark:border-gray-800 cursor-not-allowed'
@@ -793,6 +966,11 @@ const Pricing: React.FC = () => {
                   <Calculator size={14} />
                   Aplicar a Todos os Lanches
                 </button>
+                <ContextualHelp
+                  testId="pricing-bulk-help-apply"
+                  title="Aplicar ajuste em lote"
+                  text="Abre a confirmação antes de gravar o novo valor em todos os produtos cadastrados."
+                />
               </div>
             </div>
 

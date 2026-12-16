@@ -34,12 +34,20 @@ import { OnboardingModal } from './components/OnboardingModal';
 import { UpdateNotification } from './components/UpdateNotification';
 import { StoreInfo, GlobalState, Ingredient, Product, Expense, MonthlyData, CfiConfig, PlatformConfig, Category, Supplier, MenuCategory, Combo, FixedCostMode, Collaborator, CollaboratorPayment, CollaboratorMeal, VariableCost } from './types';
 import { INITIAL_STATE, EMPTY_STATE, BACKGROUND_PALETTE, INITIAL_MENU_CATEGORIES, INITIAL_INGREDIENT_CATEGORIES } from './constants';
+import { sanitizeFood99PlatformConfig, sanitizeFood99ProductPricing } from './components/pricing/food99Calc';
+import { sanitizeKeetaPlatformConfig, sanitizeKeetaProductPricing } from './components/pricing/keetaCalc';
 import backupData from './backup_data.json';
-import { useAuth } from './context/AuthContext';
+import { useAuth, computeEffectiveProfileState } from './context/AuthContext';
+import {
+  parseFlexibleSubscriptionDateMs,
+  formatSubscriptionDatePtBr,
+  evaluateSubscriptionStateDetailed,
+  resolveEffectiveTrialEndMs,
+  canLoadTenantStores
+} from './utils/subscriptionDates';
 import { db } from './firebase';
 import { collection, doc, getDocs, setDoc, deleteDoc } from 'firebase/firestore';
 import { AuthScreen } from './components/AuthScreen';
-import { SubscriptionBlockScreen } from './components/SubscriptionBlockScreen';
 import { LogOut, Users, Shield, ArrowLeftRight, Loader, Menu, AlertTriangle, ShieldCheck, Trash2 } from 'lucide-react';
 import { purgeAllSalesDataAndBrendiOrders } from './services/salesDataService';
 import { isCorruptedBrendiImportTransaction } from './utils/brendiReportParser';
@@ -144,20 +152,8 @@ const sanitizeGlobalState = (data: any): GlobalState => {
                 ciValue: fixMoney(p.pricing.ifood.ciValue),
                 coupon: fixMoney(p.pricing.ifood.coupon)
             } : undefined,
-            food99: p.pricing.food99 ? {
-                fee: fixPercent(p.pricing.food99.fee),
-                onlinePayment: fixPercent(p.pricing.food99.onlinePayment),
-                anticipation: fixPercent(p.pricing.food99.anticipation),
-                delivery: fixMoney(p.pricing.food99.delivery),
-                coupon: fixMoney(p.pricing.food99.coupon)
-            } : undefined,
-            keeta: p.pricing.keeta ? {
-                fee: fixPercent(p.pricing.keeta.fee),
-                onlinePayment: fixPercent(p.pricing.keeta.onlinePayment),
-                anticipation: fixPercent(p.pricing.keeta.anticipation),
-                delivery: fixMoney(p.pricing.keeta.delivery),
-                coupon: fixMoney(p.pricing.keeta.coupon)
-            } : undefined
+            food99: sanitizeFood99ProductPricing(p.pricing.food99),
+            keeta: sanitizeKeetaProductPricing(p.pricing.keeta)
         } : undefined
       }))
     : [];
@@ -223,18 +219,8 @@ const sanitizeGlobalState = (data: any): GlobalState => {
           delivery: fixMoney(safeData.platformConfig?.ifood?.delivery ?? 4.0),
           ciValue: fixMoney(safeData.platformConfig?.ifood?.ciValue ?? 5.0)
       },
-      food99: {
-          fee: fixPercent(safeData.platformConfig?.food99?.fee ?? 8.9),
-          onlinePayment: fixPercent(safeData.platformConfig?.food99?.onlinePayment ?? 3.2),
-          anticipation: fixPercent(safeData.platformConfig?.food99?.anticipation ?? 0),
-          delivery: fixMoney(safeData.platformConfig?.food99?.delivery ?? 4.0)
-      },
-      keeta: {
-          fee: fixPercent(safeData.platformConfig?.keeta?.fee ?? 8.9),
-          onlinePayment: fixPercent(safeData.platformConfig?.keeta?.onlinePayment ?? 3.2),
-          anticipation: fixPercent(safeData.platformConfig?.keeta?.anticipation ?? 0),
-          delivery: fixMoney(safeData.platformConfig?.keeta?.delivery ?? 4.0)
-      }
+      food99: sanitizeFood99PlatformConfig(safeData.platformConfig?.food99),
+      keeta: sanitizeKeetaPlatformConfig(safeData.platformConfig?.keeta)
   };
 
   // 8. Categories & Suppliers
@@ -559,10 +545,10 @@ const AppContent: React.FC<AppContentProps> = ({ onLogout, bgColor, onBgColorCha
   const { profile } = useAuth();
 
   const diffDays = React.useMemo(() => {
-    if (!profile || profile.status !== 'trial' || !profile.trialEnd) return null;
-    const now = new Date();
-    const end = new Date(profile.trialEnd);
-    const diffTime = end.getTime() - now.getTime();
+    if (!profile || profile.status !== 'trial') return null;
+    const endMs = resolveEffectiveTrialEndMs(profile);
+    if (Number.isNaN(endMs)) return null;
+    const diffTime = endMs - Date.now();
     return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
   }, [profile]);
 
@@ -737,89 +723,113 @@ const AppContent: React.FC<AppContentProps> = ({ onLogout, bgColor, onBgColorCha
 };
 
 const App: React.FC = () => {
-  const { user, profile, loading: authLoading, emulatedUser, setEmulatedUser, clients, signOut, checkAccess, updateProfile } = useAuth();
+  const {
+    user,
+    profile,
+    profileStatus,
+    profileError,
+    loading: authLoading,
+    emulatedUser,
+    setEmulatedUser,
+    clients,
+    signOut,
+    refreshProfile,
+    retryProfileLoad
+  } = useAuth();
   const [selectedStoreId, setSelectedStoreId] = useState<string | null>(null);
   const [dbLoading, setDbLoading] = useState(false);
   const [stores, setStores] = useState<StoreInfo[]>([]);
   const [storesData, setStoresData] = useState<Record<string, GlobalState>>({});
   const [showOfflineFallback, setShowOfflineFallback] = useState(false);
   const [isPurgingSales, setIsPurgingSales] = useState(false);
+  const [isRetryingProfile, setIsRetryingProfile] = useState(false);
 
-  // States and effects for Stone subscription checkout simulations
-  const [showSimulatedModal, setShowSimulatedModal] = useState(false);
-  const [simulatedPlan, setSimulatedPlan] = useState<string | null>(null);
-  const [simulatedUserId, setSimulatedUserId] = useState<string | null>(null);
-  const [simulatedBillingCycle, setSimulatedBillingCycle] = useState<string | null>(null);
+  // Payment return verification state (never trusts ?payment_status=success alone)
+  const [pendingPaymentReturn, setPendingPaymentReturn] = useState(false);
+  const [paymentVerificationMessage, setPaymentVerificationMessage] = useState<string | null>(null);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
-  const [simulatingPayment, setSimulatingPayment] = useState(false);
+  const [renewingPlanId, setRenewingPlanId] = useState<string | null>(null);
+  const [renewError, setRenewError] = useState<string | null>(null);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
-      const simulated = params.get('simulated_checkout');
-      const userIdParam = params.get('userId');
-      const planParam = params.get('plan');
-      const billingCycleParam = params.get('billingCycle');
       const paymentStatus = params.get('payment_status');
+      const simulated = params.get('simulated_checkout');
 
-      if (simulated === 'true' && userIdParam && planParam) {
-        setSimulatedUserId(userIdParam);
-        setSimulatedPlan(planParam);
-        setSimulatedBillingCycle(billingCycleParam || 'monthly');
-        setShowSimulatedModal(true);
-      } else if (paymentStatus === 'success') {
-        setShowSuccessModal(true);
-        const newUrl = window.location.pathname;
-        window.history.replaceState({}, document.title, newUrl);
+      if (paymentStatus === 'success') {
+        setPendingPaymentReturn(true);
+        window.history.replaceState({}, document.title, window.location.pathname);
+      } else if (simulated === 'true') {
+        // Ignore legacy client-side simulated checkout URL params and clean URL
+        window.history.replaceState({}, document.title, window.location.pathname);
       }
     }
   }, []);
 
-  const handleConfirmSimulatedPayment = async () => {
-    if (!simulatedUserId || !simulatedPlan) return;
-    setSimulatingPayment(true);
-    try {
-      const now = new Date();
-      const days = simulatedBillingCycle === 'yearly' ? 365 : 30;
-      const expiryDate = new Date(now.getTime() + days * 24 * 60 * 60 * 1000).toISOString();
-      
-      const maxStoresMap: Record<string, number> = {
-        starter: 1,
-        growth: 5,
-        pro: 999
+  useEffect(() => {
+    if (!pendingPaymentReturn || !user) return;
+    let cancelled = false;
+
+    const verifyPaymentWithServer = async () => {
+      const checkOnce = async (): Promise<boolean> => {
+        try {
+          const token = await user.getIdToken();
+          const res = await fetch('/api/subscription-status', {
+            headers: { Authorization: `Bearer ${token}` }
+          });
+          if (res.ok) {
+            const data = await res.json();
+            if (data.verifiedByServer && data.status === 'active' && data.isAccessActive) {
+              await refreshProfile();
+              return true;
+            }
+          }
+        } catch {
+          // Fall back to direct server Firestore read below
+        }
+
+        try {
+          const latest = await refreshProfile();
+          if (latest) {
+            const state = computeEffectiveProfileState(latest);
+            if (latest.status === 'active' && state.isAccessActive) {
+              return true;
+            }
+          }
+        } catch {
+          // Keep polling briefly
+        }
+        return false;
       };
-      const maxStores = maxStoresMap[simulatedPlan.toLowerCase()] || 1;
 
-      // Escreve diretamente utilizando a instância autenticada do Firestore no cliente
-      const userRef = doc(db, "users", simulatedUserId);
-      await setDoc(userRef, {
-        plan: simulatedPlan.toLowerCase(),
-        status: "active",
-        planExpiry: expiryDate,
-        maxStores: maxStores
-      }, { merge: true });
-
-      if (updateProfile) {
-        await updateProfile({
-          plan: simulatedPlan as any,
-          status: 'active',
-          planExpiry: expiryDate,
-          maxStores: maxStores
-        });
+      for (let attempt = 0; attempt < 4; attempt++) {
+        if (cancelled) return;
+        const confirmed = await checkOnce();
+        if (confirmed) {
+          if (!cancelled) {
+            setPendingPaymentReturn(false);
+            setPaymentVerificationMessage(null);
+            setShowSuccessModal(true);
+          }
+          return;
+        }
+        await new Promise((r) => setTimeout(r, 2000));
       }
 
-      setShowSimulatedModal(false);
-      setShowSuccessModal(true);
-      
-      const newUrl = window.location.pathname;
-      window.history.replaceState({}, document.title, newUrl);
-    } catch (err: any) {
-      console.error("Erro na simulação direta pelo cliente:", err);
-      alert(`Falha ao processar simulação de faturamento diretamente no banco: ${err.message || err}`);
-    } finally {
-      setSimulatingPayment(false);
-    }
-  };
+      if (!cancelled) {
+        setPendingPaymentReturn(false);
+        setPaymentVerificationMessage(
+          'Pagamento ainda não confirmado pelo gateway. Assim que a Stone/Pagar.me concluir o processamento do webhook, seu acesso será liberado automaticamente.'
+        );
+      }
+    };
+
+    verifyPaymentWithServer();
+    return () => {
+      cancelled = true;
+    };
+  }, [pendingPaymentReturn, user, refreshProfile]);
   
   const [bgColor, setBgColor] = useState(() => {
     if (typeof window !== 'undefined') {
@@ -896,10 +906,46 @@ const App: React.FC = () => {
   };
 
   const activeUserId = emulatedUser ? emulatedUser.userId : (user ? user.uid : null);
+  const canLoadStores = canLoadTenantStores({
+    authLoading,
+    hasUser: Boolean(user),
+    activeUserId,
+    userEmail: user?.email,
+    profileStatus,
+    profile
+  });
+  const loadedStoresKeyRef = useRef<string | null>(null);
 
-  // Load stores from Firestore when active user ID changes (auth state or emulation changes)
+  // Load stores from Firestore only when authenticated, profile resolved, and access active
   useEffect(() => {
-    if (!activeUserId) return;
+    if (!activeUserId) {
+      loadedStoresKeyRef.current = null;
+      setStores([]);
+      setStoresData({});
+      setSelectedStoreId(null);
+      setDbLoading(false);
+      setShowOfflineFallback(false);
+      return;
+    }
+
+    if (profileStatus === 'error' || profileStatus === 'missing') {
+      loadedStoresKeyRef.current = null;
+      setStores([]);
+      setStoresData({});
+      setSelectedStoreId(null);
+      setDbLoading(false);
+      setShowOfflineFallback(false);
+      return;
+    }
+
+    if (!canLoadStores) {
+      setDbLoading(false);
+      return;
+    }
+
+    if (loadedStoresKeyRef.current === activeUserId) {
+      return;
+    }
 
     let isMounted = true;
     setShowOfflineFallback(false);
@@ -1017,6 +1063,7 @@ const App: React.FC = () => {
         }
       } finally {
         if (isMounted) {
+          loadedStoresKeyRef.current = activeUserId;
           setDbLoading(false);
           clearTimeout(fallbackTimer);
         }
@@ -1066,7 +1113,7 @@ const App: React.FC = () => {
       isMounted = false;
       clearTimeout(fallbackTimer);
     };
-  }, [activeUserId]);
+  }, [activeUserId, canLoadStores, profileStatus]);
 
   // Firestore background real-time synchronization queue (Debounced write)
   const pendingSaveRef = useRef<Record<string, NodeJS.Timeout>>({});
@@ -1332,21 +1379,96 @@ const App: React.FC = () => {
     return <AuthScreen />;
   }
 
-  // 2.5 Subscription Expired/Cancelled Interception
+  // 2.4 Profile Read / Connectivity Failure Screen (never fail-open as trial and never falsely claim expired/cancelled)
   const isDefaultAdmin = user.email?.toLowerCase().trim() === 'espacocarreiro@gmail.com';
-  const isExpiredByDate = profile?.planExpiry ? (new Date().getTime() > new Date(profile.planExpiry).getTime()) : false;
-  
-  if (!isDefaultAdmin && profile?.plan !== 'admin' && (profile?.status === 'expired' || profile?.status === 'cancelled' || isExpiredByDate)) {
-    const handleRenew = async (plan: 'starter' | 'growth' | 'pro', maxStores: number) => {
-      if (updateProfile) {
-        const now = new Date();
-        const planExpiry = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString();
-        await updateProfile({
-          plan,
-          status: 'active',
-          planExpiry,
-          maxStores
+  if (!isDefaultAdmin && (profileStatus === 'error' || profileStatus === 'missing' || !profile)) {
+    const handleRetryProfile = async () => {
+      setIsRetryingProfile(true);
+      try {
+        await retryProfileLoad();
+      } finally {
+        setIsRetryingProfile(false);
+      }
+    };
+
+    return (
+      <div className="min-h-screen w-full bg-slate-950 text-white flex flex-col justify-between p-6 md:p-12 font-sans">
+        <div className="max-w-lg w-full mx-auto my-auto bg-slate-900/70 border border-slate-800 rounded-3xl p-8 shadow-2xl space-y-6 text-center">
+          <div className="w-14 h-14 mx-auto rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400">
+            <AlertTriangle className="w-7 h-7" />
+          </div>
+          <div className="space-y-2">
+            <h1 className="text-xl md:text-2xl font-black uppercase tracking-tight text-white">
+              {profileStatus === 'missing'
+                ? 'Perfil da conta não localizado'
+                : 'Instabilidade temporária ao validar acesso'}
+            </h1>
+            <p className="text-sm text-slate-300 leading-relaxed">
+              {profileError ||
+                'Não foi possível confirmar os dados da sua assinatura neste momento por uma falha temporária de leitura ou conexão. Sua conta não foi marcada como cancelada ou expirada.'}
+            </p>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-3 pt-2">
+            <button
+              onClick={handleRetryProfile}
+              disabled={isRetryingProfile}
+              className="flex-1 py-3 px-5 rounded-xl bg-brand-yellow hover:bg-yellow-400 text-slate-950 font-black text-xs uppercase tracking-wider transition disabled:opacity-60"
+            >
+              {isRetryingProfile ? 'Verificando novamente...' : 'Tentar Novamente'}
+            </button>
+            <button
+              onClick={() => signOut()}
+              className="py-3 px-5 rounded-xl bg-slate-950 hover:bg-slate-900 border border-slate-800 text-slate-300 font-bold text-xs uppercase tracking-wider transition"
+            >
+              Sair da Conta
+            </button>
+          </div>
+        </div>
+        <div className="text-center text-xs text-slate-600">
+          Cardápio Blindado © 2026
+        </div>
+      </div>
+    );
+  }
+
+  // 2.5 Subscription Expired/Cancelled Interception
+  const detailedSub = profile
+    ? evaluateSubscriptionStateDetailed(profile)
+    : { isAdmin: isDefaultAdmin, effectiveStatus: 'expired' as const, isAccessActive: false, reason: 'unknown_status' as const };
+  const effectiveSub = profile
+    ? computeEffectiveProfileState(profile)
+    : { isAdmin: isDefaultAdmin, effectiveStatus: 'expired' as const, isAccessActive: false };
+
+  if (!isDefaultAdmin && !effectiveSub.isAdmin && !effectiveSub.isAccessActive) {
+    const handleRenew = async (plan: 'starter' | 'growth' | 'pro') => {
+      setRenewError(null);
+      setRenewingPlanId(plan);
+      try {
+        const idToken = await user.getIdToken();
+        const response = await fetch('/api/create-payment', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${idToken}`
+          },
+          body: JSON.stringify({
+            plan,
+            billingCycle: 'monthly'
+          })
         });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(data.error || 'Não foi possível iniciar o checkout com a Stone/Pagar.me.');
+        }
+        if (typeof data.checkout_url === 'string' && /^https?:\/\//i.test(data.checkout_url)) {
+          window.location.href = data.checkout_url;
+        } else {
+          throw new Error('Link de checkout inválido recebido do servidor.');
+        }
+      } catch (err: any) {
+        setRenewError(err?.message || 'Erro ao iniciar pagamento.');
+      } finally {
+        setRenewingPlanId(null);
       }
     };
     
@@ -1373,19 +1495,26 @@ const App: React.FC = () => {
               <p className="text-sm md:text-base text-slate-300 leading-relaxed max-w-2xl">
                 Detectamos que a assinatura do seu restaurante venceu ou não foi identificada. Para continuar utilizando as ferramentas de inteligência do iFood Hits e da Balança de Buffet, clique no botão abaixo para renovar seu plano com total segurança via Stone.
               </p>
+
+              {renewError && (
+                <div className="w-full max-w-xl bg-red-500/10 border border-red-500/30 text-red-300 text-xs font-semibold px-4 py-3 rounded-xl">
+                  {renewError}
+                </div>
+              )}
             </div>
 
             {/* Quick Pricing Grid inside the block screen */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4">
               {[
-                { id: 'starter' as const, name: 'BLINDADO', price: 'R$ 49,90/mês', stores: 1, maxStores: 1, desc: '1 Restaurante' },
-                { id: 'growth' as const, name: 'BLINDADO PLUS', price: 'R$ 79,90/mês', stores: 5, maxStores: 5, desc: 'Até 5 Filiais' },
-                { id: 'pro' as const, name: 'BLINDADO PRO', price: 'R$ 129,90/mês', stores: 999, maxStores: 999, desc: 'Filiais Ilimitadas' },
+                { id: 'starter' as const, name: 'BLINDADO', price: 'R$ 49,90/mês', desc: '1 Restaurante' },
+                { id: 'growth' as const, name: 'BLINDADO PLUS', price: 'R$ 79,90/mês', desc: 'Até 5 Filiais' },
+                { id: 'pro' as const, name: 'BLINDADO PRO', price: 'R$ 129,90/mês', desc: 'Filiais Ilimitadas' },
               ].map((p) => (
                 <button
                   key={p.id}
-                  onClick={() => handleRenew(p.id, p.maxStores)}
-                  className="bg-slate-950/60 hover:bg-slate-950 border border-slate-800 hover:border-brand-yellow/50 rounded-2xl p-5 text-left transition duration-200 group relative flex flex-col justify-between h-40"
+                  disabled={renewingPlanId !== null}
+                  onClick={() => handleRenew(p.id)}
+                  className="bg-slate-950/60 hover:bg-slate-950 border border-slate-800 hover:border-brand-yellow/50 rounded-2xl p-5 text-left transition duration-200 group relative flex flex-col justify-between h-40 disabled:opacity-50"
                 >
                   <div className="space-y-1.5">
                     <div className="flex justify-between items-center">
@@ -1396,7 +1525,7 @@ const App: React.FC = () => {
                     <p className="text-[11px] text-slate-400">{p.desc}</p>
                   </div>
                   <div className="w-full py-2 bg-slate-900 hover:bg-brand-yellow hover:text-slate-950 text-white font-black text-[10px] uppercase tracking-wider rounded-lg text-center transition-colors">
-                    Renovar Agora
+                    {renewingPlanId === p.id ? 'Abrindo Checkout...' : 'Renovar Agora'}
                   </div>
                 </button>
               ))}
@@ -1407,7 +1536,14 @@ const App: React.FC = () => {
                 <div className="text-left">
                   <p className="text-xs text-slate-500 font-medium">Logado como: <strong className="text-slate-400 font-mono">{user.email}</strong></p>
                   {profile?.planExpiry && (
-                    <p className="text-[10px] text-slate-500">Expiração detectada em: {new Date(profile.planExpiry).toLocaleDateString('pt-BR')}</p>
+                    <p className="text-[10px] text-slate-500">
+                      Expiração registrada: {formatSubscriptionDatePtBr(profile.planExpiry, 'Data inválida')}
+                    </p>
+                  )}
+                  {!profile?.planExpiry && detailedSub.reason === 'trial_missing_or_invalid_date' && (
+                    <p className="text-[10px] text-amber-400">
+                      Período de teste sem data de validade confirmada. Selecione um plano ou contate o suporte.
+                    </p>
                   )}
                 </div>
               </div>
@@ -1690,72 +1826,29 @@ const App: React.FC = () => {
         </AppProvider>
       )}
 
-      {/* MODALS PARA PAGAMENTO E SIMULAÇÃO STONE */}
-      {showSimulatedModal && (
+      {/* VERIFICAÇÃO DE RETORNO DE PAGAMENTO (SOMENTE VIA SERVIDOR) */}
+      {(pendingPaymentReturn || paymentVerificationMessage) && (
         <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-6 relative overflow-hidden font-sans">
-            <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>
-            
-            <div className="text-center space-y-3">
-              <div className="mx-auto w-12 h-12 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 rounded-full flex items-center justify-center">
-                <AlertTriangle size={24} />
-              </div>
-              <h3 className="text-lg font-black text-white">Ambiente de Teste Stone</h3>
-              <p className="text-xs text-slate-400">
-                O <code className="bg-slate-950 px-1.5 py-0.5 rounded text-red-400 font-mono">STONE_SECRET_KEY</code> não está configurado. O sistema ativou o fluxo de simulação de assinatura.
-              </p>
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl text-center space-y-4 font-sans">
+            <div className="mx-auto w-12 h-12 bg-amber-500/10 border border-amber-500/30 text-amber-400 rounded-full flex items-center justify-center">
+              {pendingPaymentReturn ? <Loader className="animate-spin" size={22} /> : <AlertTriangle size={22} />}
             </div>
-
-            <div className="bg-slate-950/50 rounded-xl p-4 border border-slate-800/80 space-y-2 text-xs">
-              <div className="flex justify-between">
-                <span className="text-slate-500">ID Usuário:</span>
-                <span className="text-slate-300 font-mono font-bold">{simulatedUserId?.substring(0, 8)}...</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">Plano Escolhido:</span>
-                <span className="text-brand-yellow font-bold uppercase">{simulatedPlan}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">Valor Estimado:</span>
-                <span className="text-white font-bold">
-                  {simulatedBillingCycle === 'yearly' ? (
-                    <>
-                      {simulatedPlan === 'starter' ? 'R$ 499,00' : simulatedPlan === 'growth' ? 'R$ 799,00' : 'R$ 1.299,00'} / ano
-                    </>
-                  ) : (
-                    <>
-                      {simulatedPlan === 'starter' ? 'R$ 49,90' : simulatedPlan === 'growth' ? 'R$ 79,90' : 'R$ 129,90'} / mês
-                    </>
-                  )}
-                </span>
-              </div>
-            </div>
-
-            <div className="flex gap-3">
+            <h3 className="text-lg font-black text-white">
+              {pendingPaymentReturn ? 'Confirmando pagamento no servidor...' : 'Pagamento em processamento'}
+            </h3>
+            <p className="text-xs text-slate-400 leading-relaxed">
+              {pendingPaymentReturn
+                ? 'Aguarde enquanto validamos a confirmação oficial da Stone/Pagar.me.'
+                : paymentVerificationMessage}
+            </p>
+            {!pendingPaymentReturn && (
               <button
-                onClick={() => {
-                  setShowSimulatedModal(false);
-                  const newUrl = window.location.pathname;
-                  window.history.replaceState({}, document.title, newUrl);
-                }}
-                className="flex-1 py-3 rounded-xl border border-slate-800 hover:bg-slate-800 text-slate-400 hover:text-white transition text-xs font-bold uppercase tracking-wider"
+                onClick={() => setPaymentVerificationMessage(null)}
+                className="w-full py-3 bg-slate-800 hover:bg-slate-700 text-white rounded-xl font-bold text-xs uppercase tracking-wider transition"
               >
-                Cancelar
+                Entendido
               </button>
-              <button
-                onClick={handleConfirmSimulatedPayment}
-                disabled={simulatingPayment}
-                className="flex-1 py-3 bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition rounded-xl font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-500/10"
-              >
-                {simulatingPayment ? (
-                  <>
-                    <Loader className="animate-spin text-slate-950" size={14} /> Ativando...
-                  </>
-                ) : (
-                  'Aprovar Teste'
-                )}
-              </button>
-            </div>
+            )}
           </div>
         </div>
       )}

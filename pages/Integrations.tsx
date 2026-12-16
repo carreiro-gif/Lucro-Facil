@@ -23,6 +23,7 @@ import { db } from '../firebase';
 import { useAuth } from '../context/AuthContext';
 import { useApp } from '../context/AppContext';
 import { BrendiLogo, IFoodLogo, Food99Logo, KeetaLogo } from '../components/PlatformLogos';
+import { ContextualHelp } from '../components/pricing/ContextualHelp';
 import { 
   UserIntegrationBrendi, 
   BrendiChannelFees, 
@@ -43,7 +44,6 @@ import {
 const OFFICIAL_WEBHOOK_URL = 'https://app-cardapioblindado.vercel.app/api/brendi-webhook';
 
 const ADMIN_DEFAULT_STORE_UUID = 'af48a2e0-7850-4d49-b2f2-c254c9b5880e';
-const ADMIN_DEFAULT_WEBHOOK_SECRET = '167c191fbcdea754675e6cfade52d0485f254281c5e34b7401316ceada1fd5fa1dedba512bd46b1f1f51a26915265acd';
 
 interface IntegrationsProps {
   setActiveTab?: (tab: string) => void;
@@ -88,6 +88,7 @@ export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
   const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null);
   const [copiedUrl, setCopiedUrl] = useState(false);
   const [imgError, setImgError] = useState(false);
+  const [missingUserIdOnDoc, setMissingUserIdOnDoc] = useState(false);
 
   // Load user integration config from Firestore
   useEffect(() => {
@@ -106,23 +107,27 @@ export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
 
         if (snap.exists()) {
           const data = snap.data() || {};
+          const lacksUserId = data.userId === undefined || data.userId === null || data.userId === '';
+          if (isMounted) setMissingUserIdOnDoc(lacksUserId);
           let brendi = data.integrations?.brendi as UserIntegrationBrendi | undefined;
 
-          // For the admin user (espacocarreiro@gmail.com), pre-fill and auto-persist credentials if not present
+          // For the admin user (espacocarreiro@gmail.com), pre-fill store UUID if not present
           if (isAdminUser && (!brendi || !brendi.storeUuid)) {
             const adminCreds: UserIntegrationBrendi = {
               storeUuid: ADMIN_DEFAULT_STORE_UUID,
-              webhookSecret: ADMIN_DEFAULT_WEBHOOK_SECRET,
+              webhookSecret: brendi?.webhookSecret || '',
               active: true,
               updatedAt: new Date().toISOString(),
               channelFees: brendi?.channelFees || suggestedFees
             };
             try {
               await setDoc(userDocRef, {
+                ...(lacksUserId ? { userId: activeUserId } : {}),
                 integrations: {
                   brendi: adminCreds
                 }
               }, { merge: true });
+              if (lacksUserId && isMounted) setMissingUserIdOnDoc(false);
               brendi = adminCreds;
             } catch (persistErr) {
               console.warn('[INTEGRATIONS] Erro ao persistir credenciais do admin:', persistErr);
@@ -173,7 +178,7 @@ export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
           };
           const adminCreds: UserIntegrationBrendi = {
             storeUuid: ADMIN_DEFAULT_STORE_UUID,
-            webhookSecret: ADMIN_DEFAULT_WEBHOOK_SECRET,
+            webhookSecret: '',
             active: true,
             updatedAt: new Date().toISOString(),
             channelFees: calculatedTotals,
@@ -225,10 +230,10 @@ export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
   }, [activeUserId, isAdminUser, activeEmail, suggestedFees, suggestedDetailed]);
 
   const handleOpenModal = () => {
-    // If admin and empty, pre-fill
+    // If admin and empty, pre-fill Store UUID only (never hardcode webhook secrets in client JS)
     if (isAdminUser && !storeUuidInput) {
       setStoreUuidInput(ADMIN_DEFAULT_STORE_UUID);
-      setWebhookSecretInput(ADMIN_DEFAULT_WEBHOOK_SECRET);
+      setWebhookSecretInput(brendiConfig?.webhookSecret || '');
     } else if (brendiConfig) {
       setStoreUuidInput(brendiConfig.storeUuid || '');
       setWebhookSecretInput(brendiConfig.webhookSecret || '');
@@ -296,11 +301,18 @@ export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
       };
 
       const userDocRef = doc(db, 'users', activeUserId);
+      const shouldBackfillUserId =
+        missingUserIdOnDoc && (isAdminUser || (!emulatedUser && activeUserId === user?.uid));
       await setDoc(userDocRef, {
+        ...(shouldBackfillUserId ? { userId: activeUserId } : {}),
         integrations: {
           brendi: updatedCreds
-        }
+        },
+        updatedAt: new Date().toISOString()
       }, { merge: true });
+      if (shouldBackfillUserId) {
+        setMissingUserIdOnDoc(false);
+      }
 
       saveChannelFeesToStorage(calculatedTotals, activeUserId);
       setBrendiConfig(updatedCreds);
@@ -392,9 +404,16 @@ export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
               <Plug className="h-6 w-6" />
             </div>
             <div>
-              <h1 className="text-2xl font-black text-gray-900 dark:text-white tracking-tight uppercase">
-                INTEGRAÇÕES
-              </h1>
+              <div className="flex items-center gap-2">
+                <h1 className="text-2xl font-black text-gray-900 dark:text-white tracking-tight uppercase">
+                  INTEGRAÇÕES
+                </h1>
+                <ContextualHelp
+                  testId="integrations-help-header"
+                  title="Integrações e Taxas Reais"
+                  text="Conecte sua loja Brendi e configure as taxas exatas de cada canal para apurar o lucro líquido real dos pedidos importados."
+                />
+              </div>
               <p className="text-sm text-gray-500 dark:text-gray-400">
                 Conecte seus sistemas de PDV, cardápios digitais e delivery para sincronização automática de vendas.
               </p>
@@ -501,6 +520,12 @@ export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
                 <div className="pt-2 border-t border-gray-200/60 dark:border-gray-800/60">
                   <div className="text-[10px] font-black uppercase tracking-wider text-gray-400 mb-1.5 flex items-center justify-between">
                     <span>Taxas por Canal (Lucro Real):</span>
+                    <ContextualHelp
+                      size="sm"
+                      testId="integrations-help-channel-fees-preview"
+                      title="Resumo de Taxas por Canal"
+                      text="Soma das taxas percentuais configuradas em cada canal (comissão + pagamento online + antecipação) usada no relatório de lucro real."
+                    />
                   </div>
                   <div className="grid grid-cols-2 gap-1.5 text-[10px] font-mono">
                     <span className="bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 px-2 py-1 rounded border border-red-200/60 dark:border-red-900/40 flex items-center justify-between">
@@ -678,9 +703,17 @@ export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
             <div className="space-y-4">
               {/* Store UUID */}
               <div>
-                <label className="block text-xs font-black uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1">
-                  UUID da sua loja na Brendi <span className="text-red-500">*</span>
-                </label>
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <label className="block text-xs font-black uppercase tracking-wider text-gray-700 dark:text-gray-300">
+                    UUID da sua loja na Brendi <span className="text-red-500">*</span>
+                  </label>
+                  <ContextualHelp
+                    size="sm"
+                    testId="integrations-help-store-uuid"
+                    title="Store UUID na Brendi"
+                    text="Código único que identifica a sua loja na Brendi para vincular corretamente os pedidos recebidos via webhook."
+                  />
+                </div>
                 <input
                   type="text"
                   value={storeUuidInput}
@@ -695,9 +728,17 @@ export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
 
               {/* Webhook Secret */}
               <div>
-                <label className="block text-xs font-black uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1">
-                  Chave Secreta do Webhook
-                </label>
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <label className="block text-xs font-black uppercase tracking-wider text-gray-700 dark:text-gray-300">
+                    Chave Secreta do Webhook
+                  </label>
+                  <ContextualHelp
+                    size="sm"
+                    testId="integrations-help-webhook-secret"
+                    title="Assinatura do Webhook"
+                    text="Token secreto usado para validar que os eventos de pedido recebidos vieram legitimamente da sua integração Brendi."
+                  />
+                </div>
                 <input
                   type="text"
                   value={webhookSecretInput}
@@ -712,9 +753,17 @@ export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
 
               {/* Webhook URL to paste in Brendi */}
               <div className="pt-2 border-t border-gray-100 dark:border-gray-800">
-                <label className="block text-xs font-black uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1">
-                  URL de Destino do Webhook (Cole na Brendi)
-                </label>
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <label className="block text-xs font-black uppercase tracking-wider text-gray-700 dark:text-gray-300">
+                    URL de Destino do Webhook (Cole na Brendi)
+                  </label>
+                  <ContextualHelp
+                    size="sm"
+                    testId="integrations-help-webhook-url"
+                    title="Endpoint de Recebimento"
+                    text="Copie e cole este endereço no painel da Brendi para que cada venda concluída seja enviada automaticamente ao Cardápio Blindado."
+                  />
+                </div>
                 <div className="flex items-center gap-2">
                   <input
                     type="text"
@@ -742,9 +791,17 @@ export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
                       <Percent className="w-4 h-4" />
                     </div>
                     <div>
-                      <h4 className="font-black text-sm uppercase text-gray-900 dark:text-white">
-                        Taxas por Canal de Venda
-                      </h4>
+                      <div className="flex items-center gap-1.5">
+                        <h4 className="font-black text-sm uppercase text-gray-900 dark:text-white">
+                          Taxas por Canal de Venda
+                        </h4>
+                        <ContextualHelp
+                          size="sm"
+                          testId="integrations-help-fees-section"
+                          title="Taxas por Canal"
+                          text="Configure comissão, pagamento online, antecipação, entrega subsidiada e cupom de cada app para calcular o lucro líquido real das vendas."
+                        />
+                      </div>
                       <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold">
                         Cálculo Inteligente de Lucro Real
                       </span>
@@ -772,15 +829,23 @@ export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
                   {/* iFood */}
                   <div className="p-4 bg-gray-50 dark:bg-[#1a2333] rounded-2xl border border-gray-200 dark:border-gray-700/80 space-y-3.5">
                     <div className="flex items-center justify-between">
-                      <label className="text-xs font-black uppercase text-gray-800 dark:text-gray-200 flex items-center gap-2">
+                      <span className="text-xs font-black uppercase text-gray-800 dark:text-gray-200 flex items-center gap-2">
                         <IFoodLogo className="w-5 h-5" />
                         iFood
-                      </label>
-                      <div className="flex items-center gap-1.5 bg-red-100 dark:bg-red-950/60 border border-red-200 dark:border-red-900/60 px-2.5 py-1 rounded-lg">
-                        <span className="text-[10px] font-bold text-red-600 dark:text-red-400 uppercase">Total Calculado:</span>
-                        <span className="text-xs font-black font-mono text-red-700 dark:text-red-300">
-                          {calculateChannelTotalPercent(detailedFees.ifood).toFixed(1)}%
-                        </span>
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-1.5 bg-red-100 dark:bg-red-950/60 border border-red-200 dark:border-red-900/60 px-2.5 py-1 rounded-lg">
+                          <span className="text-[10px] font-bold text-red-600 dark:text-red-400 uppercase">Total Calculado:</span>
+                          <span className="text-xs font-black font-mono text-red-700 dark:text-red-300">
+                            {calculateChannelTotalPercent(detailedFees.ifood).toFixed(1)}%
+                          </span>
+                        </div>
+                        <ContextualHelp
+                          size="sm"
+                          testId="integrations-help-ifood-total"
+                          title="Total de Taxas iFood"
+                          text="Soma comissão básica, pagamento online e antecipação de recebíveis aplicada sobre os pedidos importados do iFood."
+                        />
                       </div>
                     </div>
 
@@ -897,6 +962,12 @@ export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
                           <span className="text-xs font-black uppercase text-red-900 dark:text-red-200">
                             Campanha Inteligente do iFood
                           </span>
+                          <ContextualHelp
+                            size="sm"
+                            testId="integrations-help-ifood-smart-campaign"
+                            title="Campanha Inteligente iFood"
+                            text="Quando ativada, projeta o investimento diário × 30 dias automaticamente nas despesas fixas do mês como Campanha Inteligente iFood."
+                          />
                         </div>
                         <div className="flex items-center gap-2">
                           <span className="text-[11px] font-bold text-gray-600 dark:text-gray-300">
@@ -956,11 +1027,19 @@ export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
 
                     {/* Mensalidade iFood */}
                     <div className="mt-3 pt-3 border-t border-gray-200 dark:border-gray-700/80 bg-gray-100/60 dark:bg-gray-900/60 p-3 rounded-xl space-y-2.5 border border-gray-200 dark:border-gray-700">
-                      <div className="flex items-center gap-1.5">
-                        <Store className="w-4 h-4 text-red-600 dark:text-red-400" />
-                        <span className="text-xs font-black uppercase text-gray-900 dark:text-white">
-                          Mensalidade iFood
-                        </span>
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5">
+                          <Store className="w-4 h-4 text-red-600 dark:text-red-400" />
+                          <span className="text-xs font-black uppercase text-gray-900 dark:text-white">
+                            Mensalidade iFood
+                          </span>
+                        </div>
+                        <ContextualHelp
+                          size="sm"
+                          testId="integrations-help-ifood-subscription"
+                          title="Mensalidade iFood"
+                          text="Controla o plano (Básico R$ 110 ou Entrega R$ 150) e o limite de faturamento mensal (padrão R$ 1.800) a partir do qual a mensalidade entra nas despesas fixas."
+                        />
                       </div>
 
                       <div>
@@ -1051,15 +1130,23 @@ export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
                   {/* 99Food */}
                   <div className="p-4 bg-gray-50 dark:bg-[#1a2333] rounded-2xl border border-gray-200 dark:border-gray-700/80 space-y-3.5">
                     <div className="flex items-center justify-between">
-                      <label className="text-xs font-black uppercase text-gray-800 dark:text-gray-200 flex items-center gap-2">
+                      <span className="text-xs font-black uppercase text-gray-800 dark:text-gray-200 flex items-center gap-2">
                         <Food99Logo className="w-5 h-5" />
                         99Food
-                      </label>
-                      <div className="flex items-center gap-1.5 bg-amber-100 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-900/60 px-2.5 py-1 rounded-lg">
-                        <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400 uppercase">Total Calculado:</span>
-                        <span className="text-xs font-black font-mono text-amber-700 dark:text-amber-300">
-                          {calculateChannelTotalPercent(detailedFees.food99).toFixed(1)}%
-                        </span>
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-1.5 bg-amber-100 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-900/60 px-2.5 py-1 rounded-lg">
+                          <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400 uppercase">Total Calculado:</span>
+                          <span className="text-xs font-black font-mono text-amber-700 dark:text-amber-300">
+                            {calculateChannelTotalPercent(detailedFees.food99).toFixed(1)}%
+                          </span>
+                        </div>
+                        <ContextualHelp
+                          size="sm"
+                          testId="integrations-help-99food-total"
+                          title="Total de Taxas 99Food"
+                          text="Soma comissão básica, pagamento online e antecipação aplicada nos pedidos importados da 99Food."
+                        />
                       </div>
                     </div>
 
@@ -1172,15 +1259,23 @@ export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
                   {/* Keeta */}
                   <div className="p-4 bg-gray-50 dark:bg-[#1a2333] rounded-2xl border border-gray-200 dark:border-gray-700/80 space-y-3.5">
                     <div className="flex items-center justify-between">
-                      <label className="text-xs font-black uppercase text-gray-800 dark:text-gray-200 flex items-center gap-2">
+                      <span className="text-xs font-black uppercase text-gray-800 dark:text-gray-200 flex items-center gap-2">
                         <KeetaLogo className="w-5 h-5" />
                         Keeta
-                      </label>
-                      <div className="flex items-center gap-1.5 bg-emerald-100 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-900/60 px-2.5 py-1 rounded-lg">
-                        <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase">Total Calculado:</span>
-                        <span className="text-xs font-black font-mono text-emerald-700 dark:text-emerald-300">
-                          {calculateChannelTotalPercent(detailedFees.keeta).toFixed(1)}%
-                        </span>
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-1.5 bg-emerald-100 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-900/60 px-2.5 py-1 rounded-lg">
+                          <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase">Total Calculado:</span>
+                          <span className="text-xs font-black font-mono text-emerald-700 dark:text-emerald-300">
+                            {calculateChannelTotalPercent(detailedFees.keeta).toFixed(1)}%
+                          </span>
+                        </div>
+                        <ContextualHelp
+                          size="sm"
+                          testId="integrations-help-keeta-total"
+                          title="Total de Taxas Keeta"
+                          text="Soma comissão básica, pagamento online e eventual antecipação aplicada nos pedidos importados da Keeta."
+                        />
                       </div>
                     </div>
 
@@ -1293,15 +1388,23 @@ export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
                   {/* Brendi Delivery Próprio */}
                   <div className="p-4 bg-gray-50 dark:bg-[#1a2333] rounded-2xl border border-gray-200 dark:border-gray-700/80 space-y-3.5">
                     <div className="flex items-center justify-between">
-                      <label className="text-xs font-black uppercase text-gray-800 dark:text-gray-200 flex items-center gap-2">
+                      <span className="text-xs font-black uppercase text-gray-800 dark:text-gray-200 flex items-center gap-2">
                         <BrendiLogo className="w-5 h-5" />
                         Brendi Delivery Próprio
-                      </label>
-                      <div className="flex items-center gap-1.5 bg-purple-100 dark:bg-purple-950/60 border border-purple-200 dark:border-purple-900/60 px-2.5 py-1 rounded-lg">
-                        <span className="text-[10px] font-bold text-purple-600 dark:text-purple-400 uppercase">Total Calculado:</span>
-                        <span className="text-xs font-black font-mono text-purple-700 dark:text-purple-300">
-                          {calculateChannelTotalPercent(detailedFees.brendiDelivery).toFixed(1)}%
-                        </span>
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-1.5 bg-purple-100 dark:bg-purple-950/60 border border-purple-200 dark:border-purple-900/60 px-2.5 py-1 rounded-lg">
+                          <span className="text-[10px] font-bold text-purple-600 dark:text-purple-400 uppercase">Total Calculado:</span>
+                          <span className="text-xs font-black font-mono text-purple-700 dark:text-purple-300">
+                            {calculateChannelTotalPercent(detailedFees.brendiDelivery).toFixed(1)}%
+                          </span>
+                        </div>
+                        <ContextualHelp
+                          size="sm"
+                          testId="integrations-help-brendi-delivery-total"
+                          title="Taxas Brendi Delivery Próprio"
+                          text="Taxa percentual (ex: gateway de pagamento) e subsídio por entrega dos pedidos recebidos pelo seu cardápio próprio."
+                        />
                       </div>
                     </div>
 
@@ -1352,15 +1455,23 @@ export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
                   {/* Brendi Balcão */}
                   <div className="p-4 bg-gray-50 dark:bg-[#1a2333] rounded-2xl border border-gray-200 dark:border-gray-700/80 space-y-3.5">
                     <div className="flex items-center justify-between">
-                      <label className="text-xs font-black uppercase text-gray-800 dark:text-gray-200 flex items-center gap-2">
+                      <span className="text-xs font-black uppercase text-gray-800 dark:text-gray-200 flex items-center gap-2">
                         <Store className="w-5 h-5 text-purple-600 dark:text-purple-400" />
                         Brendi Balcão
-                      </label>
-                      <div className="flex items-center gap-1.5 bg-purple-100 dark:bg-purple-950/60 border border-purple-200 dark:border-purple-900/60 px-2.5 py-1 rounded-lg">
-                        <span className="text-[10px] font-bold text-purple-600 dark:text-purple-400 uppercase">Total Calculado:</span>
-                        <span className="text-xs font-black font-mono text-purple-700 dark:text-purple-300">
-                          {calculateChannelTotalPercent(detailedFees.brendiBalcao).toFixed(1)}%
-                        </span>
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-1.5 bg-purple-100 dark:bg-purple-950/60 border border-purple-200 dark:border-purple-900/60 px-2.5 py-1 rounded-lg">
+                          <span className="text-[10px] font-bold text-purple-600 dark:text-purple-400 uppercase">Total Calculado:</span>
+                          <span className="text-xs font-black font-mono text-purple-700 dark:text-purple-300">
+                            {calculateChannelTotalPercent(detailedFees.brendiBalcao).toFixed(1)}%
+                          </span>
+                        </div>
+                        <ContextualHelp
+                          size="sm"
+                          testId="integrations-help-brendi-balcao-total"
+                          title="Taxas Brendi Balcão"
+                          text="Taxa percentual extra sobre vendas presenciais importadas via PDV Brendi (normalmente 0%, pois taxas de maquininha já ficam no CFI)."
+                        />
                       </div>
                     </div>
 

@@ -11,6 +11,7 @@ import { formatPercent } from '../constants';
 import { IFoodLogo, Food99Logo, KeetaLogo } from '../components/PlatformLogos';
 import { ExportReportButton } from '../components/ExportReportButton';
 import { exportCombosReport } from '../utils/pdfExport';
+import { ContextualHelp } from '../components/pricing/ContextualHelp';
 
 const categoryColors = [
   'blue', 'green', 'purple', 'orange', 'cyan', 'pink', 'rose', 'fuchsia', 'indigo', 'teal', 'emerald', 'amber'
@@ -502,7 +503,8 @@ const Combos: React.FC = () => {
         )}
 
         {/* Sub Tabs */}
-        <div className="flex border-b border-gray-200 dark:border-gray-800 gap-8">
+        <div className="flex items-center justify-between border-b border-gray-200 dark:border-gray-800 gap-4">
+          <div className="flex gap-8">
             <button 
                 onClick={() => setActiveSubTab('combos')}
                 className={`pb-4 px-2 text-sm font-bold uppercase tracking-widest transition-all relative ${activeSubTab === 'combos' ? 'text-brand-red' : 'text-gray-400 hover:text-gray-600'}`}
@@ -517,6 +519,14 @@ const Combos: React.FC = () => {
                 Configurações de Marketplace
                 {activeSubTab === 'marketplace' && <div className="absolute bottom-0 left-0 w-full h-1 bg-brand-red rounded-t-full"></div>}
             </button>
+          </div>
+          <div className="pb-3">
+            <ContextualHelp
+              testId="combos-help-tabs"
+              title="Gestão de Combos e Apps"
+              text="Monte combos fixos, escolha livre ou turbinados na aba Lista de Combos e defina as taxas padrão dos aplicativos em Configurações de Marketplace."
+            />
+          </div>
         </div>
 
         {/* Barra de Filtro e Busca com Visualização Organizada */}
@@ -609,32 +619,56 @@ const Combos: React.FC = () => {
                   <tr>
                       <th className="px-6 py-4">Nome do Combo</th>
                       <th className="px-6 py-4 text-center">Itens</th>
-                      <th className="px-6 py-4 text-center">Lucro Estim.</th>
-                      <th className="px-6 py-4 text-right">CMV Combo</th>
-                      <th className="px-6 py-4 text-right text-emerald-700 dark:text-emerald-400">Preço Sugerido</th>
-                      <th className="px-6 py-4 text-right">PV Loja</th>
+                      <th className="px-6 py-4 text-center">
+                        <div className="inline-flex items-center justify-center gap-1">
+                          <span>Lucro Estim.</span>
+                          <ContextualHelp size="sm" testId="combos-help-col-margin" title="Lucro Meta (%)" text="Margem de lucro líquido configurada para calcular o preço sugerido do combo na loja." />
+                        </div>
+                      </th>
+                      <th className="px-6 py-4 text-right">
+                        <div className="inline-flex items-center justify-end gap-1">
+                          <span>CMV Combo</span>
+                          <ContextualHelp size="sm" testId="combos-help-col-cmv" title="CMV do Combo" text="Soma dos custos dos ingredientes dos itens mais embalagem extra. Em Escolha Livre, considera o pior cenário." />
+                        </div>
+                      </th>
+                      <th className="px-6 py-4 text-right text-emerald-700 dark:text-emerald-400">
+                        <div className="inline-flex items-center justify-end gap-1">
+                          <span>Preço Sugerido</span>
+                          <ContextualHelp size="sm" testId="combos-help-col-suggested" title="Preço Sugerido Loja" text="Calculado por margem inversa para cobrir CMV, CFI da Empresa e atingir a margem de lucro desejada." />
+                        </div>
+                      </th>
+                      <th className="px-6 py-4 text-right">
+                        <div className="inline-flex items-center justify-end gap-1">
+                          <span>PV Loja</span>
+                          <ContextualHelp size="sm" testId="combos-help-col-store" title="Preço de Venda Loja" text="Preço definitivo praticado na loja (ou o sugerido, caso não haja preço fixo) usado como base nos aplicativos." />
+                        </div>
+                      </th>
                       <th className="px-6 py-4 text-right text-[#E53935]">
                           <div className="flex items-center justify-end gap-1">
                               <IFoodLogo className="w-3.5 h-3.5 inline shrink-0" />
                               <span>PV iFood</span>
+                              <ContextualHelp size="sm" testId="combos-help-col-ifood" title="Preço iFood" text="Preço no iFood preservando o PV Loja após comissão, pagamento online, antecipação, entrega e cupom." />
                           </div>
                       </th>
                       <th className="px-6 py-4 text-right text-[#B71C1C]">
                           <div className="flex items-center justify-end gap-1">
                               <IFoodLogo className="w-3.5 h-3.5 inline shrink-0 opacity-90" />
                               <span>PV CI</span>
+                              <ContextualHelp size="sm" testId="combos-help-col-ci" title="Preço iFood com CI" text="Preço iFood incluindo o valor da Campanha Inteligente (CI) configurado para este combo." />
                           </div>
                       </th>
                       <th className="px-6 py-4 text-right text-[#FBC02D]">
                           <div className="flex items-center justify-end gap-1 text-yellow-600 dark:text-[#FBC02D]">
                               <Food99Logo className="w-3.5 h-3.5 inline shrink-0" />
                               <span>PV 99</span>
+                              <ContextualHelp size="sm" testId="combos-help-col-99food" title="Preço 99Food" text="Preço na 99Food calculado com as taxas, entrega e cupom do combo para preservar o ganho da loja." />
                           </div>
                       </th>
                       <th className="px-6 py-4 text-right text-[#43A047]">
                           <div className="flex items-center justify-end gap-1">
                               <KeetaLogo className="w-3.5 h-3.5 inline shrink-0" />
                               <span>PV Keeta</span>
+                              <ContextualHelp size="sm" testId="combos-help-col-keeta" title="Preço Keeta" text="Preço na Keeta calculado por margem inversa para cobrir taxas, entrega subsidiada e cupom sem corroer a margem." />
                           </div>
                       </th>
                       <th className="px-6 py-4 text-center">Ações</th>
@@ -904,11 +938,18 @@ const Combos: React.FC = () => {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
               {/* iFood Global */}
               <div className="bg-white dark:bg-gray-900 p-8 rounded-2xl border border-gray-200 dark:border-gray-800 shadow-xl space-y-6">
-                  <div className="flex items-center gap-3 mb-4">
-                      <div className="w-10 h-10 bg-[#E53935]/10 rounded-lg flex items-center justify-center text-white">
-                          <IFoodLogo className="w-6 h-6 shrink-0" />
+                  <div className="flex items-center justify-between gap-3 mb-4">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 bg-[#E53935]/10 rounded-lg flex items-center justify-center text-white">
+                            <IFoodLogo className="w-6 h-6 shrink-0" />
+                        </div>
+                        <h4 className="font-black text-gray-900 dark:text-white uppercase tracking-widest">iFood Global</h4>
                       </div>
-                      <h4 className="font-black text-gray-900 dark:text-white uppercase tracking-widest">iFood Global</h4>
+                      <ContextualHelp
+                        testId="combos-help-global-ifood"
+                        title="Padrão Global iFood"
+                        text="Valores padrão carregados automaticamente ao criar novos combos para o canal iFood e iFood com CI."
+                      />
                   </div>
                   <div className="space-y-4">
                       <div>
@@ -930,7 +971,10 @@ const Combos: React.FC = () => {
                           />
                       </div>
                       <div>
-                          <label className="text-[10px] text-gray-500 uppercase font-black mb-1 block">Antecipação (%)</label>
+                          <div className="flex items-center justify-between gap-1 mb-1">
+                            <label className="text-[10px] text-gray-500 uppercase font-black block">Antecipação (%)</label>
+                            <ContextualHelp size="sm" testId="combos-help-global-ifood-anticipation" title="Taxa de Antecipação" text="Taxa cobrada pelo iFood para receber em 7 dias em vez de 30 dias (ex: 1,9% ou 2,0%)." />
+                          </div>
                           <input 
                             type="number" 
                             value={platformConfig.ifood.anticipation} 
@@ -948,7 +992,10 @@ const Combos: React.FC = () => {
                           />
                       </div>
                       <div>
-                          <label className="text-[10px] text-gray-500 uppercase font-black mb-1 block">Custo Fixo CI (R$)</label>
+                          <div className="flex items-center justify-between gap-1 mb-1">
+                            <label className="text-[10px] text-gray-500 uppercase font-black block">Custo Fixo CI (R$)</label>
+                            <ContextualHelp size="sm" testId="combos-help-global-ifood-ci" title="Custo Fixo CI (Campanha Inteligente)" text="Valor médio por pedido reservado para Campanha Inteligente (CI) ao calcular a coluna PV CI." />
+                          </div>
                           <input 
                             type="number" 
                             value={platformConfig.ifood.ciValue} 
@@ -961,11 +1008,18 @@ const Combos: React.FC = () => {
 
               {/* 99Food Global */}
               <div className="bg-white dark:bg-gray-900 p-8 rounded-2xl border border-gray-200 dark:border-gray-800 shadow-xl space-y-6">
-                  <div className="flex items-center gap-3 mb-4">
-                      <div className="w-10 h-10 bg-[#FBC02D]/10 rounded-lg flex items-center justify-center text-white">
-                          <Food99Logo className="w-6 h-6 shrink-0" />
+                  <div className="flex items-center justify-between gap-3 mb-4">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 bg-[#FBC02D]/10 rounded-lg flex items-center justify-center text-white">
+                            <Food99Logo className="w-6 h-6 shrink-0" />
+                        </div>
+                        <h4 className="font-black text-gray-900 dark:text-white uppercase tracking-widest">99Food Global</h4>
                       </div>
-                      <h4 className="font-black text-gray-900 dark:text-white uppercase tracking-widest">99Food Global</h4>
+                      <ContextualHelp
+                        testId="combos-help-global-99food"
+                        title="Padrão Global 99Food"
+                        text="Comissão, pagamento online e custo padrão de entrega da 99Food aplicados automaticamente em novos combos."
+                      />
                   </div>
                   <div className="space-y-4">
                       <div>
@@ -1000,11 +1054,18 @@ const Combos: React.FC = () => {
 
               {/* Keeta Global */}
               <div className="bg-white dark:bg-gray-900 p-8 rounded-2xl border border-gray-200 dark:border-gray-800 shadow-xl space-y-6">
-                  <div className="flex items-center gap-3 mb-4">
-                      <div className="w-10 h-10 bg-[#43A047]/10 rounded-lg flex items-center justify-center text-white">
-                          <KeetaLogo className="w-6 h-6 shrink-0" />
+                  <div className="flex items-center justify-between gap-3 mb-4">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 bg-[#43A047]/10 rounded-lg flex items-center justify-center text-white">
+                            <KeetaLogo className="w-6 h-6 shrink-0" />
+                        </div>
+                        <h4 className="font-black text-gray-900 dark:text-white uppercase tracking-widest">KeeTa Global</h4>
                       </div>
-                      <h4 className="font-black text-gray-900 dark:text-white uppercase tracking-widest">KeeTa Global</h4>
+                      <ContextualHelp
+                        testId="combos-help-global-keeta"
+                        title="Padrão Global Keeta"
+                        text="Comissão, taxa de pagamento online e entrega padrão da Keeta usados na precificação inicial de combos."
+                      />
                   </div>
                   <div className="space-y-4">
                       <div>
@@ -1127,43 +1188,50 @@ const Combos: React.FC = () => {
               <div className="flex-1 overflow-y-auto p-5 sm:p-12 space-y-8 w-full">
                  
                  {/* Tipo de Combo Selector inside the modal form */}
-                 <div className="bg-gray-100 dark:bg-gray-850 p-1.5 rounded-2xl flex flex-col sm:flex-row gap-1.5 border border-gray-200 dark:border-gray-800">
-                    <button 
-                      type="button"
-                      onClick={() => setSelectedComboType('fixed')}
-                      className={`flex-1 py-3 px-4 rounded-xl font-black text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 ${
-                        selectedComboType === 'fixed' 
-                          ? 'bg-brand-red text-white shadow-md shadow-red-900/10' 
-                          : 'text-gray-500 hover:text-gray-900 dark:hover:text-white hover:bg-gray-200/50 dark:hover:bg-gray-800'
-                      }`}
-                    >
-                      <Package size={16} /> Combo Fixo
-                    </button>
-                    <button 
-                      type="button"
-                      onClick={() => {
-                        setSelectedComboType('free_choice');
-                        if (!description) setDescription('Escolha os seus favoritos e aproveite mais sabor pelo melhor preço');
-                      }}
-                      className={`flex-1 py-3 px-4 rounded-xl font-black text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 ${
-                        selectedComboType === 'free_choice' 
-                          ? 'bg-brand-red text-white shadow-md shadow-red-900/10' 
-                          : 'text-gray-500 hover:text-gray-900 dark:hover:text-white hover:bg-gray-200/50 dark:hover:bg-gray-800'
-                      }`}
-                    >
-                      <ListChecks size={16} /> Escolha Livre
-                    </button>
-                    <button 
-                      type="button"
-                      onClick={() => setSelectedComboType('boosted')}
-                      className={`flex-1 py-3 px-4 rounded-xl font-black text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 ${
-                        selectedComboType === 'boosted' 
-                          ? 'bg-brand-red text-white shadow-md shadow-red-900/10' 
-                          : 'text-gray-500 hover:text-gray-900 dark:hover:text-white hover:bg-gray-200/50 dark:hover:bg-gray-800'
-                      }`}
-                    >
-                      <TrendingUp size={16} /> Combo Turbinado
-                    </button>
+                 <div className="flex items-center gap-2">
+                   <div className="flex-1 bg-gray-100 dark:bg-gray-850 p-1.5 rounded-2xl flex flex-col sm:flex-row gap-1.5 border border-gray-200 dark:border-gray-800">
+                      <button 
+                        type="button"
+                        onClick={() => setSelectedComboType('fixed')}
+                        className={`flex-1 py-3 px-4 rounded-xl font-black text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 ${
+                          selectedComboType === 'fixed' 
+                            ? 'bg-brand-red text-white shadow-md shadow-red-900/10' 
+                            : 'text-gray-500 hover:text-gray-900 dark:hover:text-white hover:bg-gray-200/50 dark:hover:bg-gray-800'
+                        }`}
+                      >
+                        <Package size={16} /> Combo Fixo
+                      </button>
+                      <button 
+                        type="button"
+                        onClick={() => {
+                          setSelectedComboType('free_choice');
+                          if (!description) setDescription('Escolha os seus favoritos e aproveite mais sabor pelo melhor preço');
+                        }}
+                        className={`flex-1 py-3 px-4 rounded-xl font-black text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 ${
+                          selectedComboType === 'free_choice' 
+                            ? 'bg-brand-red text-white shadow-md shadow-red-900/10' 
+                            : 'text-gray-500 hover:text-gray-900 dark:hover:text-white hover:bg-gray-200/50 dark:hover:bg-gray-800'
+                        }`}
+                      >
+                        <ListChecks size={16} /> Escolha Livre
+                      </button>
+                      <button 
+                        type="button"
+                        onClick={() => setSelectedComboType('boosted')}
+                        className={`flex-1 py-3 px-4 rounded-xl font-black text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 ${
+                          selectedComboType === 'boosted' 
+                            ? 'bg-brand-red text-white shadow-md shadow-red-900/10' 
+                            : 'text-gray-500 hover:text-gray-900 dark:hover:text-white hover:bg-gray-200/50 dark:hover:bg-gray-800'
+                        }`}
+                      >
+                        <TrendingUp size={16} /> Combo Turbinado
+                      </button>
+                   </div>
+                   <ContextualHelp
+                     testId="combos-help-type-selector"
+                     title="Modalidade do Combo"
+                     text="Fixo usa itens exatos; Escolha Livre calcula pelo pior cenário de CMV; Turbinado combina item principal com produto âncora."
+                   />
                  </div>
 
                  {/* LINHA 1: Nome, Categoria e Lucro */}
@@ -1199,23 +1267,32 @@ const Combos: React.FC = () => {
                         </select>
                     </div>
                     <div className="md:col-span-2">
-                        <label className="text-xs text-gray-500 dark:text-gray-400 uppercase font-black tracking-widest mb-2 block">Margem Meta (%)</label>
+                        <div className="flex items-center justify-between gap-1 mb-2">
+                          <label className="text-xs text-gray-500 dark:text-gray-400 uppercase font-black tracking-widest block">Margem Meta (%)</label>
+                          <ContextualHelp size="sm" testId="combos-help-margin" title="Margem Meta (%)" text="Percentual de lucro líquido desejado sobre o preço sugerido do combo na loja." />
+                        </div>
                         <input type="number" step="0.1" value={profitMargin} onChange={e => setProfitMargin(parseFloat(e.target.value) || 0)} className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-white rounded-xl p-5 text-lg focus:ring-2 focus:ring-brand-red outline-none font-bold text-center" />
                     </div>
                     <div className="md:col-span-3">
-                        <label className="text-xs text-emerald-600 dark:text-emerald-400 uppercase font-black tracking-widest mb-2 block flex items-center justify-between">
-                           <span>Caixa / Ext (R$)</span>
-                           <span className="text-[9px] text-emerald-500 dark:text-emerald-400 font-bold lowercase">opcional</span>
-                        </label>
+                        <div className="flex items-center justify-between gap-1 mb-2">
+                          <label className="text-xs text-emerald-600 dark:text-emerald-400 uppercase font-black tracking-widest block flex items-center gap-1.5">
+                             <span>Caixa / Ext (R$)</span>
+                             <span className="text-[9px] text-emerald-500 dark:text-emerald-400 font-bold lowercase">opcional</span>
+                          </label>
+                          <ContextualHelp size="sm" testId="combos-help-packaging" title="Embalagem Extra do Combo" text="Custo em R$ de caixa ou embalagem exclusiva do combo somado ao CMV antes de precificar." />
+                        </div>
                         <input type="number" step="0.05" value={customPackagingCost || ''} onChange={e => setCustomPackagingCost(parseFloat(e.target.value) || 0)} className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-white rounded-xl p-5 text-xl focus:ring-2 focus:ring-brand-red outline-none font-bold text-center" placeholder="0,00" />
                     </div>
                  </div>
 
                  <div className="grid grid-cols-2 md:grid-cols-5 gap-6">
                      <div className="bg-gray-50 dark:bg-gray-800/40 p-5 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm transition-transform hover:scale-[1.02] flex flex-col justify-center">
-                        <span className="text-[10px] text-gray-500 dark:text-gray-400 uppercase font-black block mb-1 tracking-tighter">
-                          {selectedComboType === 'free_choice' ? 'Custo (Pior Cenário)' : 'Custo (CMV)'}
-                        </span>
+                        <div className="flex items-center justify-between gap-1 mb-1">
+                          <span className="text-[10px] text-gray-500 dark:text-gray-400 uppercase font-black block tracking-tighter">
+                            {selectedComboType === 'free_choice' ? 'Custo (Pior Cenário)' : 'Custo (CMV)'}
+                          </span>
+                          <ContextualHelp size="sm" testId="combos-help-kpi-cmv" title="Custo do Combo (CMV)" text="Soma do CMV dos itens escolhidos mais embalagem extra. Na Escolha Livre, usa os itens mais caros para blindar sua margem." />
+                        </div>
                         <span className="text-2xl font-black text-brand-red mb-1">R$ {cmvCombo.toFixed(2)}</span>
                         {selectedComboType === 'free_choice' && (
                           <div className="flex justify-between items-center text-[9px] uppercase font-bold text-gray-400 dark:text-gray-500 border-t border-gray-200 dark:border-gray-700/50 pt-1 mt-1">
@@ -1229,7 +1306,10 @@ const Combos: React.FC = () => {
                      </div>
                      
                      <div className="bg-gray-50 dark:bg-gray-800/40 p-5 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm transition-transform hover:scale-[1.02] flex flex-col justify-center">
-                        <span className="text-[10px] text-gray-500 dark:text-gray-400 uppercase font-black block mb-1 tracking-tighter">Preço Mínimo (0% Lucro)</span>
+                        <div className="flex items-center justify-between gap-1 mb-1">
+                          <span className="text-[10px] text-gray-500 dark:text-gray-400 uppercase font-black block tracking-tighter">Preço Mínimo (0% Lucro)</span>
+                          <ContextualHelp size="sm" testId="combos-help-kpi-min" title="Ponto de Equilíbrio do Combo" text="Menor preço possível na loja apenas para empatar CMV e CFI da Empresa sem prejuízo." />
+                        </div>
                         <span className="text-2xl font-black text-gray-700 dark:text-gray-300">
                           R$ {(totalCfiPercent < 100 ? (cmvCombo / (1 - (totalCfiPercent / 100))) : 0).toFixed(2)}
                         </span>
@@ -1237,7 +1317,10 @@ const Combos: React.FC = () => {
                      </div>
 
                      <div className="bg-emerald-50 dark:bg-emerald-900/10 p-5 rounded-2xl border border-emerald-200 dark:border-emerald-800/30 shadow-sm transition-transform hover:scale-[1.02] flex flex-col justify-center">
-                        <span className="text-[10px] text-emerald-600 dark:text-emerald-500 uppercase font-black block mb-1 tracking-tighter">Preço Sugerido</span>
+                        <div className="flex items-center justify-between gap-1 mb-1">
+                          <span className="text-[10px] text-emerald-600 dark:text-emerald-500 uppercase font-black block tracking-tighter">Preço Sugerido</span>
+                          <ContextualHelp size="sm" testId="combos-help-kpi-suggested" title="Preço Sugerido" text="Preço ideal para a loja atingir exatamente a Margem Meta após pagar CMV e CFI da Empresa." />
+                        </div>
                         <span className="text-2xl font-black text-emerald-600 dark:text-emerald-400">R$ {pvLoja.toFixed(2)}</span>
                         <span className="text-[9px] text-emerald-500 uppercase font-bold mt-1">Com {formatPercent(profitMargin)} de Margem</span>
                      </div>
@@ -1248,12 +1331,21 @@ const Combos: React.FC = () => {
                        : 'bg-brand-red border-red-600 shadow-red-900/30'
                      }`}>
                         <div className="absolute top-0 right-0 p-8 bg-white/10 rounded-full blur-xl -mr-4 -mt-4 pointer-events-none"></div>
-                        <span className="text-[10px] text-white/90 uppercase font-black block mb-2 tracking-tighter relative z-10 flex items-center gap-2">
-                          PREÇO DEFINITIVO LOJA 
-                          {fixedPriceStore > 0 && fixedPriceStore < (totalCfiPercent < 100 ? (cmvCombo / (1 - (totalCfiPercent / 100))) : 0) && (
-                            <AlertTriangle size={14} className="text-red-600 dark:text-red-400 bg-white rounded-full p-0.5" />
-                          )}
-                        </span>
+                        <div className="flex items-center justify-between gap-2 mb-2 relative z-10">
+                          <span className="text-[10px] text-white/90 uppercase font-black tracking-tighter flex items-center gap-2">
+                            PREÇO DEFINITIVO LOJA 
+                            {fixedPriceStore > 0 && fixedPriceStore < (totalCfiPercent < 100 ? (cmvCombo / (1 - (totalCfiPercent / 100))) : 0) && (
+                              <AlertTriangle size={14} className="text-red-600 dark:text-red-400 bg-white rounded-full p-0.5" />
+                            )}
+                          </span>
+                          <ContextualHelp
+                            size="sm"
+                            testId="combos-help-kpi-definitive"
+                            tone={fixedPriceStore > 0 && fixedPriceStore < (totalCfiPercent < 100 ? (cmvCombo / (1 - (totalCfiPercent / 100))) : 0) ? 'neutral' : 'onActive'}
+                            title="Preço Definitivo Loja"
+                            text="Valor final praticado no balcão/cardápio próprio. Quando preenchido, todos os preços nos apps são recalculados a partir dele."
+                          />
+                        </div>
                         <div className="relative z-10 flex items-center gap-3">
                            <span className="text-xl font-black text-white/70">R$</span>
                            <input type="number" step="0.01" value={fixedPriceStore || ''} onChange={e => setFixedPriceStore(parseFloat(e.target.value) || 0)} className="w-full bg-white/10 border border-white/20 text-white rounded-xl p-3 text-2xl outline-none font-black placeholder:text-white/30" placeholder="0.00" />
@@ -1298,9 +1390,16 @@ const Combos: React.FC = () => {
                    return (
                    <div className="bg-amber-50 dark:bg-amber-900/10 border-2 border-amber-200 dark:border-amber-800/50 rounded-2xl p-6 shadow-sm flex flex-col xl:flex-row xl:items-center justify-between gap-6">
                       <div className="max-w-xl">
-                        <div className="flex items-center gap-3 mb-2">
-                           <TrendingUp className="text-amber-600 dark:text-amber-500" size={24} />
-                           <h4 className="text-lg font-black text-amber-900 dark:text-amber-400 uppercase tracking-widest">Estratégia Turbinada</h4>
+                        <div className="flex items-center justify-between gap-3 mb-2">
+                           <div className="flex items-center gap-3">
+                             <TrendingUp className="text-amber-600 dark:text-amber-500" size={24} />
+                             <h4 className="text-lg font-black text-amber-900 dark:text-amber-400 uppercase tracking-widest">Estratégia Turbinada</h4>
+                           </div>
+                           <ContextualHelp
+                             testId="combos-help-boosted-strategy"
+                             title="Oferta Quebrada e Turbinada"
+                             text="Combina um item de alto giro com um produto âncora de alta margem para elevar o lucro da transação sem assustar no preço."
+                           />
                         </div>
                         <p className="text-sm text-amber-700 dark:text-amber-500/80 leading-relaxed font-medium mb-3">
                           O lucro total do combo está focado nos produtos âncora. Ofereça duas opções de preço no cardápio: o preço direto ou a técnica da "Oferta Quebrada" (ex: pague o preço cheio da âncora + um pequeno adicional pelo produto principal).
@@ -1412,7 +1511,14 @@ const Combos: React.FC = () => {
 
                  {/* LINHAS MARKETPLACES */}
                  <div className="space-y-8 pt-12 border-t border-gray-200 dark:border-gray-800">
-                     <h4 className="text-lg font-black text-gray-900 dark:text-white uppercase tracking-[0.3em] mb-6 text-center">Simulação de Vendas nos Apps</h4>
+                     <div className="flex items-center justify-center gap-2 mb-6">
+                       <h4 className="text-lg font-black text-gray-900 dark:text-white uppercase tracking-[0.3em] text-center">Simulação de Vendas nos Apps</h4>
+                       <ContextualHelp
+                         testId="combos-help-apps-simulation"
+                         title="Simulação por Aplicativo"
+                         text="Calcula automaticamente o preço do combo em cada marketplace por margem inversa, somando taxas, entrega e cupom custeado pela loja."
+                       />
+                     </div>
                      
                      <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
                         {/* iFood Official */}
@@ -1432,7 +1538,10 @@ const Combos: React.FC = () => {
                                 </div>
                             </div>
                             <div className="bg-[#E53935] p-6 rounded-2xl text-center shadow-2xl shadow-red-900/40">
-                                <span className="text-xs text-white/70 uppercase font-black block mb-1 tracking-widest">Preço para iFood (Oficial)</span>
+                                <div className="flex items-center justify-center gap-2 mb-1">
+                                  <span className="text-xs text-white/70 uppercase font-black tracking-widest">Preço para iFood (Oficial)</span>
+                                  <ContextualHelp size="sm" tone="onActive" testId="combos-help-sim-ifood" title="Preço iFood Oficial" text="Preço sugerido para o iFood sem Campanha Inteligente, preservando integralmente o PV Loja." />
+                                </div>
                                 <span className="text-4xl font-black text-white">R$ {pvIfood.toFixed(2)}</span>
                             </div>
                         </div>
@@ -1445,7 +1554,10 @@ const Combos: React.FC = () => {
                                 <p className="text-[10px] text-purple-500 italic mt-3">*Considerando as mesmas taxas e entrega informadas no card ao lado.</p>
                             </div>
                             <div className="bg-[#B71C1C] p-6 rounded-2xl text-center shadow-2xl shadow-purple-900/40">
-                                <span className="text-xs text-white/70 uppercase font-black block mb-1 tracking-widest">Preço para iFood com CI</span>
+                                <div className="flex items-center justify-center gap-2 mb-1">
+                                  <span className="text-xs text-white/70 uppercase font-black tracking-widest">Preço para iFood com CI</span>
+                                  <ContextualHelp size="sm" tone="onActive" testId="combos-help-sim-ci" title="Preço iFood com CI" text="Preço do combo no iFood embutindo também o custo fixo da Campanha Inteligente (CI)." />
+                                </div>
                                 <span className="text-4xl font-black text-white">R$ {pvCi.toFixed(2)}</span>
                             </div>
                         </div>
@@ -1467,7 +1579,10 @@ const Combos: React.FC = () => {
                                 </div>
                             </div>
                             <div className="bg-[#FBC02D] p-6 rounded-2xl text-center shadow-2xl shadow-yellow-900/40">
-                                <span className="text-xs text-white/70 uppercase font-black block mb-1 tracking-widest">Preço para 99Food</span>
+                                <div className="flex items-center justify-center gap-2 mb-1">
+                                  <span className="text-xs text-white/70 uppercase font-black tracking-widest">Preço para 99Food</span>
+                                  <ContextualHelp size="sm" tone="onActive" testId="combos-help-sim-99food" title="Preço 99Food" text="Preço do combo na 99Food garantindo que, após taxas, entrega e cupom, sobre o mesmo valor da loja." />
+                                </div>
                                 <span className="text-4xl font-black text-white">R$ {pv99.toFixed(2)}</span>
                             </div>
                         </div>
@@ -1489,7 +1604,10 @@ const Combos: React.FC = () => {
                                 </div>
                             </div>
                             <div className="bg-[#43A047] p-6 rounded-2xl text-center shadow-2xl shadow-green-900/40">
-                                <span className="text-xs text-white/70 uppercase font-black block mb-1 tracking-widest">Preço para KeeTa (Oficial)</span>
+                                <div className="flex items-center justify-center gap-2 mb-1">
+                                  <span className="text-xs text-white/70 uppercase font-black tracking-widest">Preço para KeeTa (Oficial)</span>
+                                  <ContextualHelp size="sm" tone="onActive" testId="combos-help-sim-keeta" title="Preço Keeta Oficial" text="Preço do combo na Keeta cobrindo comissão, pagamento online, entrega e cupom da loja." />
+                                </div>
                                 <span className="text-4xl font-black text-white">R$ {pvKeeta.toFixed(2)}</span>
                             </div>
                         </div>
