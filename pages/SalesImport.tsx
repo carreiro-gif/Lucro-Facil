@@ -82,7 +82,14 @@ const parseBrOrUsMoney = (val: string): number => {
   return parseFloat(s.replace(/[.,]/g, '')) || 0;
 };
 
-const SalesImport: React.FC = () => {
+export type SalesImportSubTab = 'paste' | 'file' | 'manual' | 'brendi' | 'ranking';
+
+interface SalesImportProps {
+  initialSubTab?: SalesImportSubTab;
+  onSubTabChange?: (subTab: SalesImportSubTab) => void;
+}
+
+const SalesImport: React.FC<SalesImportProps> = ({ initialSubTab = 'paste', onSubTabChange }) => {
   const { user, emulatedUser } = useAuth();
   const activeUserId = emulatedUser ? emulatedUser.userId : (user ? user.uid : null);
 
@@ -149,21 +156,34 @@ const SalesImport: React.FC = () => {
 
 
   // Navigation and active states
-  const [activeSubTab, setActiveSubTab] = useState<'paste' | 'file' | 'manual' | 'brendi' | 'ranking'>('paste');
+  const [activeSubTab, setActiveSubTab] = useState<SalesImportSubTab>(initialSubTab);
   const [showHelp, setShowHelp] = useState(true);
+
+  useEffect(() => {
+    setActiveSubTab(initialSubTab);
+    setImportLog(null);
+  }, [initialSubTab]);
+
+  const handleSelectSubTab = (subTab: SalesImportSubTab) => {
+    setActiveSubTab(subTab);
+    setImportLog(null);
+    onSubTabChange?.(subTab);
+  };
 
   // Listen for tab switch requests (e.g. from Dashboard or Integrations)
   useEffect(() => {
     const handleSubTabChange = (e: Event) => {
       const customEvent = e as CustomEvent;
       if (customEvent.detail && ['paste', 'file', 'manual', 'brendi', 'ranking'].includes(customEvent.detail)) {
-        setActiveSubTab(customEvent.detail as any);
+        const nextSubTab = customEvent.detail as SalesImportSubTab;
+        setActiveSubTab(nextSubTab);
         setImportLog(null);
+        onSubTabChange?.(nextSubTab);
       }
     };
     window.addEventListener('change-sales-subtab', handleSubTabChange);
     return () => window.removeEventListener('change-sales-subtab', handleSubTabChange);
-  }, []);
+  }, [onSubTabChange]);
 
   // Form states for manual entry
   const [selectedProductId, setSelectedProductId] = useState('');
@@ -985,22 +1005,22 @@ const SalesImport: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* 0. SELETOR DE MÊS E ANO - BEM VISÍVEL NO TOPO DA TELA ANTES DE QUALQUER OUTRA COISA */}
-      <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 dark:from-[#111827] dark:via-[#1f2937] dark:to-[#111827] p-4 sm:p-5 rounded-2xl border-2 border-brand-yellow/50 shadow-xl text-white">
+      <div className="bg-white p-4 sm:p-5 rounded-2xl border border-[#E2EBF0] shadow-sm text-[#0F172A]">
         <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-xl bg-brand-yellow/15 border border-brand-yellow/40 text-brand-yellow flex items-center justify-center shrink-0 shadow-inner">
+            <div className="w-11 h-11 rounded-xl bg-[#EFF6FF] border border-blue-200 text-[#2563EB] flex items-center justify-center shrink-0">
               <Calendar size={22} className="animate-pulse" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] font-black uppercase tracking-widest text-brand-yellow bg-brand-yellow/20 px-2 py-0.5 rounded border border-brand-yellow/30">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-[10px] font-black uppercase tracking-widest text-[#2563EB] bg-[#EFF6FF] px-2 py-0.5 rounded border border-blue-200">
                   Período de Análise
                 </span>
-                <span className="text-xs font-bold text-slate-300">
+                <span className="text-xs font-bold text-[#64748B]">
                   {filteredSalesTransactions.length} {filteredSalesTransactions.length === 1 ? 'pedido' : 'pedidos'} em {selectedMonth}
                 </span>
               </div>
-              <h2 className="text-lg sm:text-xl font-black text-white uppercase tracking-tight mt-0.5">
+              <h2 className="text-lg sm:text-xl font-black text-[#0F172A] uppercase tracking-tight mt-0.5">
                 Mês de Referência das Vendas
               </h2>
             </div>
@@ -1008,7 +1028,7 @@ const SalesImport: React.FC = () => {
 
           <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
             {/* Controles de Navegação de Mês */}
-            <div className="flex items-center bg-slate-950/90 border border-slate-700 rounded-xl p-1 shadow-inner">
+            <div className="flex items-center bg-[#F8FAFC] border border-[#E2EBF0] rounded-xl p-1">
               <button
                 type="button"
                 onClick={() => {
@@ -1016,7 +1036,7 @@ const SalesImport: React.FC = () => {
                   const prevDate = new Date(y, m - 2, 1);
                   setSelectedMonth(`${prevDate.getFullYear()}-${String(prevDate.getMonth() + 1).padStart(2, '0')}`);
                 }}
-                className="p-2 hover:bg-slate-800 rounded-lg text-slate-300 hover:text-white transition"
+                className="p-2 hover:bg-[#EFF6FF] rounded-lg text-[#475569] hover:text-[#2563EB] transition"
                 title="Mês Anterior"
               >
                 <ChevronLeft size={18} />
@@ -1029,7 +1049,7 @@ const SalesImport: React.FC = () => {
                   onChange={(e) => {
                     if (e.target.value) setSelectedMonth(e.target.value);
                   }}
-                  className="bg-transparent text-white font-black text-sm sm:text-base outline-none cursor-pointer focus:ring-0"
+                  className="bg-transparent text-[#0F172A] font-black text-sm sm:text-base outline-none cursor-pointer focus:ring-0"
                 />
               </div>
 
@@ -1040,7 +1060,7 @@ const SalesImport: React.FC = () => {
                   const nextDate = new Date(y, m, 1);
                   setSelectedMonth(`${nextDate.getFullYear()}-${String(nextDate.getMonth() + 1).padStart(2, '0')}`);
                 }}
-                className="p-2 hover:bg-slate-800 rounded-lg text-slate-300 hover:text-white transition"
+                className="p-2 hover:bg-[#EFF6FF] rounded-lg text-[#475569] hover:text-[#2563EB] transition"
                 title="Próximo Mês"
               >
                 <ChevronRight size={18} />
@@ -1052,7 +1072,7 @@ const SalesImport: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setSelectedMonth(defaultMonthKey)}
-                className="px-3.5 py-2 bg-brand-yellow/20 hover:bg-brand-yellow/30 text-brand-yellow border border-brand-yellow/40 rounded-xl text-xs font-black uppercase tracking-wider transition shadow-sm"
+                className="px-3.5 py-2 bg-[#EFF6FF] hover:bg-blue-100 text-[#2563EB] border border-blue-200 rounded-xl text-xs font-black uppercase tracking-wider transition shadow-sm"
               >
                 Mês Atual
               </button>
@@ -1063,7 +1083,7 @@ const SalesImport: React.FC = () => {
               <button 
                 type="button"
                 onClick={() => setShowClearModal(true)}
-                className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-xl bg-red-500/20 hover:bg-red-500/30 text-red-300 border border-red-500/40 transition shadow-sm ml-auto lg:ml-0"
+                className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-xl bg-red-50 hover:bg-red-100 text-[#DC2626] border border-red-200 transition shadow-sm ml-auto lg:ml-0"
                 title="Limpar vendas registradas"
               >
                 <Trash2 className="h-4 w-4" />
@@ -1076,7 +1096,7 @@ const SalesImport: React.FC = () => {
 
       {/* Modal Inteligente de Confirmação para Limpeza de Vendas */}
       {showClearModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-[#0F172A]/40 backdrop-blur-[2px] flex items-center justify-center p-4">
           <div className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-2xl max-w-md w-full p-6 text-gray-900 dark:text-white shadow-2xl space-y-5 animate-fade-in">
             <div className="flex items-center gap-3 text-red-500 dark:text-red-400">
               <div className="w-12 h-12 rounded-xl bg-red-500/10 border border-red-500/30 flex items-center justify-center shrink-0">
@@ -1210,19 +1230,19 @@ const SalesImport: React.FC = () => {
       {/* Anomalies, auditing & auto-resolutions alerts */}
       {/* Alerta de Auditoria: Registros Corrompidos da Importação Anterior */}
       {corruptedTransactions.length > 0 && (
-        <div className="bg-gradient-to-r from-red-950/60 via-amber-950/40 to-red-950/60 border-2 border-red-500/80 rounded-2xl p-5 text-white shadow-xl animate-fade-in flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="bg-red-50 border-2 border-red-300 rounded-2xl p-5 text-[#0F172A] shadow-sm animate-fade-in flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3.5">
-            <div className="w-11 h-11 rounded-xl bg-red-500/20 border border-red-500/40 text-red-400 flex items-center justify-center shrink-0 mt-0.5 animate-pulse">
+            <div className="w-11 h-11 rounded-xl bg-white border border-red-200 text-[#DC2626] flex items-center justify-center shrink-0 mt-0.5 animate-pulse">
               <AlertTriangle size={24} />
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <h4 className="text-sm font-black text-white">Correção Urgente: Registros Distorcidos de Importação Brendi</h4>
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-red-500/30 text-red-300 border border-red-500/50 uppercase tracking-wider">
+                <h4 className="text-sm font-black text-[#0F172A]">Correção Urgente: Registros Distorcidos de Importação Brendi</h4>
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-white text-[#DC2626] border border-red-200 uppercase tracking-wider">
                   {corruptedTransactions.length} Linhas Espúrias
                 </span>
               </div>
-              <p className="text-xs text-slate-300 mt-1 leading-relaxed max-w-2xl">
+              <p className="text-xs text-[#475569] mt-1 leading-relaxed max-w-2xl">
                 Foram identificados registros espúrios gerados pela interpretação inadequada do relatório consolidado da Brendi (que somou seções e elevou o faturamento bruto para R$ 741.556,00). 
                 Clique no botão ao lado para executar a limpeza cirúrgica. Suas vendas reais em tempo real e manuais serão 100% preservadas.
               </p>
@@ -1232,7 +1252,7 @@ const SalesImport: React.FC = () => {
             type="button"
             onClick={handleSanitizeCorrupted}
             disabled={isSanitizing}
-            className="shrink-0 px-4 py-2.5 bg-gradient-to-r from-amber-500 to-emerald-500 hover:from-amber-400 hover:to-emerald-400 text-slate-950 font-black text-xs uppercase tracking-wider rounded-xl shadow-lg transition flex items-center gap-2 disabled:opacity-50"
+            className="shrink-0 px-4 py-2.5 bg-[#059669] hover:bg-emerald-700 text-white font-black text-xs uppercase tracking-wider rounded-xl shadow-sm transition flex items-center gap-2 disabled:opacity-50"
           >
             <CheckCircle2 size={16} />
             {isSanitizing ? 'Sanitizando...' : 'Restaurar Faturamento Real'}
@@ -1393,7 +1413,7 @@ const SalesImport: React.FC = () => {
         }`}>
           <div className="flex border-b border-gray-200 dark:border-gray-800 pb-2 overflow-x-auto gap-2">
             <button 
-              onClick={() => { setActiveSubTab('paste'); setImportLog(null); }}
+              onClick={() => handleSelectSubTab('paste')}
               className={`pb-2 px-3 sm:px-4 text-xs sm:text-sm font-black transition tracking-wider uppercase whitespace-nowrap ${
                 activeSubTab === 'paste' 
                   ? 'border-b-2 border-brand-red text-brand-red' 
@@ -1403,7 +1423,7 @@ const SalesImport: React.FC = () => {
               Copiar & Colar Planilha
             </button>
             <button 
-              onClick={() => { setActiveSubTab('file'); setImportLog(null); }}
+              onClick={() => handleSelectSubTab('file')}
               className={`pb-2 px-3 sm:px-4 text-xs sm:text-sm font-black transition tracking-wider uppercase whitespace-nowrap ${
                 activeSubTab === 'file' 
                   ? 'border-b-2 border-brand-red text-brand-red' 
@@ -1413,7 +1433,7 @@ const SalesImport: React.FC = () => {
               Importar Arquivo
             </button>
             <button 
-              onClick={() => { setActiveSubTab('manual'); setImportLog(null); }}
+              onClick={() => handleSelectSubTab('manual')}
               className={`pb-2 px-3 sm:px-4 text-xs sm:text-sm font-black transition tracking-wider uppercase whitespace-nowrap ${
                 activeSubTab === 'manual' 
                   ? 'border-b-2 border-brand-red text-brand-red' 
@@ -1423,7 +1443,7 @@ const SalesImport: React.FC = () => {
               Lançamento Manual
             </button>
             <button 
-              onClick={() => { setActiveSubTab('brendi'); setImportLog(null); }}
+              onClick={() => handleSelectSubTab('brendi')}
               className={`pb-2 px-3 sm:px-4 text-xs sm:text-sm font-black transition tracking-wider uppercase whitespace-nowrap flex items-center gap-1.5 ${
                 activeSubTab === 'brendi' 
                   ? 'border-b-2 border-brand-red text-brand-red' 
@@ -1435,7 +1455,7 @@ const SalesImport: React.FC = () => {
               <span className="bg-emerald-500 text-white text-[9px] px-1.5 py-0.2 rounded-full font-black animate-pulse">AO VIVO</span>
             </button>
             <button 
-              onClick={() => { setActiveSubTab('ranking'); setImportLog(null); }}
+              onClick={() => handleSelectSubTab('ranking')}
               className={`pb-2 px-3 sm:px-4 text-xs sm:text-sm font-black transition tracking-wider uppercase whitespace-nowrap flex items-center gap-1.5 ${
                 activeSubTab === 'ranking' 
                   ? 'border-b-2 border-brand-red text-brand-red' 
@@ -1630,7 +1650,7 @@ Guaraná Lata	1	6.00	Loja Física	pedido-5555`}
                     Subsídio Campanha
                     <span className="group relative text-gray-400 cursor-pointer">
                       <HelpCircle className="h-3 w-3" />
-                      <span className="pointer-events-none absolute left-1/2 bottom-full mb-1 w-48 -translate-x-1/2 bg-gray-800 text-white rounded p-1.5 text-[9px] font-normal leading-tight opacity-0 transition group-hover:opacity-100 shadow">
+                      <span className="pointer-events-none absolute left-1/2 bottom-full mb-1 w-48 -translate-x-1/2 bg-white text-[#0F172A] border border-[#E2EBF0] rounded-lg p-2 text-[9px] font-normal leading-tight opacity-0 transition group-hover:opacity-100 shadow-lg">
                         No iFood CI subsidiado, insira o quanto iFood reembolsou no item.
                       </span>
                     </span>
@@ -1714,24 +1734,24 @@ Guaraná Lata	1	6.00	Loja Física	pedido-5555`}
 
         {/* Xande embedded chat module */}
         {activeSubTab !== 'brendi' && activeSubTab !== 'ranking' && (
-          <div id="xande-chat-section" className="col-span-1 lg:col-span-5 bg-gradient-to-br from-[#1e293b] to-[#111827] text-white rounded-2xl shadow-sm border border-gray-800 p-5 flex flex-col h-[480px]">
-          <div className="flex items-center justify-between border-b border-gray-800 pb-3">
+          <div id="xande-chat-section" className="col-span-1 lg:col-span-5 bg-white text-[#0F172A] rounded-2xl shadow-sm border border-[#E2EBF0] p-5 flex flex-col h-[480px]">
+          <div className="flex items-center justify-between border-b border-[#E2EBF0] pb-3">
             <div className="flex items-center gap-2">
               <div className="relative">
-                <span className="absolute bottom-0 right-0 block h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-gray-900" />
-                <div className="bg-brand-red h-8 w-8 rounded-full flex items-center justify-center text-xs font-black select-none tracking-tighter">
+                <span className="absolute bottom-0 right-0 block h-2.5 w-2.5 rounded-full bg-[#059669] ring-2 ring-white" />
+                <div className="bg-[#2563EB] text-white h-8 w-8 rounded-full flex items-center justify-center text-[10px] font-black select-none tracking-tighter">
                   XANDE
                 </div>
               </div>
               <div>
-                <h4 className="font-black text-xs uppercase tracking-wider">CONSULTORIA COM XANDE</h4>
-                <p className="text-[10px] text-emerald-400 font-bold uppercase tracking-tight flex items-center gap-1">
-                  <span className="animate-ping h-1 w-1 bg-emerald-400 rounded-full" /> No Ar • IA Especialista
+                <h4 className="font-black text-xs uppercase tracking-wider text-[#0F172A]">CONSULTORIA COM XANDE</h4>
+                <p className="text-[10px] text-[#059669] font-bold uppercase tracking-tight flex items-center gap-1">
+                  <span className="animate-ping h-1 w-1 bg-[#059669] rounded-full" /> No Ar • IA Especialista
                 </p>
               </div>
             </div>
-            <div className="opacity-40">
-              <Sparkles className="h-4 w-4 text-brand-red" />
+            <div className="text-[#7C3AED]">
+              <Sparkles className="h-4 w-4" />
             </div>
           </div>
 
@@ -1740,8 +1760,8 @@ Guaraná Lata	1	6.00	Loja Física	pedido-5555`}
               <div key={idx} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                 <div className={`p-3 rounded-2xl max-w-[85%] leading-relaxed ${
                   msg.role === 'user' 
-                    ? 'bg-brand-red text-white rounded-tr-none font-bold' 
-                    : 'bg-gray-800/80 text-gray-200 rounded-tl-none border border-gray-700/50'
+                    ? 'bg-[#2563EB] text-white rounded-tr-none font-bold' 
+                    : 'bg-[#F8FAFC] text-[#334155] rounded-tl-none border border-[#E2EBF0]'
                 }`}>
                   {msg.text}
                 </div>
@@ -1749,8 +1769,8 @@ Guaraná Lata	1	6.00	Loja Física	pedido-5555`}
             ))}
             {isXandeLoading && (
               <div className="flex justify-start">
-                <div className="p-3 bg-gray-800/80 text-gray-400 rounded-2xl rounded-tl-none border border-gray-700/50 flex items-center gap-1.5 font-bold">
-                  <RefreshCw className="h-3 w-3 animate-spin text-brand-red" />
+                <div className="p-3 bg-[#F8FAFC] text-[#64748B] rounded-2xl rounded-tl-none border border-[#E2EBF0] flex items-center gap-1.5 font-bold">
+                  <RefreshCw className="h-3 w-3 animate-spin text-[#2563EB]" />
                   Xande está analisando os dados...
                 </div>
               </div>
@@ -1758,22 +1778,22 @@ Guaraná Lata	1	6.00	Loja Física	pedido-5555`}
           </div>
 
           {/* Quick Shortcuts questions */}
-          <div className="border-t border-gray-800/80 pt-2 pb-2 flex flex-wrap gap-1">
+          <div className="border-t border-[#E2EBF0] pt-2 pb-2 flex flex-wrap gap-1.5">
             <button 
               onClick={() => handleSendXandeConsultation('Por que minhas vendas importadas estão dando prejuízo?')}
-              className="text-[10px] font-bold bg-gray-800 hover:bg-gray-700 transition px-2 py-1 rounded text-gray-300 border border-gray-700/40"
+              className="text-[10px] font-bold bg-[#EFF6FF] hover:bg-blue-100 transition px-2.5 py-1 rounded-lg text-[#1D4ED8] border border-blue-200"
             >
               ❓ CMV de Prejuízo
             </button>
             <button 
               onClick={() => handleSendXandeConsultation('Como funciona a Campanha Inteligente do iFood no cálculo de lucro?')}
-              className="text-[10px] font-bold bg-gray-800 hover:bg-gray-700 transition px-2 py-1 rounded text-gray-300 border border-gray-700/40"
+              className="text-[10px] font-bold bg-[#EFF6FF] hover:bg-blue-100 transition px-2.5 py-1 rounded-lg text-[#1D4ED8] border border-blue-200"
             >
               💰 Campanhas
             </button>
             <button 
               onClick={() => handleSendXandeConsultation('Minhas vendas estão duplicando entre o PDV e os apps. O que eu faço?')}
-              className="text-[10px] font-bold bg-gray-800 hover:bg-gray-700 transition px-2 py-1 rounded text-gray-300 border border-gray-700/40"
+              className="text-[10px] font-bold bg-[#EFF6FF] hover:bg-blue-100 transition px-2.5 py-1 rounded-lg text-[#1D4ED8] border border-blue-200"
             >
               🔄 Duplicados do PDV
             </button>
@@ -1788,11 +1808,11 @@ Guaraná Lata	1	6.00	Loja Física	pedido-5555`}
               value={xandeInput}
               onChange={(e) => setXandeInput(e.target.value)}
               placeholder="Pergunte ao Xande sobre suas vendas..."
-              className="flex-1 bg-gray-900 border border-gray-800 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-brand-red font-bold"
+              className="flex-1 bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl px-3 py-2 text-xs text-[#0F172A] outline-none focus:border-[#2563EB] font-bold"
             />
             <button 
               type="submit"
-              className="bg-brand-red hover:bg-red-700 text-white rounded-xl p-2 transition flex items-center justify-center shrink-0"
+              className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-xl p-2 transition flex items-center justify-center shrink-0"
             >
               <ArrowRight className="h-4 w-4" />
             </button>

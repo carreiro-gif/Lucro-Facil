@@ -20,8 +20,36 @@ export const formatMoney = (value: number | undefined | null) => {
   return val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 };
 
+export const THEME_TOKENS = {
+  canvas: '#F1F6F9',
+  surface: '#FFFFFF',
+  surfaceSubtle: '#F8FAFC',
+  primary: '#2563EB',
+  primaryHover: '#1D4ED8',
+  primarySoft: '#EFF6FF',
+  textPrimary: '#0F172A',
+  textSecondary: '#475569',
+  textMuted: '#64748B',
+  border: '#E2EBF0',
+  success: '#059669',
+  warning: '#D97706',
+  danger: '#DC2626',
+  ai: '#7C3AED',
+} as const;
+
+export const DEFAULT_LIGHT_BG = THEME_TOKENS.canvas;
+
+/**
+ * Paleta legada mantida apenas para compatibilidade com preferências antigas
+ * salvas no localStorage e telas ainda não migradas. A identidade visual global
+ * do sistema utiliza o tema claro oficial (THEME_TOKENS).
+ */
 export const BACKGROUND_PALETTE = [
-  // --- Tons Escuros e Modernos (Dark) ---
+  // --- Tons Claros Oficiais (Tema Padrão) ---
+  { name: 'Azul Claro Suave (Oficial)', color: '#F1F6F9', mode: 'light' },
+  { name: 'Branco Gelo', color: '#f8fafc', mode: 'light' },
+
+  // --- Tons Legados (mantidos por compatibilidade) ---
   { name: 'Escuro Profundo (Azul Slate)', color: '#0f172a', mode: 'dark' },
   { name: 'Azul Eclipse (Navy)', color: '#172554', mode: 'dark' },
   { name: 'Bordô Premium (Vinho)', color: '#450a0a', mode: 'dark' },
@@ -30,12 +58,7 @@ export const BACKGROUND_PALETTE = [
   { name: 'Café Expresso (Madeira Escura)', color: '#291c10', mode: 'dark' },
   { name: 'Preto Ônix (Tech)', color: '#0a0a0a', mode: 'dark' },
   { name: 'Cinza Chumbo (Industrial)', color: '#334155', mode: 'dark' },
-
-  // --- Tons Claros e Especiais ---
-  { name: 'Branco Gelo (Padrão)', color: '#f8fafc', mode: 'light' },
   { name: 'Cinza Escuro (Grafite)', color: '#1f2937', mode: 'dark' },
-
-  // --- Tons Femininos e Vibrantes ---
   { name: 'Rosa Choque', color: '#db2777', mode: 'dark' },
   { name: 'Lilás', color: '#e9d5ff', mode: 'light' },
   { name: 'Verde Água', color: '#99f6e4', mode: 'light' },

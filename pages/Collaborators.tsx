@@ -826,20 +826,20 @@ export const Collaborators: React.FC = () => {
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-16">
       {/* TOP BAR / HEADER */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-900/90 p-6 rounded-3xl border border-white/10 shadow-xl backdrop-blur-md">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 rounded-3xl border border-[#E2EBF0] shadow-sm">
         <div>
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+            <div className="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-[#059669]">
               <Users size={28} />
             </div>
             <div>
-              <h1 className="text-xl md:text-2xl font-black text-white tracking-tight flex items-center gap-2">
+              <h1 className="text-xl md:text-2xl font-black text-[#0F172A] tracking-tight flex items-center gap-2 flex-wrap">
                 Colaboradores & Mão de Obra
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-50 text-[#059669] border border-emerald-200">
                   Gestão Completa
                 </span>
               </h1>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-[#64748B]">
                 Fechamento diário, diárias, salários, taxas de entrega e alimentação calculada pelo custo real do produto.
               </p>
             </div>
@@ -847,19 +847,19 @@ export const Collaborators: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="flex items-center gap-2 bg-slate-950/60 px-3 py-2 rounded-2xl border border-white/10 text-xs text-slate-300">
-            <span className="text-slate-400 font-medium">Mês:</span>
+          <div className="flex items-center gap-2 bg-[#F8FAFC] px-3 py-2 rounded-2xl border border-[#CBD5E1] text-xs text-[#475569]">
+            <span className="text-[#64748B] font-medium">Mês:</span>
             <input
               type="month"
               value={selectedMonth}
               onChange={(e) => setSelectedMonth(e.target.value)}
-              className="bg-transparent text-white font-black focus:outline-none cursor-pointer"
+              className="bg-transparent text-[#0F172A] font-black focus:outline-none cursor-pointer"
             />
           </div>
 
           <button
             onClick={() => handleOpenModal()}
-            className="flex items-center gap-2 px-4 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs rounded-2xl shadow-lg shadow-emerald-500/20 transition transform active:scale-95"
+            className="flex items-center gap-2 px-4 py-2.5 bg-[#059669] hover:bg-emerald-700 text-white font-black text-xs rounded-2xl shadow-sm transition transform active:scale-95"
           >
             <UserPlus size={16} />
             Novo Colaborador
@@ -870,92 +870,91 @@ export const Collaborators: React.FC = () => {
       {/* KPI DASHBOARD CARDS */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
         {/* Ativos */}
-        <div className="bg-slate-900/80 p-4 rounded-2xl border border-white/10 space-y-1">
-          <span className="text-[11px] font-bold text-slate-400 flex items-center gap-1.5">
-            <Users size={14} className="text-blue-400" />
+        <div className="bg-white p-4 rounded-2xl border border-[#E2EBF0] shadow-sm space-y-1">
+          <span className="text-[11px] font-bold text-[#64748B] flex items-center gap-1.5">
+            <Users size={14} className="text-[#2563EB]" />
             Equipe Ativa
           </span>
-          <span className="text-lg font-black text-white block">
-            {monthStats.activeCount} <span className="text-xs font-normal text-slate-400">pessoas</span>
+          <span className="text-lg font-black text-[#0F172A] tabular-nums block">
+            {monthStats.activeCount} <span className="text-xs font-normal text-[#64748B]">pessoas</span>
           </span>
-          <span className="text-[10px] text-slate-400 block truncate">Disponíveis p/ escala</span>
+          <span className="text-[10px] text-[#64748B] block truncate">Disponíveis p/ escala</span>
         </div>
 
         {/* Saldo Pendente */}
-        <div className="bg-slate-900/80 p-4 rounded-2xl border border-amber-500/30 space-y-1 relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-16 h-16 bg-amber-500/5 rounded-full blur-xl pointer-events-none" />
-          <span className="text-[11px] font-bold text-amber-400 flex items-center gap-1.5">
-            <AlertCircle size={14} />
+        <div className="bg-amber-50 p-4 rounded-2xl border border-amber-200 shadow-sm space-y-1 relative overflow-hidden">
+          <span className="text-[11px] font-bold text-amber-800 flex items-center gap-1.5">
+            <AlertCircle size={14} className="text-[#D97706]" />
             A Pagar / Pendente
           </span>
-          <span className="text-lg font-black text-amber-300 block">
+          <span className="text-lg font-black text-amber-900 tabular-nums block">
             {formatMoney(monthStats.totalPendingMonth)}
           </span>
           <button 
             onClick={() => setActiveTab('pagamentos')}
-            className="text-[10px] text-amber-400 hover:underline font-bold block"
+            className="text-[10px] text-[#D97706] hover:underline font-bold block"
           >
             Ver acertos pendentes →
           </button>
         </div>
 
         {/* Mão de Obra Fixa (CFI) */}
-        <div className="bg-slate-900/80 p-4 rounded-2xl border border-white/10 space-y-1">
-          <span className="text-[11px] font-bold text-emerald-400 flex items-center gap-1.5">
-            <DollarSign size={14} />
+        <div className="bg-white p-4 rounded-2xl border border-[#E2EBF0] shadow-sm space-y-1">
+          <span className="text-[11px] font-bold text-emerald-700 flex items-center gap-1.5">
+            <DollarSign size={14} className="text-[#059669]" />
             Mão de Obra (CFI)
           </span>
-          <span className="text-lg font-black text-emerald-400 block">
+          <span className="text-lg font-black text-[#059669] tabular-nums block">
             {formatMoney(monthStats.totalFixedLaborCfi)}
           </span>
-          <span className="text-[10px] text-slate-400 block truncate">Diárias + Salários</span>
+          <span className="text-[10px] text-[#64748B] block truncate">Diárias + Salários</span>
         </div>
 
         {/* Taxas de Entrega (Variável) */}
-        <div className="bg-slate-900/80 p-4 rounded-2xl border border-white/10 space-y-1">
-          <span className="text-[11px] font-bold text-orange-400 flex items-center gap-1.5">
-            <Truck size={14} />
+        <div className="bg-white p-4 rounded-2xl border border-[#E2EBF0] shadow-sm space-y-1">
+          <span className="text-[11px] font-bold text-orange-700 flex items-center gap-1.5">
+            <Truck size={14} className="text-orange-600" />
             Taxas de Entrega
           </span>
-          <span className="text-lg font-black text-orange-300 block">
+          <span className="text-lg font-black text-orange-700 tabular-nums block">
             {formatMoney(monthStats.totalDeliveryFees)}
           </span>
-          <span className="text-[10px] text-slate-400 block truncate">Custo Variável • {monthStats.totalDeliveriesCount} entregas</span>
+          <span className="text-[10px] text-[#64748B] block truncate">Custo Variável • {monthStats.totalDeliveriesCount} entregas</span>
         </div>
 
         {/* Alimentação & Benefícios */}
-        <div className="bg-slate-900/80 p-4 rounded-2xl border border-white/10 space-y-1">
-          <span className="text-[11px] font-bold text-purple-400 flex items-center gap-1.5">
-            <Utensils size={14} />
+        <div className="bg-white p-4 rounded-2xl border border-[#E2EBF0] shadow-sm space-y-1">
+          <span className="text-[11px] font-bold text-[#7C3AED] flex items-center gap-1.5">
+            <Utensils size={14} className="text-[#7C3AED]" />
             Alimentação
           </span>
-          <span className="text-lg font-black text-purple-300 block">
+          <span className="text-lg font-black text-[#7C3AED] tabular-nums block">
             {formatMoney(monthStats.totalMealsCost)}
           </span>
-          <span className="text-[10px] text-slate-400 block truncate">{monthStats.totalMealsCount} refeições (CMV real)</span>
+          <span className="text-[10px] text-[#64748B] block truncate">{monthStats.totalMealsCount} refeições (CMV real)</span>
         </div>
 
         {/* CMO % Faturamento */}
-        <div className="bg-slate-900/80 p-4 rounded-2xl border border-white/10 space-y-1">
-          <span className="text-[11px] font-bold text-cyan-400 flex items-center gap-1.5">
-            <Sparkles size={14} />
+        <div className="bg-white p-4 rounded-2xl border border-[#E2EBF0] shadow-sm space-y-1">
+          <span className="text-[11px] font-bold text-[#2563EB] flex items-center gap-1.5">
+            <Sparkles size={14} className="text-[#2563EB]" />
             CMO da Loja
           </span>
-          <span className="text-lg font-black text-white block">
+          <span className="text-lg font-black text-[#0F172A] tabular-nums block">
             {monthStats.cmoPercent.toFixed(1)}%
           </span>
-          <span className="text-[10px] text-slate-400 block truncate">Meta: 18% a 25%</span>
+          <span className="text-[10px] text-[#64748B] block truncate">Meta: 18% a 25%</span>
         </div>
       </div>
 
       {/* NAVIGATION TABS */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-white/10 pb-3">
+      <div className="flex flex-wrap items-center gap-2 border-b border-[#E2EBF0] pb-3">
         <button
           onClick={() => setActiveTab('fechamento')}
           className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-black transition ${
             activeTab === 'fechamento'
-              ? 'bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/20'
-              : 'bg-slate-800/80 text-slate-300 hover:bg-slate-700'
+              ? 'bg-[#2563EB] text-white shadow-sm'
+              : 'bg-white text-[#475569] border border-[#E2EBF0] hover:bg-[#EFF6FF] hover:text-[#2563EB]'
           }`}
         >
           <Calendar size={16} />
@@ -966,8 +965,8 @@ export const Collaborators: React.FC = () => {
           onClick={() => setActiveTab('pagamentos')}
           className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-black transition relative ${
             activeTab === 'pagamentos'
-              ? 'bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/20'
-              : 'bg-slate-800/80 text-slate-300 hover:bg-slate-700'
+              ? 'bg-[#2563EB] text-white shadow-sm'
+              : 'bg-white text-[#475569] border border-[#E2EBF0] hover:bg-[#EFF6FF] hover:text-[#2563EB]'
           }`}
         >
           <Wallet size={16} />
@@ -981,8 +980,8 @@ export const Collaborators: React.FC = () => {
           onClick={() => setActiveTab('refeicoes')}
           className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-black transition ${
             activeTab === 'refeicoes'
-              ? 'bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/20'
-              : 'bg-slate-800/80 text-slate-300 hover:bg-slate-700'
+              ? 'bg-[#2563EB] text-white shadow-sm'
+              : 'bg-white text-[#475569] border border-[#E2EBF0] hover:bg-[#EFF6FF] hover:text-[#2563EB]'
           }`}
         >
           <Utensils size={16} />
@@ -993,8 +992,8 @@ export const Collaborators: React.FC = () => {
           onClick={() => setActiveTab('team')}
           className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-black transition ${
             activeTab === 'team'
-              ? 'bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/20'
-              : 'bg-slate-800/80 text-slate-300 hover:bg-slate-700'
+              ? 'bg-[#2563EB] text-white shadow-sm'
+              : 'bg-white text-[#475569] border border-[#E2EBF0] hover:bg-[#EFF6FF] hover:text-[#2563EB]'
           }`}
         >
           <Users size={16} />
@@ -1005,8 +1004,8 @@ export const Collaborators: React.FC = () => {
           onClick={() => setActiveTab('salarios')}
           className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-black transition ${
             activeTab === 'salarios'
-              ? 'bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/20'
-              : 'bg-slate-800/80 text-slate-300 hover:bg-slate-700'
+              ? 'bg-[#2563EB] text-white shadow-sm'
+              : 'bg-white text-[#475569] border border-[#E2EBF0] hover:bg-[#EFF6FF] hover:text-[#2563EB]'
           }`}
         >
           <Briefcase size={16} />
@@ -1017,8 +1016,8 @@ export const Collaborators: React.FC = () => {
           onClick={() => setActiveTab('history')}
           className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-black transition ${
             activeTab === 'history'
-              ? 'bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/20'
-              : 'bg-slate-800/80 text-slate-300 hover:bg-slate-700'
+              ? 'bg-[#2563EB] text-white shadow-sm'
+              : 'bg-white text-[#475569] border border-[#E2EBF0] hover:bg-[#EFF6FF] hover:text-[#2563EB]'
           }`}
         >
           <Receipt size={16} />
@@ -1029,39 +1028,39 @@ export const Collaborators: React.FC = () => {
       {/* TAB 1: FECHAMENTO DO DIA */}
       {activeTab === 'fechamento' && (
         <div className="space-y-6">
-          <div className="bg-slate-900/80 p-6 rounded-3xl border border-white/10 space-y-6 shadow-xl">
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-white/10 pb-5">
+          <div className="bg-white p-6 rounded-3xl border border-[#E2EBF0] space-y-6 shadow-sm">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#E2EBF0] pb-5">
               <div>
-                <h2 className="text-lg font-black text-white flex items-center gap-2">
-                  <Calendar size={20} className="text-emerald-400" />
+                <h2 className="text-lg font-black text-[#0F172A] flex items-center gap-2">
+                  <Calendar size={20} className="text-[#059669]" />
                   Quem trabalhou hoje? ({DAYS_OF_WEEK[dayOfWeekNumber]})
                 </h2>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-[#64748B]">
                   Marque quem esteve na operação. O valor da diária vem pré-preenchido pela regra semanal, mas é totalmente editável.
                 </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-3">
-                <div className="flex items-center gap-2 bg-slate-800/80 px-3 py-1.5 rounded-xl border border-white/10">
-                  <label className="text-xs text-slate-300 font-bold">Data:</label>
+                <div className="flex items-center gap-2 bg-[#F8FAFC] px-3 py-1.5 rounded-xl border border-[#CBD5E1]">
+                  <label className="text-xs text-[#475569] font-bold">Data:</label>
                   <input
                     type="date"
                     value={fechamentoDate}
                     onChange={(e) => setFechamentoDate(e.target.value)}
-                    className="bg-transparent text-white font-bold text-xs focus:outline-none cursor-pointer"
+                    className="bg-transparent text-[#0F172A] font-bold text-xs focus:outline-none cursor-pointer"
                   />
                 </div>
 
                 <div className="flex items-center gap-2">
                   <button
                     onClick={handleSelectAllActive}
-                    className="text-[11px] font-bold px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl border border-white/10 transition"
+                    className="text-[11px] font-bold px-3 py-1.5 bg-[#EFF6FF] hover:bg-blue-100 text-[#2563EB] rounded-xl border border-blue-200 transition"
                   >
                     Selecionar Todos
                   </button>
                   <button
                     onClick={handleClearSelection}
-                    className="text-[11px] font-bold px-3 py-1.5 bg-slate-800/60 hover:bg-slate-700 text-slate-400 rounded-xl border border-white/5 transition"
+                    className="text-[11px] font-bold px-3 py-1.5 bg-[#F8FAFC] hover:bg-slate-200 text-[#475569] rounded-xl border border-[#CBD5E1] transition"
                   >
                     Limpar
                   </button>
@@ -1070,37 +1069,37 @@ export const Collaborators: React.FC = () => {
             </div>
 
             {/* CONSOLIDATION OPTION IN CONTAS A PAGAR */}
-            <div className="p-4 bg-emerald-950/20 rounded-2xl border border-emerald-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="p-4 bg-emerald-50 rounded-2xl border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <label className="flex items-start sm:items-center gap-3 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={consolidateInExpenses}
                   onChange={(e) => setConsolidateInExpenses(e.target.checked)}
-                  className="w-4 h-4 mt-0.5 sm:mt-0 rounded accent-emerald-500 cursor-pointer"
+                  className="w-4 h-4 mt-0.5 sm:mt-0 rounded accent-[#059669] cursor-pointer"
                 />
                 <div>
-                  <span className="text-xs font-black text-white flex items-center gap-1.5">
-                    <Layers size={14} className="text-emerald-400" />
+                  <span className="text-xs font-black text-[#0F172A] flex items-center gap-1.5">
+                    <Layers size={14} className="text-[#059669]" />
                     Consolidar mão de obra em uma única despesa no Contas a Pagar
                   </span>
-                  <p className="text-[11px] text-slate-300">
+                  <p className="text-[11px] text-[#475569]">
                     Cria apenas 1 registro agrupado no Contas a Pagar (evita poluir com dezenas de linhas diárias). Todo o extrato individual fica salvo aqui em Colaboradores.
                   </p>
                 </div>
               </label>
 
-              <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 whitespace-nowrap">
+              <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-white text-emerald-700 border border-emerald-200 whitespace-nowrap">
                 {consolidateInExpenses ? '✓ Modo Consolidado Ativo' : 'Lançamento Individual'}
               </span>
             </div>
 
             {activeCollaborators.length === 0 ? (
-              <div className="p-8 text-center bg-slate-950/40 rounded-2xl border border-dashed border-white/10 space-y-3">
-                <Users size={36} className="mx-auto text-slate-500" />
-                <p className="text-slate-300 text-sm font-medium">Você ainda não possui colaboradores ativos cadastrados.</p>
+              <div className="p-8 text-center bg-[#F8FAFC] rounded-2xl border border-dashed border-[#CBD5E1] space-y-3">
+                <Users size={36} className="mx-auto text-[#64748B]" />
+                <p className="text-[#475569] text-sm font-medium">Você ainda não possui colaboradores ativos cadastrados.</p>
                 <button
                   onClick={() => handleOpenModal()}
-                  className="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs rounded-xl transition"
+                  className="px-4 py-2 bg-[#059669] hover:bg-emerald-700 text-white font-bold text-xs rounded-xl transition"
                 >
                   + Cadastrar Primeiro Colaborador
                 </button>
@@ -1117,23 +1116,23 @@ export const Collaborators: React.FC = () => {
                         onClick={() => handleToggleCollabSelection(c)}
                         className={`p-4 rounded-2xl border transition cursor-pointer flex items-center justify-between ${
                           isSelected
-                            ? 'bg-emerald-950/40 border-emerald-500/80 shadow-md'
-                            : 'bg-slate-800/40 border-white/5 hover:border-white/20'
+                            ? 'bg-emerald-50 border-emerald-400 shadow-sm'
+                            : 'bg-[#F8FAFC] border-[#E2EBF0] hover:border-[#2563EB]/40'
                         }`}
                       >
                         <div className="flex items-center gap-3">
                           <div className={`w-5 h-5 rounded-lg border flex items-center justify-center transition ${
-                            isSelected ? 'bg-emerald-500 border-emerald-400 text-slate-950' : 'border-slate-500'
+                            isSelected ? 'bg-[#059669] border-[#059669] text-white' : 'bg-white border-[#CBD5E1]'
                           }`}>
                             {isSelected && <Check size={14} className="stroke-[3]" />}
                           </div>
                           <div>
-                            <h4 className="text-sm font-bold text-white">{c.name}</h4>
-                            <span className="text-xs text-slate-400">{c.role} • <span className="text-emerald-400 capitalize">{c.remunerationType.replace('_', ' ')}</span></span>
+                            <h4 className="text-sm font-bold text-[#0F172A]">{c.name}</h4>
+                            <span className="text-xs text-[#64748B]">{c.role} • <span className="text-[#059669] font-semibold capitalize">{c.remunerationType.replace('_', ' ')}</span></span>
                           </div>
                         </div>
 
-                        <span className="text-xs font-bold text-slate-300">
+                        <span className="text-xs font-bold text-[#334155] tabular-nums">
                           {c.defaultAmount > 0 ? formatMoney(c.defaultAmount) : 'A definir'}
                         </span>
                       </div>
@@ -1143,10 +1142,10 @@ export const Collaborators: React.FC = () => {
 
                 {/* DETAILED LAUNCH FOR SELECTED COLLABORATORS */}
                 {Object.keys(selectedCollabIds).some(id => selectedCollabIds[id]) && (
-                  <div className="mt-8 space-y-6 pt-6 border-t border-white/10">
+                  <div className="mt-8 space-y-6 pt-6 border-t border-[#E2EBF0]">
                     <div className="flex items-center justify-between">
-                      <h3 className="text-base font-black text-white flex items-center gap-2">
-                        <DollarSign size={18} className="text-emerald-400" />
+                      <h3 className="text-base font-black text-[#0F172A] flex items-center gap-2">
+                        <DollarSign size={18} className="text-[#059669]" />
                         Valores, Taxas e Acertos do Dia ({Object.keys(selectedCollabIds).filter(id => selectedCollabIds[id]).length} selecionados)
                       </h3>
                     </div>
@@ -1181,13 +1180,13 @@ export const Collaborators: React.FC = () => {
                         }, 0);
 
                         return (
-                          <div key={c.id} className="p-5 bg-slate-950/60 rounded-2xl border border-white/10 space-y-4">
-                            <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 border-b border-white/10 pb-3">
-                              <div className="flex items-center gap-2">
-                                <span className="text-sm font-black text-white">{c.name}</span>
-                                <span className="text-xs text-slate-400">({c.role})</span>
+                          <div key={c.id} className="p-5 bg-[#F8FAFC] rounded-2xl border border-[#E2EBF0] space-y-4">
+                            <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 border-b border-[#E2EBF0] pb-3">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="text-sm font-black text-[#0F172A]">{c.name}</span>
+                                <span className="text-xs text-[#64748B]">({c.role})</span>
                                 {c.paymentFrequency && (
-                                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-bold capitalize">
+                                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#EFF6FF] text-[#2563EB] border border-blue-200 font-bold capitalize">
                                     {c.paymentFrequency.replace('_', ' ')}
                                   </span>
                                 )}
@@ -1195,13 +1194,13 @@ export const Collaborators: React.FC = () => {
 
                               <div className="flex items-center gap-4 text-xs">
                                 <div className="text-right">
-                                  <span className="text-slate-400 block text-[10px]">A Pagar Hoje:</span>
-                                  <span className="text-base font-black text-emerald-400">{formatMoney(totalIndividual)}</span>
+                                  <span className="text-[#64748B] block text-[10px]">A Pagar Hoje:</span>
+                                  <span className="text-base font-black text-[#059669] tabular-nums">{formatMoney(totalIndividual)}</span>
                                 </div>
                                 {collabMealsCostToday > 0 && (
-                                  <div className="text-right pl-3 border-l border-white/10">
-                                    <span className="text-purple-300 block text-[10px] font-bold">Consumo CMV:</span>
-                                    <span className="text-sm font-black text-purple-300">{formatMoney(collabMealsCostToday)}</span>
+                                  <div className="text-right pl-3 border-l border-[#E2EBF0]">
+                                    <span className="text-[#7C3AED] block text-[10px] font-bold">Consumo CMV:</span>
+                                    <span className="text-sm font-black text-[#7C3AED] tabular-nums">{formatMoney(collabMealsCostToday)}</span>
                                   </div>
                                 )}
                               </div>
@@ -1209,70 +1208,70 @@ export const Collaborators: React.FC = () => {
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 text-xs">
                               <div>
-                                <label className="block text-slate-400 font-bold mb-1">Diária / Mão de Obra (R$)</label>
+                                <label className="block text-[#475569] font-bold mb-1">Diária / Mão de Obra (R$)</label>
                                 <input
                                   type="number"
                                   step="0.01"
                                   value={vals.baseAmount}
                                   onChange={(e) => handleClosingValueChange(c.id, 'baseAmount', Number(e.target.value))}
-                                  className="w-full bg-slate-800 text-white px-3 py-2 rounded-xl border border-white/10 font-bold focus:border-emerald-500 focus:outline-none"
+                                  className="w-full bg-white text-[#0F172A] px-3 py-2 rounded-xl border border-[#CBD5E1] font-bold tabular-nums focus:border-[#2563EB] focus:outline-none"
                                   placeholder="60.00"
                                 />
-                                <span className="text-[10px] text-emerald-400 mt-1 block">Vai para Despesas Fixas (CFI)</span>
+                                <span className="text-[10px] text-[#059669] mt-1 block">Vai para Despesas Fixas (CFI)</span>
                               </div>
 
                               {isEntregador && (
                                 <>
                                   <div>
-                                    <label className="block text-slate-400 font-bold mb-1">Taxas de Entrega (R$)</label>
+                                    <label className="block text-[#475569] font-bold mb-1">Taxas de Entrega (R$)</label>
                                     <input
                                       type="number"
                                       step="0.01"
                                       value={vals.deliveryFeeAmount}
                                       onChange={(e) => handleClosingValueChange(c.id, 'deliveryFeeAmount', Number(e.target.value))}
-                                      className="w-full bg-slate-800 text-white px-3 py-2 rounded-xl border border-white/10 font-bold focus:border-emerald-500 focus:outline-none text-orange-300"
+                                      className="w-full bg-white text-orange-700 px-3 py-2 rounded-xl border border-[#CBD5E1] font-bold tabular-nums focus:border-[#2563EB] focus:outline-none"
                                       placeholder="87.40"
                                     />
-                                    <span className="text-[10px] text-orange-400 mt-1 block">Custo Variável • FORA do CFI</span>
+                                    <span className="text-[10px] text-orange-600 mt-1 block">Custo Variável • FORA do CFI</span>
                                   </div>
 
                                   <div>
-                                    <label className="block text-slate-400 font-bold mb-1">Qtd Entregas (Opcional)</label>
+                                    <label className="block text-[#475569] font-bold mb-1">Qtd Entregas (Opcional)</label>
                                     <input
                                       type="number"
                                       value={vals.deliveryCount}
                                       onChange={(e) => handleClosingValueChange(c.id, 'deliveryCount', e.target.value)}
-                                      className="w-full bg-slate-800 text-white px-3 py-2 rounded-xl border border-white/10 focus:border-emerald-500 focus:outline-none"
+                                      className="w-full bg-white text-[#0F172A] px-3 py-2 rounded-xl border border-[#CBD5E1] tabular-nums focus:border-[#2563EB] focus:outline-none"
                                       placeholder="Ex: 12"
                                     />
-                                    <span className="text-[10px] text-slate-400 mt-1 block">Para ticket médio da entrega</span>
+                                    <span className="text-[10px] text-[#64748B] mt-1 block">Para ticket médio da entrega</span>
                                   </div>
                                 </>
                               )}
 
                               <div>
-                                <label className="block text-slate-400 font-bold mb-1">Deduzir Consumo (R$)</label>
+                                <label className="block text-[#475569] font-bold mb-1">Deduzir Consumo (R$)</label>
                                 <div className="flex items-center gap-1.5">
                                   <input
                                     type="number"
                                     step="0.01"
                                     value={vals.mealDeduction !== undefined ? vals.mealDeduction : ''}
                                     onChange={(e) => handleClosingValueChange(c.id, 'mealDeduction', e.target.value !== '' ? Number(e.target.value) : 0)}
-                                    className="w-full bg-slate-800 text-rose-300 px-3 py-2 rounded-xl border border-white/10 font-bold focus:border-rose-500 focus:outline-none"
+                                    className="w-full bg-white text-[#DC2626] px-3 py-2 rounded-xl border border-[#CBD5E1] font-bold tabular-nums focus:border-red-400 focus:outline-none"
                                     placeholder="0.00"
                                   />
                                   {collabMealsCostToday > 0 && (
                                     <button
                                       type="button"
                                       onClick={() => handleClosingValueChange(c.id, 'mealDeduction', collabMealsCostToday)}
-                                      className="px-2 py-2 bg-rose-950/60 hover:bg-rose-900 text-rose-300 text-[10px] font-black rounded-xl border border-rose-500/30 whitespace-nowrap transition"
+                                      className="px-2 py-2 bg-red-50 hover:bg-red-100 text-[#DC2626] text-[10px] font-black rounded-xl border border-red-200 whitespace-nowrap transition"
                                       title="Descontar consumo total do dia"
                                     >
                                       Deduzir {formatMoney(collabMealsCostToday)}
                                     </button>
                                   )}
                                 </div>
-                                <span className="text-[10px] text-slate-400 mt-1 block">
+                                <span className="text-[10px] text-[#64748B] mt-1 block">
                                   {vals.mealDeduction && vals.mealDeduction > 0 
                                     ? `Abate ${formatMoney(vals.mealDeduction)} do valor a pagar` 
                                     : 'Deixe 0 se a refeição for benefício gratuito'}
@@ -1280,31 +1279,31 @@ export const Collaborators: React.FC = () => {
                               </div>
 
                               <div>
-                                <label className="block text-slate-400 font-bold mb-1">Status de Liquidação</label>
+                                <label className="block text-[#475569] font-bold mb-1">Status de Liquidação</label>
                                 <select
                                   value={vals.status}
                                   onChange={(e) => handleClosingValueChange(c.id, 'status', e.target.value)}
                                   className={`w-full px-3 py-2 rounded-xl border font-bold focus:outline-none ${
                                     vals.status === 'pago' 
-                                      ? 'bg-emerald-950/40 text-emerald-300 border-emerald-500/40' 
-                                      : 'bg-amber-950/40 text-amber-300 border-amber-500/40'
+                                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200' 
+                                      : 'bg-amber-50 text-amber-800 border-amber-200'
                                   }`}
                                 >
                                   <option value="pago">🟢 Pago Hoje</option>
                                   <option value="pendente">🟠 Pendente (Acerto futuro)</option>
                                 </select>
-                                <span className="text-[10px] text-slate-400 mt-1 block">
+                                <span className="text-[10px] text-[#64748B] mt-1 block">
                                   {vals.status === 'pendente' ? 'Ficará com saldo a pagar' : 'Liquidado no caixa/PIX'}
                                 </span>
                               </div>
 
                               {vals.status === 'pago' && (
                                 <div>
-                                  <label className="block text-slate-400 font-bold mb-1">Forma de Pagamento</label>
+                                  <label className="block text-[#475569] font-bold mb-1">Forma de Pagamento</label>
                                   <select
                                     value={vals.paymentMethod}
                                     onChange={(e) => handleClosingValueChange(c.id, 'paymentMethod', e.target.value)}
-                                    className="w-full bg-slate-800 text-white px-3 py-2 rounded-xl border border-white/10 font-bold focus:border-emerald-500 focus:outline-none"
+                                    className="w-full bg-white text-[#0F172A] px-3 py-2 rounded-xl border border-[#CBD5E1] font-bold focus:border-[#2563EB] focus:outline-none"
                                   >
                                     <option value="pix">PIX</option>
                                     <option value="dinheiro">Dinheiro / Caixa</option>
@@ -1316,15 +1315,15 @@ export const Collaborators: React.FC = () => {
                             </div>
 
                             {/* SEÇÃO INTEGRADA: ALIMENTAÇÃO E BENEFÍCIOS DO DIA */}
-                            <div className="p-4 bg-purple-950/20 rounded-2xl border border-purple-500/30 space-y-3">
+                            <div className="p-4 bg-violet-50 rounded-2xl border border-violet-200 space-y-3">
                               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                                <div className="flex items-center gap-2">
-                                  <Utensils size={16} className="text-purple-400" />
-                                  <span className="text-xs font-black text-purple-200">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <Utensils size={16} className="text-[#7C3AED]" />
+                                  <span className="text-xs font-black text-[#0F172A]">
                                     Alimentação & Consumo do Dia
                                   </span>
                                   {collabMealsToday.length > 0 && (
-                                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-purple-500/30 text-purple-200 font-bold">
+                                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-white text-[#7C3AED] border border-violet-200 font-bold tabular-nums">
                                       {collabMealsItemsCountToday} item(ns) • CMV: {formatMoney(collabMealsCostToday)}
                                     </span>
                                   )}
@@ -1333,7 +1332,7 @@ export const Collaborators: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => openMealModal(c.id, fechamentoDate)}
-                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-purple-500 hover:bg-purple-400 text-slate-950 text-xs font-black rounded-xl shadow transition transform active:scale-95 whitespace-nowrap self-start sm:self-auto"
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#7C3AED] hover:bg-violet-700 text-white text-xs font-black rounded-xl shadow-sm transition transform active:scale-95 whitespace-nowrap self-start sm:self-auto"
                                 >
                                   <Plus size={14} />
                                   {collabMealsToday.length > 0 ? 'Adicionar Mais Itens' : 'Lançar Alimentação'}
@@ -1343,17 +1342,17 @@ export const Collaborators: React.FC = () => {
                               {collabMealsToday.length > 0 ? (
                                 <div className="space-y-2 pt-1">
                                   {collabMealsToday.map((meal) => (
-                                    <div key={meal.id} className="p-3 bg-slate-900/90 rounded-xl border border-white/5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                                    <div key={meal.id} className="p-3 bg-white rounded-xl border border-violet-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                                       <div className="space-y-1">
                                         <div className="flex flex-wrap items-center gap-2">
-                                          <span className="font-bold text-white">
+                                          <span className="font-bold text-[#0F172A]">
                                             {meal.productName || 'Refeição'}
                                           </span>
-                                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 font-semibold">
+                                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#F8FAFC] text-[#475569] border border-[#E2EBF0] font-semibold">
                                             {meal.type === 'produto_proprio' ? '🍔 Cardápio (CMV)' : '🍱 Externo'}
                                           </span>
                                           {meal.notes && (
-                                            <span className="text-[10px] text-slate-400 italic">
+                                            <span className="text-[10px] text-[#64748B] italic">
                                               ({meal.notes})
                                             </span>
                                           )}
@@ -1363,8 +1362,8 @@ export const Collaborators: React.FC = () => {
                                         {meal.items && meal.items.length > 1 && (
                                           <div className="flex flex-wrap gap-1.5 pt-0.5">
                                             {meal.items.map((it, idx) => (
-                                              <span key={idx} className="text-[11px] px-2 py-0.5 bg-purple-950/40 text-purple-200 rounded-md border border-purple-500/20">
-                                                {it.quantity}x {it.name} <span className="text-purple-400 font-bold">({formatMoney(it.cost * it.quantity)})</span>
+                                              <span key={idx} className="text-[11px] px-2 py-0.5 bg-violet-50 text-[#475569] rounded-md border border-violet-200">
+                                                {it.quantity}x {it.name} <span className="text-[#7C3AED] font-bold tabular-nums">({formatMoney(it.cost * it.quantity)})</span>
                                               </span>
                                             ))}
                                           </div>
@@ -1373,15 +1372,15 @@ export const Collaborators: React.FC = () => {
 
                                       <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
                                         <div className="text-right">
-                                          <span className="text-[10px] text-slate-400 block">Custo Real (CMV)</span>
-                                          <span className="text-xs font-black text-purple-300">{formatMoney(meal.totalCost)}</span>
+                                          <span className="text-[10px] text-[#64748B] block">Custo Real (CMV)</span>
+                                          <span className="text-xs font-black text-[#7C3AED] tabular-nums">{formatMoney(meal.totalCost)}</span>
                                         </div>
 
-                                        <div className="flex items-center gap-1 pl-2 border-l border-white/10">
+                                        <div className="flex items-center gap-1 pl-2 border-l border-[#E2EBF0]">
                                           <button
                                             type="button"
                                             onClick={() => openMealModal(c.id, fechamentoDate, meal)}
-                                            className="p-1.5 bg-slate-800 hover:bg-slate-700 text-purple-300 hover:text-white rounded-lg transition"
+                                            className="p-1.5 bg-[#F8FAFC] hover:bg-violet-100 text-[#7C3AED] border border-[#E2EBF0] rounded-lg transition"
                                             title="Editar itens da refeição"
                                           >
                                             <Pencil size={13} />
@@ -1393,7 +1392,7 @@ export const Collaborators: React.FC = () => {
                                                 deleteCollaboratorMeal(meal.id);
                                               }
                                             }}
-                                            className="p-1.5 bg-slate-800 hover:bg-rose-900/60 text-slate-400 hover:text-rose-300 rounded-lg transition"
+                                            className="p-1.5 bg-[#F8FAFC] hover:bg-red-50 text-[#64748B] hover:text-[#DC2626] border border-[#E2EBF0] rounded-lg transition"
                                             title="Excluir lançamento"
                                           >
                                             <Trash2 size={13} />
@@ -1404,12 +1403,12 @@ export const Collaborators: React.FC = () => {
                                   ))}
                                 </div>
                               ) : (
-                                <div className="flex items-center justify-between p-2.5 bg-slate-900/40 rounded-xl border border-dashed border-white/10 text-slate-400 text-xs">
+                                <div className="flex items-center justify-between p-2.5 bg-white rounded-xl border border-dashed border-violet-200 text-[#64748B] text-xs">
                                   <span>Nenhum consumo lançado para {c.name.split(' ')[0]} nesta data.</span>
                                   <button
                                     type="button"
                                     onClick={() => openMealModal(c.id, fechamentoDate)}
-                                    className="text-[11px] font-bold text-purple-300 hover:text-purple-200 underline"
+                                    className="text-[11px] font-bold text-[#7C3AED] hover:text-violet-800 underline"
                                   >
                                     Lançar agora
                                   </button>
@@ -1441,41 +1440,41 @@ export const Collaborators: React.FC = () => {
                       }, 0);
 
                       return (
-                        <div className="p-5 bg-slate-900 rounded-2xl border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div className="p-5 bg-[#EFF6FF] rounded-2xl border border-blue-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                           <div className="flex flex-wrap items-center gap-6 text-xs">
                             <div>
-                              <span className="text-slate-400 block">Colaboradores:</span>
-                              <span className="text-sm font-black text-white">{selectedList.length} presentes</span>
+                              <span className="text-[#475569] block">Colaboradores:</span>
+                              <span className="text-sm font-black text-[#0F172A] tabular-nums">{selectedList.length} presentes</span>
                             </div>
                             <div>
-                              <span className="text-slate-400 block">Mão de Obra Fixa (CFI):</span>
-                              <span className="text-sm font-black text-emerald-400">{formatMoney(totalBase)}</span>
+                              <span className="text-[#475569] block">Mão de Obra Fixa (CFI):</span>
+                              <span className="text-sm font-black text-[#059669] tabular-nums">{formatMoney(totalBase)}</span>
                             </div>
                             <div>
-                              <span className="text-slate-400 block">Taxas Entrega (Variável):</span>
-                              <span className="text-sm font-black text-orange-400">{formatMoney(totalFees)}</span>
+                              <span className="text-[#475569] block">Taxas Entrega (Variável):</span>
+                              <span className="text-sm font-black text-orange-700 tabular-nums">{formatMoney(totalFees)}</span>
                             </div>
                             {totalDeductions > 0 && (
                               <div>
-                                <span className="text-slate-400 block">Deduções Alimentação:</span>
-                                <span className="text-sm font-black text-rose-400">-{formatMoney(totalDeductions)}</span>
+                                <span className="text-[#475569] block">Deduções Alimentação:</span>
+                                <span className="text-sm font-black text-[#DC2626] tabular-nums">-{formatMoney(totalDeductions)}</span>
                               </div>
                             )}
                             <div>
-                              <span className="text-slate-400 block">Alimentação Equipe (CMV):</span>
-                              <span className="text-sm font-black text-purple-300">
+                              <span className="text-[#475569] block">Alimentação Equipe (CMV):</span>
+                              <span className="text-sm font-black text-[#7C3AED] tabular-nums">
                                 {formatMoney(totalNightMealsCost)} ({totalNightMealsCount} itens)
                               </span>
                             </div>
                             <div>
-                              <span className="text-slate-400 block">Total da Noite:</span>
-                              <span className="text-base font-black text-white">{formatMoney(totalNight + totalNightMealsCost)}</span>
+                              <span className="text-[#475569] block">Total da Noite:</span>
+                              <span className="text-base font-black text-[#0F172A] tabular-nums">{formatMoney(totalNight + totalNightMealsCost)}</span>
                             </div>
                           </div>
 
                           <button
                             onClick={handleSaveFechamento}
-                            className="px-8 py-3 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 font-black text-sm rounded-2xl shadow-xl shadow-emerald-500/20 transition transform active:scale-95 whitespace-nowrap"
+                            className="px-8 py-3 bg-[#059669] hover:bg-emerald-700 text-white font-black text-sm rounded-2xl shadow-sm transition transform active:scale-95 whitespace-nowrap"
                           >
                             CONFIRMAR FECHAMENTO DO DIA
                           </button>
@@ -1493,14 +1492,14 @@ export const Collaborators: React.FC = () => {
       {/* TAB 2: PAGAMENTOS & ACERTOS */}
       {activeTab === 'pagamentos' && (
         <div className="space-y-6">
-          <div className="bg-slate-900/80 p-6 rounded-3xl border border-white/10 space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-4">
+          <div className="bg-white p-6 rounded-3xl border border-[#E2EBF0] shadow-sm space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E2EBF0] pb-4">
               <div>
-                <h2 className="text-lg font-black text-white flex items-center gap-2">
-                  <Wallet size={20} className="text-emerald-400" />
+                <h2 className="text-lg font-black text-[#0F172A] flex items-center gap-2">
+                  <Wallet size={20} className="text-[#059669]" />
                   Pagamentos, Saldos Pendentes e Acertos
                 </h2>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-[#64748B]">
                   Acompanhe valores a pagar, quite pagamentos em lote e consolide despesas antigas no Contas a Pagar.
                 </p>
               </div>
@@ -1508,17 +1507,17 @@ export const Collaborators: React.FC = () => {
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   onClick={handleConsolidateLegacy}
-                  className="flex items-center gap-1.5 px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold rounded-xl border border-white/10 transition"
+                  className="flex items-center gap-1.5 px-3 py-2 bg-[#F8FAFC] hover:bg-[#EFF6FF] text-[#334155] text-xs font-bold rounded-xl border border-[#CBD5E1] transition"
                   title="Agrupa lançamentos individuais antigos no Contas a Pagar"
                 >
-                  <RefreshCw size={14} className="text-emerald-400" />
+                  <RefreshCw size={14} className="text-[#059669]" />
                   Consolidar Antigos no Contas a Pagar
                 </button>
 
                 {pendingPaymentsList.length > 0 && (
                   <button
                     onClick={() => handleOpenSettlementModal()}
-                    className="flex items-center gap-1.5 px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black rounded-xl shadow-md transition"
+                    className="flex items-center gap-1.5 px-4 py-2 bg-[#D97706] hover:bg-amber-700 text-white text-xs font-black rounded-xl shadow-sm transition"
                   >
                     <CheckCircle2 size={16} />
                     Quitar Pendentes em Lote ({pendingPaymentsList.length})
@@ -1529,32 +1528,32 @@ export const Collaborators: React.FC = () => {
 
             {/* PENDING SUMMARY CARDS */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="p-4 bg-amber-950/20 border border-amber-500/30 rounded-2xl">
-                <span className="text-xs font-bold text-amber-400 block">Total a Pagar (Pendente)</span>
-                <span className="text-xl font-black text-amber-300 block mt-1">
+              <div className="p-4 bg-amber-50 border border-amber-200 rounded-2xl">
+                <span className="text-xs font-bold text-amber-800 block">Total a Pagar (Pendente)</span>
+                <span className="text-xl font-black text-amber-900 tabular-nums block mt-1">
                   {formatMoney(monthStats.totalPendingMonth)}
                 </span>
-                <span className="text-[11px] text-slate-400 block mt-1">
+                <span className="text-[11px] text-[#64748B] block mt-1">
                   {pendingPaymentsList.length} lançamento(s) aguardando liquidação
                 </span>
               </div>
 
-              <div className="p-4 bg-emerald-950/20 border border-emerald-500/30 rounded-2xl">
-                <span className="text-xs font-bold text-emerald-400 block">Total Liquidado em {selectedMonth}</span>
-                <span className="text-xl font-black text-emerald-300 block mt-1">
+              <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl">
+                <span className="text-xs font-bold text-emerald-700 block">Total Liquidado em {selectedMonth}</span>
+                <span className="text-xl font-black text-[#059669] tabular-nums block mt-1">
                   {formatMoney(monthStats.totalPaidMonth)}
                 </span>
-                <span className="text-[11px] text-slate-400 block mt-1">
+                <span className="text-[11px] text-[#64748B] block mt-1">
                   Pagamentos quitados no mês
                 </span>
               </div>
 
-              <div className="p-4 bg-slate-950/40 border border-white/10 rounded-2xl">
-                <span className="text-xs font-bold text-slate-400 block">Colaboradores com Saldo</span>
-                <span className="text-xl font-black text-white block mt-1">
+              <div className="p-4 bg-[#F8FAFC] border border-[#E2EBF0] rounded-2xl">
+                <span className="text-xs font-bold text-[#64748B] block">Colaboradores com Saldo</span>
+                <span className="text-xl font-black text-[#0F172A] tabular-nums block mt-1">
                   {new Set(pendingPaymentsList.map(p => p.collaboratorId)).size} colaboradores
                 </span>
-                <span className="text-[11px] text-slate-400 block mt-1">
+                <span className="text-[11px] text-[#64748B] block mt-1">
                   Com diárias ou taxas a acertar
                 </span>
               </div>
@@ -1562,17 +1561,17 @@ export const Collaborators: React.FC = () => {
 
             {/* PAYMENTS LIST */}
             <div className="space-y-3">
-              <h3 className="text-sm font-black text-white">Todos os Lançamentos de {selectedMonth}</h3>
+              <h3 className="text-sm font-black text-[#0F172A]">Todos os Lançamentos de {selectedMonth}</h3>
 
               {collaboratorPayments.filter(p => p.date.startsWith(selectedMonth)).length === 0 ? (
-                <div className="p-8 text-center bg-slate-950/40 rounded-2xl border border-dashed border-white/10 text-slate-400 text-sm">
+                <div className="p-8 text-center bg-[#F8FAFC] rounded-2xl border border-dashed border-[#CBD5E1] text-[#64748B] text-sm">
                   Nenhum registro de pagamento encontrado para {selectedMonth}.
                 </div>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
-                      <tr className="border-b border-white/10 text-slate-400 font-bold uppercase tracking-wider">
+                      <tr className="border-b border-[#E2EBF0] bg-[#F8FAFC] text-[#64748B] font-bold uppercase tracking-wider">
                         <th className="py-3 px-3">Data</th>
                         <th className="py-3 px-3">Colaborador</th>
                         <th className="py-3 px-3">Mão de Obra (Fixa)</th>
@@ -1584,7 +1583,7 @@ export const Collaborators: React.FC = () => {
                         <th className="py-3 px-3 text-right">Ações</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-white/5">
+                    <tbody className="divide-y divide-[#E2EBF0]">
                       {collaboratorPayments
                         .filter(p => p.date.startsWith(selectedMonth))
                         .sort((a, b) => b.date.localeCompare(a.date))
@@ -1593,38 +1592,38 @@ export const Collaborators: React.FC = () => {
                           const isPartial = p.status === 'parcial';
 
                           return (
-                            <tr key={p.id} className="hover:bg-white/5 transition">
-                              <td className="py-3 px-3 font-bold text-white whitespace-nowrap">
+                            <tr key={p.id} className="hover:bg-[#F8FAFC] transition">
+                              <td className="py-3 px-3 font-bold text-[#0F172A] tabular-nums whitespace-nowrap">
                                 {p.date.split('-').reverse().join('/')}
                               </td>
                               <td className="py-3 px-3">
-                                <span className="font-bold text-slate-200 block">{p.collaboratorName}</span>
-                                <span className="text-[10px] text-slate-400">{p.collaboratorRole}</span>
+                                <span className="font-bold text-[#0F172A] block">{p.collaboratorName}</span>
+                                <span className="text-[10px] text-[#64748B]">{p.collaboratorRole}</span>
                               </td>
-                              <td className="py-3 px-3 font-bold text-emerald-400">
+                              <td className="py-3 px-3 font-bold text-[#059669] tabular-nums">
                                 {formatMoney(p.baseAmount)}
                               </td>
-                              <td className="py-3 px-3 font-bold text-orange-400">
+                              <td className="py-3 px-3 font-bold text-orange-700 tabular-nums">
                                 {p.deliveryFeeAmount > 0 ? formatMoney(p.deliveryFeeAmount) : '-'}
                               </td>
-                              <td className="py-3 px-3 font-bold text-rose-400">
+                              <td className="py-3 px-3 font-bold text-[#DC2626] tabular-nums">
                                 {p.mealDeduction && p.mealDeduction > 0 ? `-${formatMoney(p.mealDeduction)}` : '-'}
                               </td>
-                              <td className="py-3 px-3 font-black text-white">
+                              <td className="py-3 px-3 font-black text-[#0F172A] tabular-nums">
                                 {formatMoney(p.totalPaid)}
                               </td>
                               <td className="py-3 px-3">
                                 <span className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase inline-block ${
                                   isPaid 
-                                    ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                                     : isPartial
-                                    ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
-                                    : 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
+                                    ? 'bg-[#EFF6FF] text-[#2563EB] border border-blue-200'
+                                    : 'bg-amber-50 text-amber-800 border border-amber-200'
                                 }`}>
                                   {isPaid ? '🟢 Pago' : isPartial ? '🔵 Parcial' : '🟠 Pendente'}
                                 </span>
                               </td>
-                              <td className="py-3 px-3 text-slate-400 uppercase text-[10px] font-bold">
+                              <td className="py-3 px-3 text-[#64748B] uppercase text-[10px] font-bold">
                                 {p.paymentMethod || (isPaid ? 'PIX' : '-')}
                               </td>
                               <td className="py-3 px-3 text-right">
@@ -1632,7 +1631,7 @@ export const Collaborators: React.FC = () => {
                                   {!isPaid && (
                                     <button
                                       onClick={() => handleQuickPayPayment(p)}
-                                      className="px-2.5 py-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[10px] font-black rounded-lg transition"
+                                      className="px-2.5 py-1 bg-[#059669] hover:bg-emerald-700 text-white text-[10px] font-black rounded-lg transition"
                                       title="Dar como pago"
                                     >
                                       Quitar
@@ -1644,7 +1643,7 @@ export const Collaborators: React.FC = () => {
                                         deleteCollaboratorPayment(p.id);
                                       }
                                     }}
-                                    className="p-1 text-slate-500 hover:text-rose-400 transition"
+                                    className="p-1 text-[#64748B] hover:text-[#DC2626] transition"
                                     title="Excluir"
                                   >
                                     <Trash2 size={14} />
@@ -1666,21 +1665,21 @@ export const Collaborators: React.FC = () => {
       {/* TAB 3: ALIMENTAÇÃO & BENEFÍCIOS */}
       {activeTab === 'refeicoes' && (
         <div className="space-y-6">
-          <div className="bg-slate-900/80 p-6 rounded-3xl border border-white/10 space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-4">
+          <div className="bg-white p-6 rounded-3xl border border-[#E2EBF0] shadow-sm space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E2EBF0] pb-4">
               <div>
-                <h2 className="text-lg font-black text-white flex items-center gap-2">
-                  <Utensils size={20} className="text-purple-400" />
+                <h2 className="text-lg font-black text-[#0F172A] flex items-center gap-2">
+                  <Utensils size={20} className="text-[#7C3AED]" />
                   Alimentação da Equipe & Benefícios
                 </h2>
-                <p className="text-xs text-slate-400">
-                  Controle de refeições internas calculadas pelo <span className="text-purple-300 font-bold">Custo Real (CMV)</span> e itens externos fornecidos à equipe.
+                <p className="text-xs text-[#64748B]">
+                  Controle de refeições internas calculadas pelo <span className="text-[#7C3AED] font-bold">Custo Real (CMV)</span> e itens externos fornecidos à equipe.
                 </p>
               </div>
 
               <button
                 onClick={() => openMealModal()}
-                className="flex items-center gap-2 px-4 py-2.5 bg-purple-500 hover:bg-purple-400 text-slate-950 font-black text-xs rounded-2xl shadow-lg shadow-purple-500/20 transition"
+                className="flex items-center gap-2 px-4 py-2.5 bg-[#7C3AED] hover:bg-violet-700 text-white font-black text-xs rounded-2xl shadow-sm transition"
               >
                 <Plus size={16} />
                 Lançar Alimentação / Benefício
@@ -1688,13 +1687,13 @@ export const Collaborators: React.FC = () => {
             </div>
 
             {/* EDUCATIONAL BANNER */}
-            <div className="p-4 bg-purple-950/30 rounded-2xl border border-purple-500/30 flex items-start gap-3">
-              <Sparkles size={18} className="text-purple-400 shrink-0 mt-0.5" />
+            <div className="p-4 bg-violet-50 rounded-2xl border border-violet-200 flex items-start gap-3">
+              <Sparkles size={18} className="text-[#7C3AED] shrink-0 mt-0.5" />
               <div className="text-xs space-y-1">
-                <span className="font-black text-purple-200 block">
+                <span className="font-black text-[#0F172A] block">
                   Regra de Ouro: Cálculo pelo Custo Real (CMV) e não pelo Preço de Venda
                 </span>
-                <p className="text-purple-300/80">
+                <p className="text-[#475569]">
                   Quando o colaborador consome um hambúrguer que custa R$ 35 no cardápio mas tem custo de insumo de R$ 9,50, o sistema computa apenas os R$ 9,50. Isso evita inflar artificialmente suas despesas e reflete o impacto real no fluxo de caixa.
                 </p>
               </div>
@@ -1702,32 +1701,32 @@ export const Collaborators: React.FC = () => {
 
             {/* STATS CARDS */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="p-4 bg-slate-950/40 rounded-2xl border border-white/10">
-                <span className="text-xs font-bold text-slate-400 block">Custo Total de Alimentação ({selectedMonth})</span>
-                <span className="text-xl font-black text-purple-300 block mt-1">
+              <div className="p-4 bg-[#F8FAFC] rounded-2xl border border-[#E2EBF0]">
+                <span className="text-xs font-bold text-[#64748B] block">Custo Total de Alimentação ({selectedMonth})</span>
+                <span className="text-xl font-black text-[#7C3AED] tabular-nums block mt-1">
                   {formatMoney(monthStats.totalMealsCost)}
                 </span>
-                <span className="text-[11px] text-slate-400 block mt-1">
+                <span className="text-[11px] text-[#64748B] block mt-1">
                   Impacto real nos custos do mês
                 </span>
               </div>
 
-              <div className="p-4 bg-slate-950/40 rounded-2xl border border-white/10">
-                <span className="text-xs font-bold text-slate-400 block">Refeições / Itens Fornecidos</span>
-                <span className="text-xl font-black text-white block mt-1">
+              <div className="p-4 bg-[#F8FAFC] rounded-2xl border border-[#E2EBF0]">
+                <span className="text-xs font-bold text-[#64748B] block">Refeições / Itens Fornecidos</span>
+                <span className="text-xl font-black text-[#0F172A] tabular-nums block mt-1">
                   {monthStats.totalMealsCount} itens
                 </span>
-                <span className="text-[11px] text-slate-400 block mt-1">
+                <span className="text-[11px] text-[#64748B] block mt-1">
                   Consumidos pela equipe
                 </span>
               </div>
 
-              <div className="p-4 bg-slate-950/40 rounded-2xl border border-white/10">
-                <span className="text-xs font-bold text-slate-400 block">Custo Médio por Colaborador Ativo</span>
-                <span className="text-xl font-black text-emerald-400 block mt-1">
+              <div className="p-4 bg-[#F8FAFC] rounded-2xl border border-[#E2EBF0]">
+                <span className="text-xs font-bold text-[#64748B] block">Custo Médio por Colaborador Ativo</span>
+                <span className="text-xl font-black text-[#059669] tabular-nums block mt-1">
                   {formatMoney(monthStats.activeCount > 0 ? monthStats.totalMealsCost / monthStats.activeCount : 0)}
                 </span>
-                <span className="text-[11px] text-slate-400 block mt-1">
+                <span className="text-[11px] text-[#64748B] block mt-1">
                   Média mensal por pessoa
                 </span>
               </div>
@@ -1735,17 +1734,17 @@ export const Collaborators: React.FC = () => {
 
             {/* MEALS TABLE */}
             <div className="space-y-3">
-              <h3 className="text-sm font-black text-white">Histórico de Refeições e Benefícios ({selectedMonth})</h3>
+              <h3 className="text-sm font-black text-[#0F172A]">Histórico de Refeições e Benefícios ({selectedMonth})</h3>
 
               {collaboratorMeals.filter(m => m.date.startsWith(selectedMonth)).length === 0 ? (
-                <div className="p-8 text-center bg-slate-950/40 rounded-2xl border border-dashed border-white/10 text-slate-400 text-sm">
+                <div className="p-8 text-center bg-[#F8FAFC] rounded-2xl border border-dashed border-[#CBD5E1] text-[#64748B] text-sm">
                   Nenhum registro de alimentação lançado para o mês de {selectedMonth}.
                 </div>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
-                      <tr className="border-b border-white/10 text-slate-400 font-bold uppercase tracking-wider">
+                      <tr className="border-b border-[#E2EBF0] bg-[#F8FAFC] text-[#64748B] font-bold uppercase tracking-wider">
                         <th className="py-3 px-3">Data</th>
                         <th className="py-3 px-3">Colaborador</th>
                         <th className="py-3 px-3">Item / Benefício</th>
@@ -1756,38 +1755,38 @@ export const Collaborators: React.FC = () => {
                         <th className="py-3 px-3 text-right">Ações</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-white/5">
+                    <tbody className="divide-y divide-[#E2EBF0]">
                       {collaboratorMeals
                         .filter(m => m.date.startsWith(selectedMonth))
                         .sort((a, b) => b.date.localeCompare(a.date))
                         .map((m) => (
-                          <tr key={m.id} className="hover:bg-white/5 transition">
-                            <td className="py-3 px-3 font-bold text-white whitespace-nowrap">
+                          <tr key={m.id} className="hover:bg-[#F8FAFC] transition">
+                            <td className="py-3 px-3 font-bold text-[#0F172A] tabular-nums whitespace-nowrap">
                               {m.date.split('-').reverse().join('/')}
                             </td>
-                            <td className="py-3 px-3 font-bold text-slate-200">
+                            <td className="py-3 px-3 font-bold text-[#334155]">
                               {m.collaboratorName || 'Toda a Equipe (Geral)'}
                             </td>
-                            <td className="py-3 px-3 font-medium text-slate-200">
+                            <td className="py-3 px-3 font-medium text-[#334155]">
                               {m.productName}
                             </td>
                             <td className="py-3 px-3">
                               <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                                 m.type === 'produto_proprio'
-                                  ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30'
-                                  : 'bg-blue-500/20 text-blue-300 border border-blue-500/30'
+                                  ? 'bg-violet-50 text-[#7C3AED] border border-violet-200'
+                                  : 'bg-[#EFF6FF] text-[#2563EB] border border-blue-200'
                               }`}>
                                 {m.type === 'produto_proprio' ? 'Cardápio (CMV)' : 'Externo / Manual'}
                               </span>
                             </td>
-                            <td className="py-3 px-3 font-bold text-slate-200">{m.quantity}</td>
-                            <td className="py-3 px-3 text-slate-400">{formatMoney(m.unitCost || 0)}</td>
-                            <td className="py-3 px-3 font-black text-purple-300">{formatMoney(m.totalCost)}</td>
+                            <td className="py-3 px-3 font-bold text-[#0F172A] tabular-nums">{m.quantity}</td>
+                            <td className="py-3 px-3 text-[#64748B] tabular-nums">{formatMoney(m.unitCost || 0)}</td>
+                            <td className="py-3 px-3 font-black text-[#7C3AED] tabular-nums">{formatMoney(m.totalCost)}</td>
                             <td className="py-3 px-3 text-right">
                               <div className="flex items-center justify-end gap-1.5">
                                 <button
                                   onClick={() => openMealModal(m.collaboratorId, m.date, m)}
-                                  className="p-1 text-slate-400 hover:text-purple-300 transition"
+                                  className="p-1 text-[#64748B] hover:text-[#7C3AED] transition"
                                   title="Editar refeição e itens"
                                 >
                                   <Pencil size={14} />
@@ -1798,7 +1797,7 @@ export const Collaborators: React.FC = () => {
                                       deleteCollaboratorMeal(m.id);
                                     }
                                   }}
-                                  className="p-1 text-slate-500 hover:text-rose-400 transition"
+                                  className="p-1 text-[#64748B] hover:text-[#DC2626] transition"
                                   title="Excluir"
                                 >
                                   <Trash2 size={14} />
@@ -1819,24 +1818,24 @@ export const Collaborators: React.FC = () => {
       {/* TAB 4: EQUIPE / COLABORADORES */}
       {activeTab === 'team' && (
         <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-slate-900/60 p-4 rounded-2xl border border-white/10">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-[#E2EBF0] shadow-sm">
             <div className="relative w-full sm:w-72">
-              <Search size={16} className="absolute left-3 top-3 text-slate-400" />
+              <Search size={16} className="absolute left-3 top-3 text-[#64748B]" />
               <input
                 type="text"
                 placeholder="Buscar por nome ou função..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-slate-800 text-white text-xs pl-9 pr-3 py-2.5 rounded-xl border border-white/10 focus:outline-none focus:border-emerald-500"
+                className="w-full bg-[#F8FAFC] text-[#0F172A] placeholder:text-[#64748B] text-xs pl-9 pr-3 py-2.5 rounded-xl border border-[#CBD5E1] focus:outline-none focus:border-[#2563EB]"
               />
             </div>
 
             <div className="flex items-center gap-2 w-full sm:w-auto">
-              <span className="text-xs text-slate-400">Status:</span>
+              <span className="text-xs text-[#64748B]">Status:</span>
               <button
                 onClick={() => setStatusFilter('active')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
-                  statusFilter === 'active' ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-400'
+                  statusFilter === 'active' ? 'bg-[#059669] text-white' : 'bg-[#F8FAFC] text-[#475569] border border-[#E2EBF0]'
                 }`}
               >
                 Ativos
@@ -1844,7 +1843,7 @@ export const Collaborators: React.FC = () => {
               <button
                 onClick={() => setStatusFilter('inactive')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
-                  statusFilter === 'inactive' ? 'bg-rose-500 text-white' : 'bg-slate-800 text-slate-400'
+                  statusFilter === 'inactive' ? 'bg-[#DC2626] text-white' : 'bg-[#F8FAFC] text-[#475569] border border-[#E2EBF0]'
                 }`}
               >
                 Inativos
@@ -1852,7 +1851,7 @@ export const Collaborators: React.FC = () => {
               <button
                 onClick={() => setStatusFilter('all')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
-                  statusFilter === 'all' ? 'bg-blue-500 text-white' : 'bg-slate-800 text-slate-400'
+                  statusFilter === 'all' ? 'bg-[#2563EB] text-white' : 'bg-[#F8FAFC] text-[#475569] border border-[#E2EBF0]'
                 }`}
               >
                 Todos
@@ -1861,12 +1860,12 @@ export const Collaborators: React.FC = () => {
           </div>
 
           {filteredCollaborators.length === 0 ? (
-            <div className="p-12 text-center bg-slate-900/50 rounded-3xl border border-white/10 space-y-3">
-              <Users size={40} className="mx-auto text-slate-600" />
-              <p className="text-slate-300 font-medium">Nenhum colaborador encontrado.</p>
+            <div className="p-12 text-center bg-white rounded-3xl border border-[#E2EBF0] shadow-sm space-y-3">
+              <Users size={40} className="mx-auto text-[#64748B]" />
+              <p className="text-[#475569] font-medium">Nenhum colaborador encontrado.</p>
               <button
                 onClick={() => handleOpenModal()}
-                className="px-4 py-2 bg-emerald-500 text-slate-950 font-bold text-xs rounded-xl"
+                className="px-4 py-2 bg-[#059669] hover:bg-emerald-700 text-white font-bold text-xs rounded-xl"
               >
                 + Cadastrar Colaborador
               </button>
@@ -1874,60 +1873,60 @@ export const Collaborators: React.FC = () => {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {filteredCollaborators.map((c) => (
-                <div key={c.id} className="bg-slate-900/80 p-5 rounded-3xl border border-white/10 space-y-4 relative group hover:border-emerald-500/40 transition">
+                <div key={c.id} className="bg-white p-5 rounded-3xl border border-[#E2EBF0] shadow-sm space-y-4 relative group hover:border-[#2563EB]/40 transition">
                   <div className="flex items-start justify-between">
                     <div>
-                      <h3 className="text-base font-black text-white">{c.name}</h3>
-                      <span className="text-xs text-emerald-400 font-bold block">{c.role}</span>
+                      <h3 className="text-base font-black text-[#0F172A]">{c.name}</h3>
+                      <span className="text-xs text-[#059669] font-bold block">{c.role}</span>
                     </div>
 
                     <span className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase ${
-                      c.status === 'active' ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
+                      c.status === 'active' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-red-50 text-[#DC2626] border border-red-200'
                     }`}>
                       {c.status === 'active' ? 'Ativo' : 'Inativo'}
                     </span>
                   </div>
 
-                  <div className="space-y-1 bg-slate-950/40 p-3 rounded-2xl border border-white/5 text-xs">
+                  <div className="space-y-1 bg-[#F8FAFC] p-3 rounded-2xl border border-[#E2EBF0] text-xs">
                     <div className="flex justify-between">
-                      <span className="text-slate-400">Modelo:</span>
-                      <span className="font-bold text-slate-200 capitalize">{c.remunerationType.replace('_', ' ')}</span>
+                      <span className="text-[#64748B]">Modelo:</span>
+                      <span className="font-bold text-[#334155] capitalize">{c.remunerationType.replace('_', ' ')}</span>
                     </div>
 
                     <div className="flex justify-between">
-                      <span className="text-slate-400">Frequência:</span>
-                      <span className="font-bold text-slate-200 capitalize">{(c.paymentFrequency || 'no_dia').replace('_', ' ')}</span>
+                      <span className="text-[#64748B]">Frequência:</span>
+                      <span className="font-bold text-[#334155] capitalize">{(c.paymentFrequency || 'no_dia').replace('_', ' ')}</span>
                     </div>
 
                     <div className="flex justify-between">
-                      <span className="text-slate-400">Valor Padrão:</span>
-                      <span className="font-black text-emerald-400">{formatMoney(c.defaultAmount)}</span>
+                      <span className="text-[#64748B]">Valor Padrão:</span>
+                      <span className="font-black text-[#059669] tabular-nums">{formatMoney(c.defaultAmount)}</span>
                     </div>
 
                     {c.pixKey && (
                       <div className="flex justify-between">
-                        <span className="text-slate-400">Chave PIX:</span>
-                        <span className="font-mono text-[11px] text-slate-300 truncate max-w-[140px]">{c.pixKey}</span>
+                        <span className="text-[#64748B]">Chave PIX:</span>
+                        <span className="font-mono text-[11px] text-[#334155] truncate max-w-[140px]">{c.pixKey}</span>
                       </div>
                     )}
 
                     {c.weeklyRules && c.weeklyRules.length > 0 && (
-                      <div className="text-[10px] text-amber-400 pt-1 font-semibold flex items-center gap-1">
-                        <Sparkles size={12} /> Possui regras customizadas por dia da semana
+                      <div className="text-[10px] text-amber-700 pt-1 font-semibold flex items-center gap-1">
+                        <Sparkles size={12} className="text-[#D97706]" /> Possui regras customizadas por dia da semana
                       </div>
                     )}
                   </div>
 
                   {c.notes && (
-                    <p className="text-xs text-slate-400 italic line-clamp-2">"{c.notes}"</p>
+                    <p className="text-xs text-[#64748B] italic line-clamp-2">"{c.notes}"</p>
                   )}
 
-                  <div className="flex items-center justify-between pt-2 border-t border-white/10">
+                  <div className="flex items-center justify-between pt-2 border-t border-[#E2EBF0]">
                     <button
                       onClick={() => {
                         updateCollaborator(c.id, { status: c.status === 'active' ? 'inactive' : 'active' });
                       }}
-                      className="text-xs text-slate-400 hover:text-white transition font-medium"
+                      className="text-xs text-[#64748B] hover:text-[#0F172A] transition font-medium"
                     >
                       {c.status === 'active' ? 'Inativar' : 'Reativar'}
                     </button>
@@ -1935,7 +1934,7 @@ export const Collaborators: React.FC = () => {
                     <div className="flex items-center gap-2">
                       <button
                         onClick={() => handleOpenModal(c)}
-                        className="p-2 text-slate-300 hover:text-emerald-400 bg-slate-800 rounded-xl hover:bg-slate-700 transition"
+                        className="p-2 text-[#475569] hover:text-[#2563EB] bg-[#F8FAFC] border border-[#E2EBF0] rounded-xl hover:bg-[#EFF6FF] transition"
                         title="Editar"
                       >
                         <Edit3 size={16} />
@@ -1947,7 +1946,7 @@ export const Collaborators: React.FC = () => {
                             deleteCollaborator(c.id);
                           }
                         }}
-                        className="p-2 text-slate-400 hover:text-rose-400 bg-slate-800 rounded-xl hover:bg-slate-700 transition"
+                        className="p-2 text-[#64748B] hover:text-[#DC2626] bg-[#F8FAFC] border border-[#E2EBF0] rounded-xl hover:bg-red-50 transition"
                         title="Excluir"
                       >
                         <Trash2 size={16} />
@@ -1963,20 +1962,20 @@ export const Collaborators: React.FC = () => {
 
       {/* TAB 5: SALÁRIOS & PRÓ-LABORE */}
       {activeTab === 'salarios' && (
-        <div className="bg-slate-900/80 p-6 rounded-3xl border border-white/10 space-y-6">
+        <div className="bg-white p-6 rounded-3xl border border-[#E2EBF0] shadow-sm space-y-6">
           <div>
-            <h2 className="text-lg font-black text-white flex items-center gap-2">
-              <Briefcase size={20} className="text-blue-400" />
+            <h2 className="text-lg font-black text-[#0F172A] flex items-center gap-2">
+              <Briefcase size={20} className="text-[#2563EB]" />
               Lançar Salários Mensais e Pró-labore ({selectedMonth})
             </h2>
-            <p className="text-xs text-slate-400">
-              Lance os salários fixos e o pró-labore do proprietário para o mês de <span className="text-white font-bold">{selectedMonth}</span>. Esses valores entram automaticamente nas Despesas Fixas e no cálculo do CFI.
+            <p className="text-xs text-[#64748B]">
+              Lance os salários fixos e o pró-labore do proprietário para o mês de <span className="text-[#0F172A] font-bold">{selectedMonth}</span>. Esses valores entram automaticamente nas Despesas Fixas e no cálculo do CFI.
             </p>
           </div>
 
           <div className="space-y-3">
             {collaborators.filter(c => c.status === 'active' && (c.remunerationType === 'salario' || c.remunerationType === 'pro_labore')).length === 0 ? (
-              <div className="p-8 text-center bg-slate-950/40 rounded-2xl border border-dashed border-white/10 text-slate-400 text-sm">
+              <div className="p-8 text-center bg-[#F8FAFC] rounded-2xl border border-dashed border-[#CBD5E1] text-[#64748B] text-sm">
                 Nenhum colaborador com remuneração "Salário mensal" ou "Pró-labore" foi cadastrado.
               </div>
             ) : (
@@ -1984,23 +1983,23 @@ export const Collaborators: React.FC = () => {
                 const isProLabore = c.remunerationType === 'pro_labore';
 
                 return (
-                  <div key={c.id} className="p-4 bg-slate-950/60 rounded-2xl border border-white/10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                  <div key={c.id} className="p-4 bg-[#F8FAFC] rounded-2xl border border-[#E2EBF0] flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm font-black text-white">{c.name}</span>
-                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                          isProLabore ? 'bg-purple-500/20 text-purple-300' : 'bg-blue-500/20 text-blue-300'
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-sm font-black text-[#0F172A]">{c.name}</span>
+                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
+                          isProLabore ? 'bg-violet-50 text-[#7C3AED] border-violet-200' : 'bg-[#EFF6FF] text-[#2563EB] border-blue-200'
                         }`}>
                           {isProLabore ? 'Pró-Labore' : 'Salário Mensal'}
                         </span>
                       </div>
-                      <span className="text-xs text-slate-400">{c.role}</span>
+                      <span className="text-xs text-[#64748B]">{c.role}</span>
                     </div>
 
                     <div className="flex items-center gap-4">
                       <div className="text-right">
-                        <span className="text-xs text-slate-400 block">Valor Mensal:</span>
-                        <span className="text-base font-black text-emerald-400">{formatMoney(c.defaultAmount)}</span>
+                        <span className="text-xs text-[#64748B] block">Valor Mensal:</span>
+                        <span className="text-base font-black text-[#059669] tabular-nums">{formatMoney(c.defaultAmount)}</span>
                       </div>
 
                       <button
@@ -2025,7 +2024,7 @@ export const Collaborators: React.FC = () => {
                           alert(`Pagamento mensal registrado para ${c.name}!`);
                           setActiveTab('history');
                         }}
-                        className="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs rounded-xl shadow-md transition"
+                        className="px-4 py-2 bg-[#059669] hover:bg-emerald-700 text-white font-black text-xs rounded-xl shadow-sm transition"
                       >
                         + Lançar para {selectedMonth}
                       </button>
@@ -2041,35 +2040,35 @@ export const Collaborators: React.FC = () => {
       {/* TAB 6: HISTÓRICO & EXTRATO */}
       {activeTab === 'history' && (
         <div className="space-y-6">
-          <div className="bg-slate-900/80 p-6 rounded-3xl border border-white/10 space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-4">
+          <div className="bg-white p-6 rounded-3xl border border-[#E2EBF0] shadow-sm space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E2EBF0] pb-4">
               <div>
-                <h2 className="text-lg font-black text-white flex items-center gap-2">
-                  <Receipt size={20} className="text-emerald-400" />
+                <h2 className="text-lg font-black text-[#0F172A] flex items-center gap-2">
+                  <Receipt size={20} className="text-[#059669]" />
                   Extrato Consolidado da Equipe — {selectedMonth}
                 </h2>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-[#64748B]">
                   Consulte todos os lançamentos do mês, valores pagos, taxas de entrega e mão de obra fixa.
                 </p>
               </div>
 
               <div className="text-right">
-                <span className="text-xs text-slate-400 block">Total do Mês:</span>
-                <span className="text-xl font-black text-emerald-400">
+                <span className="text-xs text-[#64748B] block">Total do Mês:</span>
+                <span className="text-xl font-black text-[#059669] tabular-nums">
                   {formatMoney(monthStats.totalPaidMonth)}
                 </span>
               </div>
             </div>
 
             {collaboratorPayments.filter(p => p.date.startsWith(selectedMonth)).length === 0 ? (
-              <div className="p-12 text-center bg-slate-950/40 rounded-2xl border border-dashed border-white/10 text-slate-400 text-sm">
+              <div className="p-12 text-center bg-[#F8FAFC] rounded-2xl border border-dashed border-[#CBD5E1] text-[#64748B] text-sm">
                 Nenhum pagamento registrado no mês de {selectedMonth}.
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="border-b border-white/10 text-slate-400 font-bold uppercase tracking-wider">
+                    <tr className="border-b border-[#E2EBF0] bg-[#F8FAFC] text-[#64748B] font-bold uppercase tracking-wider">
                       <th className="py-3 px-3">Data</th>
                       <th className="py-3 px-3">Colaborador</th>
                       <th className="py-3 px-3">Função</th>
@@ -2080,31 +2079,31 @@ export const Collaborators: React.FC = () => {
                       <th className="py-3 px-3 text-right">Ações</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-white/5">
+                  <tbody className="divide-y divide-[#E2EBF0]">
                     {collaboratorPayments
                       .filter(p => p.date.startsWith(selectedMonth))
                       .sort((a, b) => b.date.localeCompare(a.date))
                       .map((p) => (
-                        <tr key={p.id} className="hover:bg-white/5 transition">
-                          <td className="py-3 px-3 font-bold text-white whitespace-nowrap">
+                        <tr key={p.id} className="hover:bg-[#F8FAFC] transition">
+                          <td className="py-3 px-3 font-bold text-[#0F172A] tabular-nums whitespace-nowrap">
                             {p.date.split('-').reverse().join('/')}
                           </td>
-                          <td className="py-3 px-3 font-bold text-slate-200">{p.collaboratorName}</td>
-                          <td className="py-3 px-3 text-slate-400">{p.collaboratorRole}</td>
-                          <td className="py-3 px-3 font-bold text-emerald-400">
+                          <td className="py-3 px-3 font-bold text-[#334155]">{p.collaboratorName}</td>
+                          <td className="py-3 px-3 text-[#64748B]">{p.collaboratorRole}</td>
+                          <td className="py-3 px-3 font-bold text-[#059669] tabular-nums">
                             {formatMoney(p.baseAmount)}
                           </td>
-                          <td className="py-3 px-3 font-bold text-orange-400">
+                          <td className="py-3 px-3 font-bold text-orange-700 tabular-nums">
                             {p.deliveryFeeAmount > 0 ? formatMoney(p.deliveryFeeAmount) : '-'}
                           </td>
-                          <td className="py-3 px-3 font-black text-white">
+                          <td className="py-3 px-3 font-black text-[#0F172A] tabular-nums">
                             {formatMoney(p.totalPaid)}
                           </td>
                           <td className="py-3 px-3">
                             <span className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase ${
                               p.status === 'pago' 
-                                ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' 
-                                : 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
+                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' 
+                                : 'bg-amber-50 text-amber-800 border border-amber-200'
                             }`}>
                               {p.status === 'pago' ? '🟢 Pago' : '🟠 Pendente'}
                             </span>
@@ -2116,7 +2115,7 @@ export const Collaborators: React.FC = () => {
                                   deleteCollaboratorPayment(p.id);
                                 }
                               }}
-                              className="p-1.5 text-slate-500 hover:text-rose-400 transition"
+                              className="p-1.5 text-[#64748B] hover:text-[#DC2626] transition"
                               title="Excluir Lançamento"
                             >
                               <Trash2 size={16} />
@@ -2134,7 +2133,7 @@ export const Collaborators: React.FC = () => {
 
       {/* MODAL: CADASTRO / EDIÇÃO DE COLABORADOR */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/40 backdrop-blur-[2px] animate-fade-in">
           <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl w-[90%] md:w-full md:max-w-[800px] max-h-[90vh] shadow-2xl flex flex-col overflow-hidden">
             {/* Header */}
             <div className="sticky top-0 z-10 flex items-center justify-between p-5 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 shrink-0">
@@ -2372,7 +2371,7 @@ export const Collaborators: React.FC = () => {
 
       {/* MODAL: QUITAÇÃO / ACERTO EM LOTE */}
       {isSettlementModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/40 backdrop-blur-[2px] animate-fade-in">
           <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl w-[90%] md:w-full md:max-w-[800px] max-h-[90vh] shadow-2xl flex flex-col overflow-hidden">
             {/* Header */}
             <div className="sticky top-0 z-10 flex items-center justify-between p-5 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 shrink-0">
@@ -2494,7 +2493,7 @@ export const Collaborators: React.FC = () => {
 
       {/* MODAL: LANÇAR ALIMENTAÇÃO / BENEFÍCIO (MÚLTIPLOS ITENS DO CARDÁPIO OU EXTERNOS) */}
       {isMealModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/40 backdrop-blur-[2px] animate-fade-in">
           <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl w-[90%] md:w-full md:max-w-[800px] max-h-[90vh] shadow-2xl flex flex-col overflow-hidden">
             {/* Header */}
             <div className="sticky top-0 z-10 flex items-center justify-between p-5 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 shrink-0">
@@ -2519,24 +2518,24 @@ export const Collaborators: React.FC = () => {
             <div className="flex-1 overflow-y-auto p-6 space-y-4 text-xs">
               <form id="meal-form" onSubmit={handleSaveMeal} className="space-y-4">
               {/* CABEÇALHO: DATA E COLABORADOR */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-3.5 bg-slate-950/60 rounded-2xl border border-white/10">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-3.5 bg-[#F8FAFC] rounded-2xl border border-[#E2EBF0]">
                 <div>
-                  <label className="block text-slate-300 font-bold mb-1">Data do Consumo *</label>
+                  <label className="block text-[#475569] font-bold mb-1">Data do Consumo *</label>
                   <input
                     type="date"
                     required
                     value={mealDate}
                     onChange={(e) => setMealDate(e.target.value)}
-                    className="w-full bg-slate-800 text-white px-3 py-2 rounded-xl border border-white/10 font-bold focus:outline-none"
+                    className="w-full bg-white text-[#0F172A] px-3 py-2 rounded-xl border border-[#CBD5E1] font-bold focus:border-[#2563EB] focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-slate-300 font-bold mb-1">Colaborador Beneficiado *</label>
+                  <label className="block text-[#475569] font-bold mb-1">Colaborador Beneficiado *</label>
                   <select
                     value={mealCollaboratorId}
                     onChange={(e) => setMealCollaboratorId(e.target.value)}
-                    className="w-full bg-slate-800 text-white px-3 py-2 rounded-xl border border-white/10 font-bold focus:outline-none"
+                    className="w-full bg-white text-[#0F172A] px-3 py-2 rounded-xl border border-[#CBD5E1] font-bold focus:border-[#2563EB] focus:outline-none"
                   >
                     <option value="all">👥 Toda a Equipe (Geral)</option>
                     {activeCollaborators.map(c => (
@@ -2547,14 +2546,14 @@ export const Collaborators: React.FC = () => {
               </div>
 
               {/* COMPOSITOR DE ITENS: ADICIONAR / EDITAR ITENS NO CONSUMO */}
-              <div className="p-4 bg-slate-950/70 rounded-2xl border border-purple-500/30 space-y-3">
+              <div className="p-4 bg-violet-50/70 rounded-2xl border border-violet-200 space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="font-black text-purple-200 text-xs flex items-center gap-1.5">
-                    <Plus size={15} className="text-purple-400" />
+                  <span className="font-black text-[#0F172A] text-xs flex items-center gap-1.5">
+                    <Plus size={15} className="text-[#7C3AED]" />
                     {editingItemIndex !== null ? 'Editar Item do Consumo' : 'Selecionar Item para Adicionar ao Consumo'}
                   </span>
                   {editingItemIndex !== null && (
-                    <span className="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold">
+                    <span className="text-[10px] px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-bold">
                       Editando Item #{editingItemIndex + 1}
                     </span>
                   )}
@@ -2572,12 +2571,12 @@ export const Collaborators: React.FC = () => {
                     }}
                     className={`p-2.5 rounded-xl border text-center transition font-bold ${
                       itemType === 'produto_proprio'
-                        ? 'bg-purple-950/50 border-purple-500 text-purple-300'
-                        : 'bg-slate-800/60 border-white/10 text-slate-400'
+                        ? 'bg-white border-[#7C3AED] text-[#7C3AED] shadow-sm'
+                        : 'bg-[#F8FAFC] border-[#E2EBF0] text-[#475569] hover:border-violet-200'
                     }`}
                   >
                     🍔 Produto do Cardápio
-                    <span className="text-[10px] block font-normal text-slate-400 mt-0.5">Custo Real dos Insumos (CMV)</span>
+                    <span className="text-[10px] block font-normal text-[#64748B] mt-0.5">Custo Real dos Insumos (CMV)</span>
                   </button>
 
                   <button
@@ -2585,24 +2584,24 @@ export const Collaborators: React.FC = () => {
                     onClick={() => setItemType('item_externo')}
                     className={`p-2.5 rounded-xl border text-center transition font-bold ${
                       itemType === 'item_externo'
-                        ? 'bg-purple-950/50 border-purple-500 text-purple-300'
-                        : 'bg-slate-800/60 border-white/10 text-slate-400'
+                        ? 'bg-white border-[#7C3AED] text-[#7C3AED] shadow-sm'
+                        : 'bg-[#F8FAFC] border-[#E2EBF0] text-[#475569] hover:border-violet-200'
                     }`}
                   >
                     🍱 Item Externo / Outro
-                    <span className="text-[10px] block font-normal text-slate-400 mt-0.5">Marmitex, refrigerante, café</span>
+                    <span className="text-[10px] block font-normal text-[#64748B] mt-0.5">Marmitex, refrigerante, café</span>
                   </button>
                 </div>
 
                 {/* CAMPOS DO ITEM */}
                 {itemType === 'produto_proprio' ? (
-                  <div className="space-y-3 p-3 bg-slate-900 rounded-xl border border-white/10">
+                  <div className="space-y-3 p-3 bg-white rounded-xl border border-[#E2EBF0]">
                     <div>
-                      <label className="block text-slate-300 font-bold mb-1">Selecione o Produto do Cardápio *</label>
+                      <label className="block text-[#475569] font-bold mb-1">Selecione o Produto do Cardápio *</label>
                       <select
                         value={itemProductId}
                         onChange={(e) => handleProductChange(e.target.value)}
-                        className="w-full bg-slate-800 text-white px-3 py-2 rounded-xl border border-white/10 font-bold focus:outline-none"
+                        className="w-full bg-white text-[#0F172A] px-3 py-2 rounded-xl border border-[#CBD5E1] font-bold focus:border-[#2563EB] focus:outline-none"
                       >
                         {products.map(p => (
                           <option key={p.id} value={p.id}>{p.name}</option>
@@ -2611,16 +2610,16 @@ export const Collaborators: React.FC = () => {
                     </div>
 
                     {selectedMealProduct && (
-                      <div className="p-2.5 bg-purple-950/30 rounded-xl border border-purple-500/30 text-xs flex items-center justify-between">
+                      <div className="p-2.5 bg-violet-50 rounded-xl border border-violet-200 text-xs flex items-center justify-between">
                         <div>
-                          <span className="text-slate-400 block text-[10px]">Preço Cardápio</span>
-                          <span className="text-slate-400 line-through">
+                          <span className="text-[#64748B] block text-[10px]">Preço Cardápio</span>
+                          <span className="text-[#64748B] line-through tabular-nums">
                             {formatMoney(selectedMealProduct.prices?.loja_fisica || selectedMealProduct.targetPrice || 0)}
                           </span>
                         </div>
                         <div className="text-right">
-                          <span className="text-purple-300 block text-[10px] font-bold">Custo Real CMV (Ingredientes)</span>
-                          <span className="text-emerald-400 font-black text-sm">
+                          <span className="text-[#7C3AED] block text-[10px] font-bold">Custo Real CMV (Ingredientes)</span>
+                          <span className="text-[#059669] font-black text-sm tabular-nums">
                             {formatMoney(itemUnitCost)}
                           </span>
                         </div>
@@ -2628,25 +2627,25 @@ export const Collaborators: React.FC = () => {
                     )}
                   </div>
                 ) : (
-                  <div className="space-y-3 p-3 bg-slate-900 rounded-xl border border-white/10">
+                  <div className="space-y-3 p-3 bg-white rounded-xl border border-[#E2EBF0]">
                     <div>
-                      <label className="block text-slate-300 font-bold mb-1">Descrição do Item *</label>
+                      <label className="block text-[#475569] font-bold mb-1">Descrição do Item *</label>
                       <input
                         type="text"
                         value={itemManualDescription}
                         onChange={(e) => setItemManualDescription(e.target.value)}
                         placeholder="Ex: Marmitex do restaurante vizinho, Coca-cola 2L..."
-                        className="w-full bg-slate-800 text-white px-3 py-2 rounded-xl border border-white/10 focus:outline-none"
+                        className="w-full bg-white text-[#0F172A] placeholder:text-[#64748B] px-3 py-2 rounded-xl border border-[#CBD5E1] focus:border-[#2563EB] focus:outline-none"
                       />
                     </div>
 
                     <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-slate-300 font-bold mb-1">Categoria</label>
+                        <label className="block text-[#475569] font-bold mb-1">Categoria</label>
                         <select
                           value={itemCategory}
                           onChange={(e) => setItemCategory(e.target.value as any)}
-                          className="w-full bg-slate-800 text-white px-3 py-2 rounded-xl border border-white/10 focus:outline-none"
+                          className="w-full bg-white text-[#0F172A] px-3 py-2 rounded-xl border border-[#CBD5E1] focus:border-[#2563EB] focus:outline-none"
                         >
                           <option value="marmita">Marmita Externa</option>
                           <option value="lanche">Lanche / Salgado</option>
@@ -2657,14 +2656,14 @@ export const Collaborators: React.FC = () => {
                       </div>
 
                       <div>
-                        <label className="block text-slate-300 font-bold mb-1">Custo Unitário (R$) *</label>
+                        <label className="block text-[#475569] font-bold mb-1">Custo Unitário (R$) *</label>
                         <input
                           type="number"
                           step="0.01"
                           value={itemUnitCost}
                           onChange={(e) => setItemUnitCost(Number(e.target.value))}
                           placeholder="18.00"
-                          className="w-full bg-slate-800 text-white px-3 py-2 rounded-xl border border-white/10 font-bold focus:outline-none"
+                          className="w-full bg-white text-[#0F172A] px-3 py-2 rounded-xl border border-[#CBD5E1] font-bold tabular-nums focus:border-[#2563EB] focus:outline-none"
                         />
                       </div>
                     </div>
@@ -2674,12 +2673,12 @@ export const Collaborators: React.FC = () => {
                 {/* QUANTIDADE E SUB-TOTAL DO ITEM */}
                 <div className="grid grid-cols-2 gap-3 items-center pt-1">
                   <div>
-                    <label className="block text-slate-300 font-bold mb-1">Quantidade *</label>
+                    <label className="block text-[#475569] font-bold mb-1">Quantidade *</label>
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
                         onClick={() => setItemQuantity(Math.max(1, itemQuantity - 1))}
-                        className="w-9 h-9 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-xl border border-white/10 flex items-center justify-center"
+                        className="w-9 h-9 bg-white hover:bg-[#EFF6FF] text-[#0F172A] font-bold rounded-xl border border-[#CBD5E1] flex items-center justify-center"
                       >
                         -
                       </button>
@@ -2688,12 +2687,12 @@ export const Collaborators: React.FC = () => {
                         min="1"
                         value={itemQuantity}
                         onChange={(e) => setItemQuantity(Math.max(1, Number(e.target.value)))}
-                        className="w-full text-center bg-slate-800 text-white px-3 py-2 rounded-xl border border-white/10 font-black focus:outline-none"
+                        className="w-full text-center bg-white text-[#0F172A] px-3 py-2 rounded-xl border border-[#CBD5E1] font-black tabular-nums focus:border-[#2563EB] focus:outline-none"
                       />
                       <button
                         type="button"
                         onClick={() => setItemQuantity(itemQuantity + 1)}
-                        className="w-9 h-9 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-xl border border-white/10 flex items-center justify-center"
+                        className="w-9 h-9 bg-white hover:bg-[#EFF6FF] text-[#0F172A] font-bold rounded-xl border border-[#CBD5E1] flex items-center justify-center"
                       >
                         +
                       </button>
@@ -2701,8 +2700,8 @@ export const Collaborators: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="block text-slate-300 font-bold mb-1">Subtotal do Item</label>
-                    <div className="w-full bg-slate-950 px-3 py-2 rounded-xl border border-white/10 font-black text-purple-300 text-sm">
+                    <label className="block text-[#475569] font-bold mb-1">Subtotal do Item</label>
+                    <div className="w-full bg-white px-3 py-2 rounded-xl border border-violet-200 font-black text-[#7C3AED] tabular-nums text-sm">
                       {formatMoney(Number((itemUnitCost * itemQuantity).toFixed(2)))}
                     </div>
                   </div>
@@ -2719,14 +2718,14 @@ export const Collaborators: React.FC = () => {
                           setItemManualDescription('');
                           setItemQuantity(1);
                         }}
-                        className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl font-bold transition"
+                        className="px-3 py-2 bg-white hover:bg-[#F8FAFC] text-[#475569] border border-[#CBD5E1] rounded-xl font-bold transition"
                       >
                         Cancelar Edição
                       </button>
                       <button
                         type="button"
                         onClick={handleAddOrUpdateItem}
-                        className="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black rounded-xl shadow transition"
+                        className="px-4 py-2 bg-[#059669] hover:bg-emerald-700 text-white font-black rounded-xl shadow-sm transition"
                       >
                         Salvar Alteração do Item
                       </button>
@@ -2735,7 +2734,7 @@ export const Collaborators: React.FC = () => {
                     <button
                       type="button"
                       onClick={handleAddOrUpdateItem}
-                      className="w-full sm:w-auto px-5 py-2.5 bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-400 hover:to-indigo-500 text-slate-950 font-black rounded-xl shadow-lg shadow-purple-500/20 transition flex items-center justify-center gap-2"
+                      className="w-full sm:w-auto px-5 py-2.5 bg-[#7C3AED] hover:bg-violet-700 text-white font-black rounded-xl shadow-sm transition flex items-center justify-center gap-2"
                     >
                       <Plus size={16} />
                       Adicionar Mais Itens ao Consumo
@@ -2745,34 +2744,34 @@ export const Collaborators: React.FC = () => {
               </div>
 
               {/* LISTA DE ITENS NA REFEIÇÃO (CESTA) */}
-              <div className="p-4 bg-slate-950/60 rounded-2xl border border-white/10 space-y-3">
-                <div className="flex items-center justify-between border-b border-white/10 pb-2">
-                  <span className="font-black text-white text-xs flex items-center gap-1.5">
-                    <Utensils size={14} className="text-purple-400" />
+              <div className="p-4 bg-[#F8FAFC] rounded-2xl border border-[#E2EBF0] space-y-3">
+                <div className="flex items-center justify-between border-b border-[#E2EBF0] pb-2">
+                  <span className="font-black text-[#0F172A] text-xs flex items-center gap-1.5">
+                    <Utensils size={14} className="text-[#7C3AED]" />
                     Itens no Consumo Desta Refeição ({mealItems.length})
                   </span>
-                  <span className="text-[10px] text-slate-400">
+                  <span className="text-[10px] text-[#64748B]">
                     {mealItems.reduce((sum, it) => sum + it.quantity, 0)} unidade(s) total
                   </span>
                 </div>
 
                 {mealItems.length === 0 ? (
-                  <div className="p-4 text-center rounded-xl border border-dashed border-white/10 text-slate-400 text-xs">
-                    Nenhum item adicionado à cesta ainda. Selecione os itens acima e clique em <span className="text-purple-300 font-bold">"Adicionar Mais Itens ao Consumo"</span>.
+                  <div className="p-4 text-center bg-white rounded-xl border border-dashed border-[#CBD5E1] text-[#64748B] text-xs">
+                    Nenhum item adicionado à cesta ainda. Selecione os itens acima e clique em <span className="text-[#7C3AED] font-bold">"Adicionar Mais Itens ao Consumo"</span>.
                   </div>
                 ) : (
                   <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
                     {mealItems.map((it, idx) => (
-                      <div key={idx} className="p-2.5 bg-slate-900 rounded-xl border border-white/5 flex items-center justify-between gap-3 text-xs">
+                      <div key={idx} className="p-2.5 bg-white rounded-xl border border-[#E2EBF0] flex items-center justify-between gap-3 text-xs">
                         <div className="space-y-0.5">
                           <div className="flex items-center gap-2">
-                            <span className="font-black text-white">{it.quantity}x {it.name}</span>
-                            <span className="text-[10px] px-1.5 py-0.2 rounded bg-slate-800 text-slate-300 font-bold">
+                            <span className="font-black text-[#0F172A]">{it.quantity}x {it.name}</span>
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#F8FAFC] text-[#475569] border border-[#E2EBF0] font-bold">
                               {it.type === 'product' ? 'Cardápio (CMV)' : 'Externo'}
                             </span>
                           </div>
-                          <span className="text-[11px] text-slate-400">
-                            Unitário: {formatMoney(it.cost)} • Subtotal: <strong className="text-purple-300">{formatMoney(it.cost * it.quantity)}</strong>
+                          <span className="text-[11px] text-[#64748B] tabular-nums">
+                            Unitário: {formatMoney(it.cost)} • Subtotal: <strong className="text-[#7C3AED]">{formatMoney(it.cost * it.quantity)}</strong>
                           </span>
                         </div>
 
@@ -2780,7 +2779,7 @@ export const Collaborators: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => handleEditItemInList(idx)}
-                            className="p-1.5 bg-slate-800 hover:bg-slate-700 text-purple-300 hover:text-white rounded-lg transition"
+                            className="p-1.5 bg-[#F8FAFC] hover:bg-violet-100 text-[#7C3AED] border border-[#E2EBF0] rounded-lg transition"
                             title="Editar este item"
                           >
                             <Pencil size={13} />
@@ -2788,7 +2787,7 @@ export const Collaborators: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => handleRemoveItemFromList(idx)}
-                            className="p-1.5 bg-slate-800 hover:bg-rose-900/50 text-slate-400 hover:text-rose-300 rounded-lg transition"
+                            className="p-1.5 bg-[#F8FAFC] hover:bg-red-50 text-[#64748B] hover:text-[#DC2626] border border-[#E2EBF0] rounded-lg transition"
                             title="Excluir este item"
                           >
                             <Trash2 size={13} />
@@ -2803,9 +2802,9 @@ export const Collaborators: React.FC = () => {
                 {(() => {
                   const runningTotal = mealItems.reduce((sum, it) => sum + (it.cost * it.quantity), 0);
                   return (
-                    <div className="p-3 bg-purple-950/30 rounded-xl border border-purple-500/30 flex items-center justify-between text-xs font-bold">
-                      <span className="text-purple-200">Custo Total da Refeição (CMV dos Itens):</span>
-                      <span className="text-base font-black text-emerald-400">{formatMoney(runningTotal)}</span>
+                    <div className="p-3 bg-violet-50 rounded-xl border border-violet-200 flex items-center justify-between text-xs font-bold">
+                      <span className="text-[#0F172A]">Custo Total da Refeição (CMV dos Itens):</span>
+                      <span className="text-base font-black text-[#059669] tabular-nums">{formatMoney(runningTotal)}</span>
                     </div>
                   );
                 })()}
@@ -2813,13 +2812,13 @@ export const Collaborators: React.FC = () => {
 
               {/* OBSERVAÇÕES */}
               <div>
-                <label className="block text-slate-300 font-bold mb-1">Observações Internas (Opcional)</label>
+                <label className="block text-[#475569] font-bold mb-1">Observações Internas (Opcional)</label>
                 <input
                   type="text"
                   value={mealNotes}
                   onChange={(e) => setMealNotes(e.target.value)}
                   placeholder="Ex: Refeição do fechamento de sábado, turno da noite..."
-                  className="w-full bg-slate-800 text-white px-3 py-2 rounded-xl border border-white/10 focus:outline-none"
+                  className="w-full bg-white text-[#0F172A] placeholder:text-[#64748B] px-3 py-2 rounded-xl border border-[#CBD5E1] focus:border-[#2563EB] focus:outline-none"
                 />
               </div>
 

@@ -1032,32 +1032,32 @@ export const BrendiRealtimeTab: React.FC<BrendiRealtimeTabProps> = ({
       </div>
 
       {/* 2. PAINEL OFICIAL DE PROCESSAMENTO DE VENDAS DO MÊS (ÚNICA FONTE DE VERDADE) */}
-      <div className="bg-gradient-to-r from-purple-900/90 via-slate-900 to-purple-950 border-2 border-purple-500/60 rounded-2xl p-4 sm:p-5 shadow-xl text-white">
+      <div className="bg-gradient-to-r from-violet-50 via-[#EFF6FF] to-violet-50 border-2 border-violet-200 rounded-2xl p-4 sm:p-5 shadow-sm text-[#0F172A]">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-purple-500/20 border border-purple-400/40 text-purple-300 flex items-center justify-center">
+            <div className="flex items-center gap-2 flex-wrap">
+              <div className="w-8 h-8 rounded-lg bg-white border border-violet-200 text-[#7C3AED] flex items-center justify-center shadow-sm">
                 <Sparkles size={18} />
               </div>
-              <h3 className="text-base font-black tracking-tight text-white flex items-center gap-2">
+              <h3 className="text-base font-black tracking-tight text-[#0F172A] flex items-center gap-2">
                 Processar Pedidos e Consolidar Faturamento do Mês
               </h3>
-              <span className="px-2 py-0.5 rounded bg-purple-500/30 text-purple-200 text-[10px] font-black uppercase tracking-wider border border-purple-400/40">
+              <span className="px-2 py-0.5 rounded bg-violet-100 text-[#7C3AED] text-[10px] font-black uppercase tracking-wider border border-violet-200">
                 Oficial
               </span>
             </div>
-            <p className="text-xs text-purple-200/80 max-w-2xl leading-relaxed">
-              Calcula o CMV real dos itens via fichas técnicas (ou 32% estimado), desconta as taxas por canal, consolida na base única <code className="text-purple-300 bg-purple-950/80 px-1 py-0.5 rounded font-mono">sales_data</code> e atualiza a aba Faturamento automaticamente.
+            <p className="text-xs text-[#475569] max-w-2xl leading-relaxed">
+              Calcula o CMV real dos itens via fichas técnicas (ou 32% estimado), desconta as taxas por canal, consolida na base única <code className="text-[#7C3AED] bg-white border border-violet-200 px-1 py-0.5 rounded font-mono">sales_data</code> e atualiza a aba Faturamento automaticamente.
             </p>
           </div>
 
           {/* Month selector & Process Button */}
           <div className="flex flex-wrap items-center gap-3 shrink-0">
-            <div className="flex items-center bg-slate-950/80 border border-purple-400/40 rounded-xl px-2 py-1.5 shadow-inner">
+            <div className="flex items-center bg-white border border-violet-200 rounded-xl px-2 py-1.5 shadow-sm">
               <button
                 type="button"
                 onClick={() => setMonthToProcess(shiftMonthKey(monthToProcess, -1))}
-                className="p-1 text-purple-300 hover:text-white transition"
+                className="p-1 text-[#7C3AED] hover:text-violet-900 transition"
                 title="Mês anterior"
               >
                 <ChevronLeft size={16} />
@@ -1066,12 +1066,12 @@ export const BrendiRealtimeTab: React.FC<BrendiRealtimeTabProps> = ({
                 type="month"
                 value={monthToProcess}
                 onChange={(e) => setMonthToProcess(e.target.value)}
-                className="bg-transparent text-white text-xs font-bold px-2 py-0.5 border-none focus:outline-none focus:ring-0 cursor-pointer"
+                className="bg-transparent text-[#0F172A] text-xs font-bold px-2 py-0.5 border-none focus:outline-none focus:ring-0 cursor-pointer"
               />
               <button
                 type="button"
                 onClick={() => setMonthToProcess(shiftMonthKey(monthToProcess, 1))}
-                className="p-1 text-purple-300 hover:text-white transition"
+                className="p-1 text-[#7C3AED] hover:text-violet-900 transition"
                 title="Próximo mês"
               >
                 <ChevronRight size={16} />
@@ -1082,7 +1082,7 @@ export const BrendiRealtimeTab: React.FC<BrendiRealtimeTabProps> = ({
               type="button"
               onClick={() => refreshBrendiMonth(monthToProcess)}
               disabled={activeMonthMeta?.status === 'loading'}
-              className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl font-bold text-xs bg-purple-950/70 hover:bg-purple-800/70 text-purple-100 border border-purple-400/40 transition disabled:opacity-50"
+              className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl font-bold text-xs bg-white hover:bg-violet-50 text-[#7C3AED] border border-violet-200 transition disabled:opacity-50 shadow-sm"
               title="Recarregar histórico completo deste mês"
             >
               <RefreshCw size={14} className={activeMonthMeta?.status === 'loading' ? 'animate-spin' : ''} />
@@ -1093,7 +1093,7 @@ export const BrendiRealtimeTab: React.FC<BrendiRealtimeTabProps> = ({
               id="btn-processar-pedidos-mes"
               disabled={isProcessingMonth}
               onClick={() => handleProcessMonthOrders(false)}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-400 hover:to-indigo-500 text-white shadow-lg shadow-purple-500/25 transition transform active:scale-95 disabled:opacity-50"
+              className="flex items-center gap-2 px-5 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider bg-[#7C3AED] hover:bg-violet-700 text-white shadow-sm transition transform active:scale-95 disabled:opacity-50"
             >
               {isProcessingMonth ? (
                 <>
@@ -1111,35 +1111,35 @@ export const BrendiRealtimeTab: React.FC<BrendiRealtimeTabProps> = ({
         </div>
 
         {/* Informação sobre os pedidos elegíveis e completude do histórico deste mês */}
-        <div className="mt-3 pt-3 border-t border-purple-500/30 flex flex-wrap items-center justify-between gap-2 text-xs text-purple-200">
+        <div className="mt-3 pt-3 border-t border-violet-200/80 flex flex-wrap items-center justify-between gap-2 text-xs text-[#475569]">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <span>
-              Mês selecionado: <strong className="text-white font-bold capitalize">{formatSaoPauloMonthLabel(monthToProcess)}</strong>
+              Mês selecionado: <strong className="text-[#0F172A] font-bold capitalize">{formatSaoPauloMonthLabel(monthToProcess)}</strong>
             </span>
             <span>
-              Entregues/concluídos: <strong className="text-white font-bold">{operationalCounts.delivered}</strong>
+              Entregues/concluídos: <strong className="text-[#0F172A] font-bold tabular-nums">{operationalCounts.delivered}</strong>
             </span>
             <span>
-              Total registrado no mês: <strong className="text-white font-bold">{operationalCounts.total}</strong>
+              Total registrado no mês: <strong className="text-[#0F172A] font-bold tabular-nums">{operationalCounts.total}</strong>
             </span>
             {activeMonthMeta?.status === 'complete' && (
-              <span className="text-emerald-300 font-semibold">
+              <span className="text-[#059669] font-semibold">
                 Histórico completo ({activeMonthMeta.pagesFetched} {activeMonthMeta.pagesFetched === 1 ? 'página' : 'páginas'})
               </span>
             )}
             {activeMonthMeta?.isRealtimeAttached && monthToProcess === currentMonthKey && (
-              <span className="text-emerald-300 font-semibold">• Tempo real ativo</span>
+              <span className="text-[#059669] font-semibold">• Tempo real ativo</span>
             )}
           </div>
-          <span className="text-[11px] text-purple-300/80">
+          <span className="text-[11px] text-[#64748B]">
             *Valores financeiros de pagamento do webhook ainda não validados nesta etapa
           </span>
         </div>
 
         {activeMonthMeta?.reachedSafetyLimit && activeMonthMeta.hasMore && (
-          <div className="mt-3 p-3 rounded-xl bg-amber-500/20 border border-amber-400/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-amber-100">
+          <div className="mt-3 p-3 rounded-xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-amber-900">
             <div className="flex items-start gap-2">
-              <AlertTriangle size={16} className="text-amber-300 shrink-0 mt-0.5" />
+              <AlertTriangle size={16} className="text-[#D97706] shrink-0 mt-0.5" />
               <span>
                 Limite operacional de segurança atingido ({activeMonthMeta.rawFetchedCount} registros lidos em {activeMonthMeta.pagesFetched} páginas). O histórico deste mês <strong>ainda não está completo</strong>.
               </span>
@@ -1148,7 +1148,7 @@ export const BrendiRealtimeTab: React.FC<BrendiRealtimeTabProps> = ({
               type="button"
               onClick={() => loadMoreBrendiOrdersForMonth(monthToProcess)}
               disabled={activeMonthMeta.status === 'loading'}
-              className="px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-black uppercase text-[11px] shrink-0 disabled:opacity-50"
+              className="px-3 py-1.5 rounded-lg bg-[#D97706] hover:bg-amber-700 text-white font-black uppercase text-[11px] shrink-0 disabled:opacity-50"
             >
               Carregar mais registros
             </button>
@@ -1156,9 +1156,9 @@ export const BrendiRealtimeTab: React.FC<BrendiRealtimeTabProps> = ({
         )}
 
         {activeMonthMeta?.status === 'error' && activeMonthMeta.error && (
-          <div className="mt-3 p-3 rounded-xl bg-red-500/20 border border-red-400/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-red-100">
+          <div className="mt-3 p-3 rounded-xl bg-red-50 border border-red-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-red-900">
             <div className="flex items-start gap-2">
-              <AlertTriangle size={16} className="text-red-300 shrink-0 mt-0.5" />
+              <AlertTriangle size={16} className="text-[#DC2626] shrink-0 mt-0.5" />
               <span>
                 Erro ao consultar histórico de {monthToProcess}: {activeMonthMeta.error}
               </span>
@@ -1170,7 +1170,7 @@ export const BrendiRealtimeTab: React.FC<BrendiRealtimeTabProps> = ({
                   ? loadMoreBrendiOrdersForMonth(monthToProcess)
                   : refreshBrendiMonth(monthToProcess)
               }
-              className="px-3 py-1.5 rounded-lg bg-red-400 hover:bg-red-300 text-slate-950 font-black uppercase text-[11px] shrink-0"
+              className="px-3 py-1.5 rounded-lg bg-[#DC2626] hover:bg-red-700 text-white font-black uppercase text-[11px] shrink-0"
             >
               {activeMonthMeta.nextCursor ? 'Retomar leitura' : 'Tentar novamente'}
             </button>
@@ -1586,7 +1586,7 @@ export const BrendiRealtimeTab: React.FC<BrendiRealtimeTabProps> = ({
 
       {/* 4. Modal: Process Period Orders */}
       {showProcessModal && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in">
+        <div className="fixed inset-0 bg-[#0F172A]/40 backdrop-blur-[2px] z-50 flex items-center justify-center p-4 animate-fade-in">
           <div className="bg-white dark:bg-[#1e293b] rounded-2xl max-w-lg w-full p-6 space-y-4 border border-gray-200 dark:border-gray-800 shadow-2xl">
             <div className="flex justify-between items-start">
               <div>
@@ -1701,7 +1701,7 @@ export const BrendiRealtimeTab: React.FC<BrendiRealtimeTabProps> = ({
 
       {/* 5. Modal: Unmatched Products Verification */}
       {showUnmatchedModal && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in">
+        <div className="fixed inset-0 bg-[#0F172A]/40 backdrop-blur-[2px] z-50 flex items-center justify-center p-4 animate-fade-in">
           <div className="bg-white dark:bg-[#1e293b] rounded-2xl max-w-2xl w-full p-6 space-y-4 border border-gray-200 dark:border-gray-800 shadow-2xl max-h-[90vh] flex flex-col">
             <div className="flex justify-between items-start shrink-0">
               <div>
@@ -1783,7 +1783,7 @@ export const BrendiRealtimeTab: React.FC<BrendiRealtimeTabProps> = ({
             <div className="pt-2 border-t border-gray-200 dark:border-gray-800 flex justify-end shrink-0">
               <button
                 onClick={() => setShowUnmatchedModal(false)}
-                className="px-5 py-2 bg-gray-900 text-white dark:bg-white dark:text-gray-900 text-xs font-black uppercase rounded-xl hover:opacity-90 transition"
+                className="px-5 py-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-black uppercase rounded-xl transition"
               >
                 Fechar
               </button>
@@ -1794,24 +1794,24 @@ export const BrendiRealtimeTab: React.FC<BrendiRealtimeTabProps> = ({
 
       {/* Modal de Confirmação de Recálculo do Faturamento */}
       {showConfirmRecalculateModal && confirmModalInfo && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fade-in font-sans">
-          <div className="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 text-white space-y-4 shadow-2xl">
-            <div className="flex items-center gap-3 text-amber-400">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/40 backdrop-blur-[2px] animate-fade-in font-sans">
+          <div className="bg-white border border-[#E2EBF0] rounded-2xl max-w-md w-full p-6 text-[#0F172A] space-y-4 shadow-2xl">
+            <div className="flex items-center gap-3 text-[#D97706]">
               <AlertTriangle size={26} />
-              <h3 className="text-base font-black uppercase tracking-tight">
+              <h3 className="text-base font-black uppercase tracking-tight text-[#0F172A]">
                 {confirmModalInfo.isManualWarning ? 'Atenção: Faturamento Editado Manualmente' : 'Recalcular Faturamento do Mês?'}
               </h3>
             </div>
 
-            <p className="text-sm text-slate-300 leading-relaxed">
+            <p className="text-sm text-[#475569] leading-relaxed">
               {confirmModalInfo.message}
             </p>
 
-            <div className="bg-slate-950 p-3.5 rounded-xl border border-slate-800 text-xs space-y-1.5 text-slate-400">
-              <div>Mês de referência: <strong className="text-white">{confirmModalInfo.targetMonth}</strong></div>
-              <div>Registros atuais existentes: <strong className="text-white">{confirmModalInfo.existingCount}</strong></div>
+            <div className="bg-[#F8FAFC] p-3.5 rounded-xl border border-[#E2EBF0] text-xs space-y-1.5 text-[#475569]">
+              <div>Mês de referência: <strong className="text-[#0F172A]">{confirmModalInfo.targetMonth}</strong></div>
+              <div>Registros atuais existentes: <strong className="text-[#0F172A]">{confirmModalInfo.existingCount}</strong></div>
               {confirmModalInfo.isManualWarning && (
-                <div className="text-amber-400 font-bold">
+                <div className="text-amber-800 font-bold">
                   *A edição manual será substituída pelo valor bruto total apurado na integração da Brendi.
                 </div>
               )}
@@ -1821,14 +1821,14 @@ export const BrendiRealtimeTab: React.FC<BrendiRealtimeTabProps> = ({
               <button
                 type="button"
                 onClick={() => setShowConfirmRecalculateModal(false)}
-                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition"
+                className="px-4 py-2 rounded-xl bg-[#F8FAFC] hover:bg-slate-200 border border-[#E2EBF0] text-[#475569] text-xs font-bold transition"
               >
                 Cancelar
               </button>
               <button
                 type="button"
                 onClick={() => handleProcessMonthOrders(true)}
-                className="px-4 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-xs font-black uppercase tracking-wider transition shadow-lg shadow-purple-600/30"
+                className="px-4 py-2 rounded-xl bg-[#7C3AED] hover:bg-violet-700 text-white text-xs font-black uppercase tracking-wider transition shadow-sm"
               >
                 Sim, Recalcular e Sobrescrever
               </button>
@@ -1839,84 +1839,84 @@ export const BrendiRealtimeTab: React.FC<BrendiRealtimeTabProps> = ({
 
       {/* Modal de Resumo de Sucesso do Processamento */}
       {showProcessSuccessModal && processResultSummary && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fade-in font-sans">
-          <div className="bg-slate-900 border-2 border-emerald-500/50 rounded-2xl max-w-lg w-full p-6 text-white space-y-5 shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/40 backdrop-blur-[2px] animate-fade-in font-sans">
+          <div className="bg-white border-2 border-emerald-200 rounded-2xl max-w-lg w-full p-6 text-[#0F172A] space-y-5 shadow-2xl">
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 flex items-center justify-center shrink-0">
+              <div className="w-12 h-12 rounded-xl bg-emerald-50 border border-emerald-200 text-[#059669] flex items-center justify-center shrink-0">
                 <CheckCircle2 size={28} />
               </div>
               <div>
-                <h3 className="text-base sm:text-lg font-black text-white">
+                <h3 className="text-base sm:text-lg font-black text-[#0F172A]">
                   Pedidos Processados com Sucesso!
                 </h3>
-                <p className="text-xs text-slate-400">
-                  Dados consolidados na base única e sincronizados com a aba Faturamento para o mês <strong className="text-white">{processResultSummary.targetMonth}</strong>.
+                <p className="text-xs text-[#64748B]">
+                  Dados consolidados na base única e sincronizados com a aba Faturamento para o mês <strong className="text-[#0F172A]">{processResultSummary.targetMonth}</strong>.
                 </p>
               </div>
             </div>
 
             {/* Scorecard de Resumo */}
             <div className="grid grid-cols-2 gap-3">
-              <div className="bg-slate-950 p-3.5 rounded-xl border border-slate-800">
-                <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block">
+              <div className="bg-[#F8FAFC] p-3.5 rounded-xl border border-[#E2EBF0]">
+                <span className="text-[10px] font-black uppercase tracking-wider text-[#64748B] block">
                   Pedidos Processados
                 </span>
-                <span className="text-xl font-black text-white font-mono mt-1 block">
+                <span className="text-xl font-black text-[#0F172A] font-mono tabular-nums mt-1 block">
                   {processResultSummary.count} pedidos
                 </span>
-                <span className="text-[10px] text-emerald-400 font-bold">
+                <span className="text-[10px] text-[#059669] font-bold">
                   Status concluído / entregue
                 </span>
               </div>
 
-              <div className="bg-slate-950 p-3.5 rounded-xl border border-slate-800">
-                <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block">
+              <div className="bg-[#F8FAFC] p-3.5 rounded-xl border border-[#E2EBF0]">
+                <span className="text-[10px] font-black uppercase tracking-wider text-[#64748B] block">
                   Faturamento Bruto
                 </span>
-                <span className="text-xl font-black text-emerald-400 font-mono mt-1 block">
+                <span className="text-xl font-black text-[#059669] font-mono tabular-nums mt-1 block">
                   {formatMoney(processResultSummary.grossRevenue)}
                 </span>
-                <span className="text-[10px] text-slate-400">
+                <span className="text-[10px] text-[#64748B]">
                   Atualizado em Faturamento
                 </span>
               </div>
 
-              <div className="bg-slate-950 p-3.5 rounded-xl border border-slate-800">
-                <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block">
+              <div className="bg-[#F8FAFC] p-3.5 rounded-xl border border-[#E2EBF0]">
+                <span className="text-[10px] font-black uppercase tracking-wider text-[#64748B] block">
                   CMV Total dos Insumos
                 </span>
-                <span className="text-xl font-black text-red-400 font-mono mt-1 block">
+                <span className="text-xl font-black text-[#DC2626] font-mono tabular-nums mt-1 block">
                   {formatMoney(processResultSummary.totalCmv)}
                 </span>
-                <span className="text-[10px] text-slate-400">
+                <span className="text-[10px] text-[#64748B]">
                   Via Fichas Técnicas
                 </span>
               </div>
 
-              <div className="bg-slate-950 p-3.5 rounded-xl border border-slate-800">
-                <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block">
+              <div className="bg-[#F8FAFC] p-3.5 rounded-xl border border-[#E2EBF0]">
+                <span className="text-[10px] font-black uppercase tracking-wider text-[#64748B] block">
                   Lucro Líquido Estimado
                 </span>
-                <span className={`text-xl font-black font-mono mt-1 block ${
-                  processResultSummary.netProfitEstimated >= 0 ? 'text-emerald-400' : 'text-red-400'
+                <span className={`text-xl font-black font-mono tabular-nums mt-1 block ${
+                  processResultSummary.netProfitEstimated >= 0 ? 'text-[#059669]' : 'text-[#DC2626]'
                 }`}>
                   {formatMoney(processResultSummary.netProfitEstimated)}
                 </span>
-                <span className="text-[10px] text-slate-400">
+                <span className="text-[10px] text-[#64748B]">
                   Descontando taxas e CFI
                 </span>
               </div>
             </div>
 
-            <div className="bg-slate-950/60 p-3.5 rounded-xl border border-slate-800 text-xs text-slate-300 leading-relaxed">
-              <strong className="text-brand-yellow font-bold">Tudo pronto:</strong> O faturamento e o CMV já estão refletidos nas abas de <em>Faturamento</em>, <em>Lucro Atual</em> e no <em>Ranking de Vendas</em>!
+            <div className="bg-[#EFF6FF] p-3.5 rounded-xl border border-blue-200 text-xs text-[#334155] leading-relaxed">
+              <strong className="text-[#2563EB] font-bold">Tudo pronto:</strong> O faturamento e o CMV já estão refletidos nas abas de <em>Faturamento</em>, <em>Lucro Atual</em> e no <em>Ranking de Vendas</em>!
             </div>
 
             <div className="flex justify-end pt-1">
               <button
                 type="button"
                 onClick={() => setShowProcessSuccessModal(false)}
-                className="px-6 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black uppercase tracking-wider transition shadow-lg shadow-emerald-500/20"
+                className="px-6 py-2.5 rounded-xl bg-[#059669] hover:bg-emerald-700 text-white text-xs font-black uppercase tracking-wider transition shadow-sm"
               >
                 Concluir e Ver Resultados
               </button>

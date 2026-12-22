@@ -1,6 +1,12 @@
 
-import React, { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
-import { AppProvider } from './context/AppContext';
+import React, { useState, useEffect, useLayoutEffect, useCallback, useRef, useMemo } from 'react';
+import { Routes, Route, Navigate, useNavigate, useLocation, useParams } from 'react-router-dom';
+import {
+  AppProvider,
+  STORE_SAVE_DEBOUNCE_MS,
+  createDebouncedStoreSaveQueue,
+  isValidPersistenceScopeId,
+} from './context/AppContext';
 import Sidebar from './components/Sidebar';
 import Dashboard from './pages/Dashboard';
 import Ingredients from './pages/Ingredients';
@@ -31,10 +37,11 @@ import { Collaborators } from './pages/Collaborators';
 import { AccountsReceivable } from './pages/AccountsReceivable';
 import { Integrations } from './pages/Integrations';
 import { VariableCosts } from './pages/VariableCosts';
+import StoreSettings from './pages/StoreSettings';
 import { OnboardingModal } from './components/OnboardingModal';
 import { UpdateNotification } from './components/UpdateNotification';
 import { StoreInfo, GlobalState } from './types';
-import { INITIAL_STATE, EMPTY_STATE, BACKGROUND_PALETTE } from './constants';
+import { INITIAL_STATE, EMPTY_STATE, BACKGROUND_PALETTE, DEFAULT_LIGHT_BG } from './constants';
 import backupData from './backup_data.json';
 import { useAuth, computeEffectiveProfileState } from './context/AuthContext';
 import {
@@ -50,6 +57,17 @@ import { AuthScreen } from './components/AuthScreen';
 import { LogOut, Users, Shield, ArrowLeftRight, Loader, Menu, AlertTriangle, ShieldCheck, Trash2 } from 'lucide-react';
 import { purgeAllSalesDataAndBrendiOrders } from './services/salesDataService';
 import { migrateStoresData, resolveComboCategories, sanitizeGlobalState } from './utils/stateSanitizer';
+import {
+  STORES_LIST_PATH,
+  SalesImportSubTab,
+  buildStoreRoutePath,
+  resolveRouteFromTab,
+  parseStoreRoute,
+  canAccessStore,
+  canAccessTab,
+  getDocumentTitle,
+  OFFICIAL_TAB_TITLES,
+} from './routes/appRoutes';
 
 const STORAGE_KEY_DATA = 'lucro_facil_pro_data_v3';
 const STORAGE_KEY_STORES = 'lucro_facil_pro_stores_v3';
@@ -88,7 +106,10 @@ const cleanUndefined = (obj: any): any => {
 // --- END MIGRATION UTILS ---
 
 interface AppContentProps {
+  storeId: string;
+  storeName?: string;
   onLogout: () => void;
+  onSignOut: () => void;
   bgColor: string;
   onBgColorChange: (color: string) => void;
   bgPatternEnabled: boolean;
@@ -104,52 +125,102 @@ import FloatingChat from './components/FloatingChat';
 import { XandePanel } from './components/XandePanel';
 
 const GlobalFooter: React.FC = () => (
-  <div className="w-full py-5 flex flex-col items-center justify-center space-y-1 border-t border-gray-200/30 dark:border-gray-800/30 mt-5">
-    <div className="text-[10px] md:text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">
-      ⚡ Carreiro | Apps
+  <div className="w-full py-5 flex flex-col items-center justify-center space-y-1 border-t border-[#E2EBF0] mt-5">
+    <div className="text-[11px] font-semibold text-[#64748B] tracking-wide">
+      Carreiro Apps · Cardápio Blindado
     </div>
-    <div className="text-[8px] font-bold text-gray-400 dark:text-gray-600 uppercase tracking-tighter opacity-60">
-      PRO Gestão
+    <div className="text-[10px] font-medium text-[#94A3B8]">
+      Gestão Financeira para Restaurantes
     </div>
   </div>
 );
 
-const AppContent: React.FC<AppContentProps> = ({ onLogout, bgColor, onBgColorChange, bgPatternEnabled, onBgPatternToggle, sidebarBgColor, onSidebarBgColorChange, onBackup, onRestore, lastBackupDate }) => {
-  const [activeTab, setActiveTab] = useState('dashboard');
-  const [pricingSection, setPricingSection] = useState<PricingSectionKey>('products');
-  const [pendingComboEditId, setPendingComboEditId] = useState<string | null>(null);
+const AppContent: React.FC<AppContentProps> = ({ storeId, storeName, onLogout, onSignOut, bgColor, onBgColorChange, bgPatternEnabled, onBgPatternToggle, sidebarBgColor, onSidebarBgColorChange, onBackup, onRestore, lastBackupDate }) => {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const params = useParams();
+  const rawSubPath = params['*'] || '';
+
+  const parsedRoute = useMemo(
+    () => parseStoreRoute(storeId, rawSubPath, location.search),
+    [storeId, rawSubPath, location.search]
+  );
+
+  const activeTab = parsedRoute.tab;
+  const pricingSection: PricingSectionKey = parsedRoute.pricingSection;
+  const salesSubTab: SalesImportSubTab = parsedRoute.salesSubTab;
+
+  const [pendingComboEditId, setPendingComboEditId] = useState<string | null>(parsedRoute.comboId || null);
   const [showGlobalXande, setShowGlobalXande] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
-  const { profile } = useAuth();
+  const { profile, user } = useAuth();
+
+  // Redirecionamentos canônicos para rotas legadas ou desconhecidas dentro da loja
+  useEffect(() => {
+    if (parsedRoute.canonicalRedirectPath) {
+      const currentFull = `${location.pathname}${location.search}`;
+      if (parsedRoute.canonicalRedirectPath !== currentFull) {
+        navigate(parsedRoute.canonicalRedirectPath, { replace: true });
+      }
+    }
+  }, [parsedRoute.canonicalRedirectPath, location.pathname, location.search, navigate]);
+
+  // Mantém pendingComboEditId sincronizado com ?comboId na URL
+  useEffect(() => {
+    if (parsedRoute.pricingSection === 'combos' && parsedRoute.comboId) {
+      setPendingComboEditId(parsedRoute.comboId);
+    } else if (parsedRoute.tab !== 'pricing' || parsedRoute.pricingSection !== 'combos') {
+      setPendingComboEditId(null);
+    }
+  }, [parsedRoute.tab, parsedRoute.pricingSection, parsedRoute.comboId]);
+
+  // Atualiza document.title dinamicamente conforme módulo e loja
+  useEffect(() => {
+    document.title = getDocumentTitle({
+      mode: 'store',
+      tab: activeTab,
+      pricingSection,
+      salesSubTab,
+      storeName,
+    });
+  }, [activeTab, pricingSection, salesSubTab, storeName]);
 
   const navigateTab = useCallback((rawTab: string, subTab?: string, comboId?: string) => {
     const target = resolveAppNavigationTarget(rawTab, subTab, comboId);
-    setActiveTab(target.activeTab);
-    if (target.pricingSection) {
-      setPricingSection(target.pricingSection);
-    }
     if (target.pricingSection === 'combos') {
       setPendingComboEditId(target.comboId || null);
     } else {
       setPendingComboEditId(null);
     }
-    if (target.subTab) {
-      setTimeout(() => {
-        window.dispatchEvent(new CustomEvent('change-sales-subtab', { detail: target.subTab }));
-      }, 60);
-    }
-  }, []);
+    const nextPath = resolveRouteFromTab(storeId, rawTab, subTab, target.comboId);
+    navigate(nextPath);
+  }, [storeId, navigate]);
 
   const handlePricingSectionChange = useCallback((section: PricingSectionKey) => {
-    setPricingSection(section);
     if (section !== 'combos') {
       setPendingComboEditId(null);
+      navigate(buildStoreRoutePath(storeId, 'precificacao'));
+    } else {
+      navigate(buildStoreRoutePath(storeId, 'precificacao/combos'));
     }
-  }, []);
+  }, [storeId, navigate]);
+
+  const handleSalesSubTabChange = useCallback((nextSubTab: SalesImportSubTab) => {
+    if (nextSubTab === 'brendi') {
+      navigate(buildStoreRoutePath(storeId, 'vendas/brendi'));
+    } else if (nextSubTab === 'paste') {
+      navigate(buildStoreRoutePath(storeId, 'vendas/importar'));
+    } else {
+      navigate(buildStoreRoutePath(storeId, 'vendas/importar', { subTab: nextSubTab }));
+    }
+  }, [storeId, navigate]);
 
   const handleConsumePendingComboEdit = useCallback(() => {
     setPendingComboEditId(null);
-  }, []);
+    if (parsedRoute.comboId) {
+      navigate(buildStoreRoutePath(storeId, 'precificacao/combos'), { replace: true });
+    }
+  }, [parsedRoute.comboId, storeId, navigate]);
 
   const diffDays = React.useMemo(() => {
     if (!profile || profile.status !== 'trial') return null;
@@ -183,6 +254,27 @@ const AppContent: React.FC<AppContentProps> = ({ onLogout, bgColor, onBgColorCha
   }, [navigateTab]);
 
   const renderContent = () => {
+    if (!canAccessTab(activeTab, profile, user?.email)) {
+      return (
+        <div className="w-full max-w-lg mx-auto my-auto bg-white border border-[#E2EBF0] rounded-2xl p-8 shadow-[0_4px_20px_rgba(15,23,42,0.06)] text-center space-y-4">
+          <div className="w-12 h-12 mx-auto rounded-2xl bg-[#FEF2F2] border border-[#FECACA] text-[#DC2626] flex items-center justify-center">
+            <ShieldCheck size={24} />
+          </div>
+          <h2 className="text-lg font-bold text-[#0F172A]">Acesso Restrito</h2>
+          <p className="text-sm text-[#475569]">
+            Esta área é exclusiva para administradores do sistema.
+          </p>
+          <button
+            type="button"
+            onClick={() => navigateTab('dashboard')}
+            className="h-10 px-5 rounded-[10px] bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold text-sm transition cursor-pointer"
+          >
+            Voltar ao Dashboard
+          </button>
+        </div>
+      );
+    }
+
     switch (activeTab) {
       case 'dashboard': return <Dashboard />;
       case 'collaborators': return <Collaborators />;
@@ -216,7 +308,13 @@ const AppContent: React.FC<AppContentProps> = ({ onLogout, bgColor, onBgColorCha
             onInitialComboEditConsumed={handleConsumePendingComboEdit}
           />
         );
-      case 'sales-import': return <SalesImport />;
+      case 'sales-import':
+        return (
+          <SalesImport
+            initialSubTab={salesSubTab}
+            onSubTabChange={handleSalesSubTabChange}
+          />
+        );
       case 'purchase-entry': return <PurchaseEntry />;
       case 'break-even': return <BreakEven />;
       case 'smart-offers': return <SmartOffers />;
@@ -228,6 +326,14 @@ const AppContent: React.FC<AppContentProps> = ({ onLogout, bgColor, onBgColorCha
       case 'my-plan': return <MyPlan />;
       case 'backup-system': return <BackupSystem />;
       case 'integrations': return <Integrations setActiveTab={navigateTab} />;
+      case 'store-settings':
+        return (
+          <StoreSettings
+            onBackup={onBackup}
+            onRestore={onRestore}
+            lastBackupDate={lastBackupDate}
+          />
+        );
       default: return <Dashboard />;
     }
   };
@@ -236,57 +342,37 @@ const AppContent: React.FC<AppContentProps> = ({ onLogout, bgColor, onBgColorCha
     if (tab === 'pricing') {
       return pricingSection === 'combos' ? 'Precificação • Combos' : 'Precificação';
     }
+    if (tab === 'sales-import' && salesSubTab === 'brendi') {
+      return 'Brendi em Tempo Real';
+    }
     const map: Record<string, string> = {
-      dashboard: 'Dashboard',
-      collaborators: 'Colaboradores',
-      expenses: 'Despesas Fixas',
-      'variable-costs': 'Custos Variáveis',
-      'accounts-receivable': 'Contas a Receber',
-      categories: 'Categorias',
-      billing: 'Faturamento',
-      dna: 'CFI da Empresa',
-      ingredients: 'Insumos / Receitas',
+      ...OFFICIAL_TAB_TITLES,
       'catalog-central': 'Cardápio',
+      dna: 'CFI da Empresa',
       products: 'Ficha Técnica (CMV)',
-      pricing: 'Precificação',
-      profit: 'Lucro Atual',
-      'xande-report': 'Relatório do Xande',
-      'buffet-simulator': 'À Vontade / Buffet',
-      combos: 'Precificação • Combos',
-      'sales-import': 'Integrar Vendas',
-      integrations: 'Integrações',
-      'purchase-entry': 'Entrada de Compras',
-      'break-even': 'Ponto de Equilíbrio',
-      'smart-offers': 'Ofertas de Margem',
-      'smart-simulator': 'Simular Descontos',
-      calculator: 'Calculadora',
-      'shopping-list': 'Lista de Compras',
-      help: 'Central de Ajuda',
-      plans: 'Planos & Preços',
-      'my-plan': 'Meu Plano / Financeiro',
-      'backup-system': 'Backup do Sistema'
     };
     return map[tab] || 'Cardápio Blindado';
   };
 
   return (
-    <div className="flex h-[100vh] w-full overflow-hidden transition-colors duration-500 bg-[var(--app-bg,#111827)]">
+    <div className="flex h-[100vh] w-full overflow-hidden bg-[#F1F6F9] text-[#0F172A]">
       {/* Mobile Top Navigation Header */}
-      <div className="md:hidden fixed top-0 left-0 right-0 h-16 bg-slate-900 border-b border-white/10 flex items-center justify-between px-5 z-30">
-        <div className="flex items-center gap-3">
-          <button 
+      <div className="md:hidden fixed top-0 left-0 right-0 h-16 bg-white border-b border-[#E2EBF0] flex items-center justify-between px-4 z-30 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
+        <div className="flex items-center gap-3 min-w-0">
+          <button
             onClick={() => setIsMobileSidebarOpen(true)}
-            className="p-2 -ml-2 rounded-lg text-gray-400 hover:text-white transition"
+            className="w-10 h-10 -ml-1 rounded-[10px] flex items-center justify-center text-[#475569] hover:text-[#2563EB] hover:bg-[#EFF6FF] transition-colors shrink-0 cursor-pointer"
             title="Abrir menu"
+            aria-label="Abrir menu"
           >
-            <Menu size={24} />
+            <Menu size={22} />
           </button>
-          <span className="text-sm font-bold text-white uppercase tracking-wider">
+          <span className="text-sm font-bold text-[#0F172A] truncate">
             {getTabLabel(activeTab)}
           </span>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="text-[10px] font-black uppercase tracking-widest text-brand-red bg-brand-red/10 border border-brand-red/20 px-2 py-0.5 rounded">
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="text-[11px] font-semibold text-[#2563EB] bg-[#EFF6FF] border border-[#BFDBFE] px-2.5 py-0.5 rounded-lg">
             PRO
           </span>
         </div>
@@ -295,7 +381,8 @@ const AppContent: React.FC<AppContentProps> = ({ onLogout, bgColor, onBgColorCha
       <Sidebar 
         activeTab={activeTab} 
         setActiveTab={navigateTab} 
-        onLogout={onLogout} 
+        onLogout={onLogout}
+        onSignOut={onSignOut}
         bgColor={bgColor}
         onBgColorChange={onBgColorChange}
         bgPatternEnabled={bgPatternEnabled}
@@ -313,22 +400,22 @@ const AppContent: React.FC<AppContentProps> = ({ onLogout, bgColor, onBgColorCha
         <div className="flex-1 w-full max-w-none flex flex-col p-4 md:p-6 pt-20 md:pt-6">
           {/* Trial Warning Banner */}
           {profile?.status === 'trial' && diffDays !== null && diffDays >= 0 && diffDays <= 3 && profile.email?.toLowerCase().trim() !== 'espacocarreiro@gmail.com' && activeTab !== 'plans' && (
-            <div id="trial-warning-banner" className="bg-gradient-to-r from-[#1E1B4B] via-[#0F172A] to-[#1E1B4B] border-2 border-brand-yellow/30 p-4 rounded-xl shadow-xl flex flex-col sm:flex-row items-center justify-between gap-4 mb-6 animate-pulse">
+            <div id="trial-warning-banner" className="bg-[#FFFBEB] border border-[#FDE68A] p-4 rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04)] flex flex-col sm:flex-row items-center justify-between gap-4 mb-6">
               <div className="flex items-center gap-3">
-                <div className="bg-brand-yellow/15 border border-brand-yellow/20 p-2.5 text-brand-yellow rounded-full shrink-0 flex items-center justify-center">
-                  <span className="font-extrabold text-sm font-mono">⚠️</span>
+                <div className="w-10 h-10 bg-white border border-[#FCD34D] text-[#D97706] rounded-xl shrink-0 flex items-center justify-center">
+                  <AlertTriangle size={18} />
                 </div>
                 <div>
-                  <h4 className="text-sm font-black text-white">Seu período de teste grátis está chegando ao fim!</h4>
-                  <p className="text-xs text-slate-400">
-                    Restam apenas <strong className="text-brand-yellow">{diffDays} {diffDays === 1 ? 'dia' : 'dias'}</strong> do seu trial de 14 dias. Assine o Cardápio Blindado hoje para blindar suas margens.
+                  <h4 className="text-sm font-bold text-[#0F172A]">Seu período de teste grátis está chegando ao fim!</h4>
+                  <p className="text-xs text-[#475569]">
+                    Restam apenas <strong className="text-[#B45309] tabular-nums">{diffDays} {diffDays === 1 ? 'dia' : 'dias'}</strong> do seu trial de 14 dias. Assine o Cardápio Blindado hoje para blindar suas margens.
                   </p>
                 </div>
               </div>
               <button
                 id="btn-ver-planos"
                 onClick={() => navigateTab('plans')}
-                className="bg-brand-yellow hover:bg-yellow-400 text-slate-950 font-bold px-4 py-2.5 rounded-lg text-xs uppercase tracking-wider shadow-md shrink-0 transition"
+                className="h-10 bg-[#D97706] hover:bg-[#B45309] text-white font-semibold px-4 rounded-[10px] text-xs shadow-xs shrink-0 transition cursor-pointer"
               >
                 Ver Planos
               </button>
@@ -342,6 +429,126 @@ const AppContent: React.FC<AppContentProps> = ({ onLogout, bgColor, onBgColorCha
       <XandePanel isOpen={showGlobalXande} onClose={() => setShowGlobalXande(false)} />
       <OnboardingModal setActiveTab={navigateTab} />
     </div>
+  );
+};
+
+interface StoreRouteEntryProps {
+  stores: StoreInfo[];
+  storesData: Record<string, GlobalState>;
+  storesLoaded: boolean;
+  onSyncSelectedStore: (storeId: string | null) => void;
+  onStateChange: (newState: GlobalState, sourceStoreId?: string) => void;
+  onSwitchStore: () => void;
+  onSignOut: () => void;
+  bgColor: string;
+  onBgColorChange: (color: string) => void;
+  bgPatternEnabled: boolean;
+  onBgPatternToggle: (enabled: boolean) => void;
+  sidebarBgColor: string;
+  onSidebarBgColorChange: (color: string) => void;
+  onBackup: () => void;
+  onRestore: (file: File) => void;
+  lastBackupDate: string | null;
+}
+
+const StoreRouteEntry: React.FC<StoreRouteEntryProps> = ({
+  stores,
+  storesData,
+  storesLoaded,
+  onSyncSelectedStore,
+  onStateChange,
+  onSwitchStore,
+  onSignOut,
+  bgColor,
+  onBgColorChange,
+  bgPatternEnabled,
+  onBgPatternToggle,
+  sidebarBgColor,
+  onSidebarBgColorChange,
+  onBackup,
+  onRestore,
+  lastBackupDate,
+}) => {
+  const { storeId } = useParams();
+  const navigate = useNavigate();
+
+  const isAuthorizedStore = storesLoaded && canAccessStore(storeId, stores);
+
+  useEffect(() => {
+    if (!storesLoaded) return;
+    if (isAuthorizedStore && storeId) {
+      onSyncSelectedStore(storeId);
+    } else {
+      onSyncSelectedStore(null);
+    }
+  }, [storesLoaded, isAuthorizedStore, storeId, onSyncSelectedStore]);
+
+  if (!storesLoaded) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-[#F1F6F9] text-[#0F172A] font-sans p-6">
+        <div className="bg-white border border-[#E2EBF0] rounded-2xl shadow-[0_1px_2px_rgba(15,23,42,0.04),0_4px_12px_rgba(15,23,42,0.03)] text-center space-y-4 max-w-sm w-full px-8 py-9">
+          <Loader className="h-9 w-9 text-[#2563EB] animate-spin mx-auto" />
+          <div className="space-y-1">
+            <p className="text-base font-bold text-[#0F172A]">Validando acesso à loja</p>
+            <p className="text-xs text-[#64748B]">Verificando permissões da unidade selecionada...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isAuthorizedStore || !storeId) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-[#F1F6F9] text-[#0F172A] font-sans p-6">
+        <div className="bg-white border border-[#E2EBF0] rounded-2xl shadow-[0_4px_20px_rgba(15,23,42,0.06)] max-w-md w-full p-8 text-center space-y-5">
+          <div className="w-12 h-12 mx-auto rounded-2xl bg-[#FFFBEB] border border-[#FDE68A] text-[#D97706] flex items-center justify-center">
+            <AlertTriangle size={24} />
+          </div>
+          <div className="space-y-2">
+            <h1 className="text-lg font-bold text-[#0F172A]">Loja não encontrada ou sem permissão</h1>
+            <p className="text-sm text-[#475569] leading-relaxed">
+              A unidade solicitada na URL não existe nesta conta ou você não possui autorização para acessá-la.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate(STORES_LIST_PATH, { replace: true })}
+            className="w-full h-10 px-5 rounded-[10px] bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold text-sm transition cursor-pointer"
+          >
+            Voltar para Minhas Lojas
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const storeInfo = stores.find((s) => s.id === storeId)!;
+  const storeData = storesData[storeId] || { ...EMPTY_STATE, storeInfo };
+
+  return (
+    <AppProvider
+      key={storeId}
+      storeId={storeId}
+      initialData={storeData}
+      onStateChange={onStateChange}
+    >
+      <AppContent
+        storeId={storeId}
+        storeName={storeInfo?.name}
+        onLogout={onSwitchStore}
+        onSignOut={onSignOut}
+        bgColor={bgColor}
+        onBgColorChange={onBgColorChange}
+        bgPatternEnabled={bgPatternEnabled}
+        onBgPatternToggle={onBgPatternToggle}
+        sidebarBgColor={sidebarBgColor}
+        onSidebarBgColorChange={onSidebarBgColorChange}
+        onBackup={onBackup}
+        onRestore={onRestore}
+        lastBackupDate={lastBackupDate}
+      />
+      <UpdateNotification />
+    </AppProvider>
   );
 };
 
@@ -359,7 +566,19 @@ const App: React.FC = () => {
     refreshProfile,
     retryProfileLoad
   } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
   const [selectedStoreId, setSelectedStoreId] = useState<string | null>(null);
+
+  // Sincroniza document.title para telas fora de loja (/auth e /lojas)
+  useEffect(() => {
+    if (authLoading) return;
+    if (!user) {
+      document.title = getDocumentTitle({ mode: 'auth' });
+    } else if (location.pathname === STORES_LIST_PATH || location.pathname === '/') {
+      document.title = getDocumentTitle({ mode: 'stores' });
+    }
+  }, [authLoading, user, location.pathname]);
   const [dbLoading, setDbLoading] = useState(false);
   const [stores, setStores] = useState<StoreInfo[]>([]);
   const [storesData, setStoresData] = useState<Record<string, GlobalState>>({});
@@ -497,22 +716,11 @@ const App: React.FC = () => {
 
   useLayoutEffect(() => {
     const root = window.document.documentElement;
-    const selectedPalette = BACKGROUND_PALETTE.find(p => p.color === bgColor) || BACKGROUND_PALETTE[0];
-    
-    if (selectedPalette.mode === 'dark') {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-    }
-    
-    root.style.setProperty('--app-bg', bgColor);
-    if (bgPatternEnabled) {
-      root.style.setProperty('--app-bg-image', 'url("/food_doodle_pattern.png")');
-    } else {
-      root.style.setProperty('--app-bg-image', 'none');
-    }
-    localStorage.setItem('app_bg_color', bgColor);
-    localStorage.setItem('app_bg_pattern_v2', bgPatternEnabled.toString());
+    // Fundação Visual Etapa 1: tema claro oficial único.
+    // As preferências visuais antigas do localStorage não são apagadas, mas não ativam mais tema escuro.
+    root.classList.remove('dark');
+    root.style.setProperty('--app-bg', DEFAULT_LIGHT_BG);
+    root.style.setProperty('--app-bg-image', 'none');
   }, [bgColor, bgPatternEnabled]);
 
   const handleBgColorChange = (color: string) => {
@@ -525,7 +733,6 @@ const App: React.FC = () => {
 
   const handleSidebarBgColorChange = (color: string) => {
     setSidebarBgColor(color);
-    localStorage.setItem('app_sidebar_bg_color', color);
   };
 
   const activeUserId = emulatedUser ? emulatedUser.userId : (user ? user.uid : null);
@@ -738,24 +945,69 @@ const App: React.FC = () => {
     };
   }, [activeUserId, canLoadStores, profileStatus]);
 
-  // Firestore background real-time synchronization queue (Debounced write)
-  const pendingSaveRef = useRef<Record<string, NodeJS.Timeout>>({});
+  // Firestore background real-time synchronization queue (Debounced write isolated by user/store)
+  const activeScopeRef = useRef<{ userId: string | null; storeId: string | null }>({
+    userId: activeUserId,
+    storeId: selectedStoreId,
+  });
+  const storesRef = useRef<StoreInfo[]>(stores);
 
-  const handleStateChange = useCallback((newState: GlobalState) => {
-    if (!selectedStoreId || !activeUserId) return;
+  useLayoutEffect(() => {
+    activeScopeRef.current = { userId: activeUserId, storeId: selectedStoreId };
+    storesRef.current = stores;
+  }, [activeUserId, selectedStoreId, stores]);
+
+  const saveQueueRef = useRef<ReturnType<typeof createDebouncedStoreSaveQueue<GlobalState>> | null>(null);
+  if (!saveQueueRef.current) {
+    saveQueueRef.current = createDebouncedStoreSaveQueue<GlobalState>({
+      debounceMs: STORE_SAVE_DEBOUNCE_MS,
+      getActiveScope: () => activeScopeRef.current,
+      persist: async ({ userId, storeId, state: stateToSave }) => {
+        const docRef = doc(db, 'users', userId, 'stores', storeId);
+        await setDoc(docRef, cleanUndefined({
+          ...stateToSave,
+          userId,
+          updatedAt: new Date().toISOString()
+        }));
+        console.log(`[Firestore Sync] Store ${storeId} synchronized successfully`);
+      },
+      onError: ({ storeId, error }) => {
+        console.error(`[Firestore Sync Error] Failed to sync ${storeId}:`, error);
+      },
+    });
+  }
+
+  useEffect(() => {
+    saveQueueRef.current?.cancelOutsideScope(activeUserId, selectedStoreId);
+  }, [activeUserId, selectedStoreId]);
+
+  useEffect(() => {
+    return () => {
+      saveQueueRef.current?.cancelAll();
+    };
+  }, []);
+
+  const handleStateChange = useCallback((newState: GlobalState, sourceStoreId?: string) => {
+    const { userId: currentUserId, storeId: currentStoreId } = activeScopeRef.current;
+    if (!isValidPersistenceScopeId(currentUserId) || !isValidPersistenceScopeId(currentStoreId)) {
+      return;
+    }
+    if (sourceStoreId !== undefined && sourceStoreId !== currentStoreId) {
+      return;
+    }
 
     // React state reflects instantly (fast interface response)
     setStoresData(prev => {
       const nextData = {
         ...prev,
-        [selectedStoreId]: newState
+        [currentStoreId]: newState
       };
       
       // Mirror update instantly to local storage cache
       try {
         localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(nextData));
         // Update stores array with latest info as well
-        const updatedStores = stores.map(s => s.id === selectedStoreId ? (newState.storeInfo || s) : s);
+        const updatedStores = storesRef.current.map(s => s.id === currentStoreId ? (newState.storeInfo || s) : s);
         localStorage.setItem(STORAGE_KEY_STORES, JSON.stringify(updatedStores));
       } catch (storageErr) {
         console.warn("LocalStorage caching sync warning:", storageErr);
@@ -763,26 +1015,14 @@ const App: React.FC = () => {
       return nextData;
     });
 
-    // Reset pending debounce timeout
-    if (pendingSaveRef.current[selectedStoreId]) {
-      clearTimeout(pendingSaveRef.current[selectedStoreId]);
-    }
+    // Schedule debounced Firestore write isolated by active (userId, storeId)
+    saveQueueRef.current?.schedule({
+      userId: currentUserId,
+      storeId: currentStoreId,
+      state: newState,
+    });
 
-    pendingSaveRef.current[selectedStoreId] = setTimeout(async () => {
-      try {
-        const docRef = doc(db, 'users', activeUserId, 'stores', selectedStoreId);
-        await setDoc(docRef, cleanUndefined({
-          ...newState,
-          userId: activeUserId,
-          updatedAt: new Date().toISOString()
-        }));
-        console.log(`[Firestore Sync] Store ${selectedStoreId} synchronized successfully`);
-      } catch (err) {
-        console.error(`[Firestore Sync Error] Failed to sync ${selectedStoreId}:`, err);
-      }
-    }, 1200); // 1.2s keystroke debounce
-
-  }, [selectedStoreId, activeUserId]);
+  }, []);
 
   const handleBackup = () => {
     const cleanStoresData = migrateStoresData(storesData);
@@ -921,6 +1161,7 @@ const App: React.FC = () => {
 
     setDbLoading(true);
     try {
+      saveQueueRef.current?.cancelStore(activeUserId, id);
       const docRef = doc(db, 'users', activeUserId, 'stores', id);
       await deleteDoc(docRef);
 
@@ -993,11 +1234,13 @@ const App: React.FC = () => {
   // 1. Loading Splash Screen while checking authentications and database connection
   if (authLoading) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-slate-950 text-white font-sans">
-        <div className="text-center space-y-4">
-          <div className="h-12 w-12 border-4 border-brand-red border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-sm font-black uppercase tracking-widest text-slate-400">Cardápio Blindado Pro</p>
-          <p className="text-xs text-slate-500">Iniciando ambiente seguro...</p>
+      <div className="min-h-screen flex flex-col items-center justify-center bg-[#F1F6F9] text-[#0F172A] font-sans">
+        <div className="bg-white border border-[#E2EBF0] rounded-2xl shadow-[0_1px_2px_rgba(15,23,42,0.04),0_4px_12px_rgba(15,23,42,0.03)] px-10 py-8 text-center space-y-4">
+          <div className="h-10 w-10 border-3 border-[#2563EB] border-t-transparent rounded-full animate-spin mx-auto" />
+          <div className="space-y-1">
+            <p className="text-base font-bold text-[#0F172A]">Cardápio Blindado</p>
+            <p className="text-xs text-[#64748B]">Iniciando ambiente seguro...</p>
+          </div>
         </div>
       </div>
     );
@@ -1021,18 +1264,18 @@ const App: React.FC = () => {
     };
 
     return (
-      <div className="min-h-screen w-full bg-slate-950 text-white flex flex-col justify-between p-6 md:p-12 font-sans">
-        <div className="max-w-lg w-full mx-auto my-auto bg-slate-900/70 border border-slate-800 rounded-3xl p-8 shadow-2xl space-y-6 text-center">
-          <div className="w-14 h-14 mx-auto rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400">
+      <div className="min-h-screen w-full bg-[#F1F6F9] text-[#0F172A] flex flex-col justify-between p-6 md:p-12 font-sans">
+        <div className="max-w-lg w-full mx-auto my-auto bg-white border border-[#E2EBF0] rounded-2xl p-8 shadow-[0_4px_20px_rgba(15,23,42,0.06)] space-y-6 text-center">
+          <div className="w-14 h-14 mx-auto rounded-2xl bg-[#FFFBEB] border border-[#FDE68A] flex items-center justify-center text-[#D97706]">
             <AlertTriangle className="w-7 h-7" />
           </div>
           <div className="space-y-2">
-            <h1 className="text-xl md:text-2xl font-black uppercase tracking-tight text-white">
+            <h1 className="text-xl md:text-2xl font-bold tracking-tight text-[#0F172A]">
               {profileStatus === 'missing'
                 ? 'Perfil da conta não localizado'
                 : 'Instabilidade temporária ao validar acesso'}
             </h1>
-            <p className="text-sm text-slate-300 leading-relaxed">
+            <p className="text-sm text-[#475569] leading-relaxed">
               {profileError ||
                 'Não foi possível confirmar os dados da sua assinatura neste momento por uma falha temporária de leitura ou conexão. Sua conta não foi marcada como cancelada ou expirada.'}
             </p>
@@ -1041,19 +1284,19 @@ const App: React.FC = () => {
             <button
               onClick={handleRetryProfile}
               disabled={isRetryingProfile}
-              className="flex-1 py-3 px-5 rounded-xl bg-brand-yellow hover:bg-yellow-400 text-slate-950 font-black text-xs uppercase tracking-wider transition disabled:opacity-60"
+              className="flex-1 h-10 px-5 rounded-[10px] bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold text-sm transition disabled:opacity-60 cursor-pointer"
             >
               {isRetryingProfile ? 'Verificando novamente...' : 'Tentar Novamente'}
             </button>
             <button
               onClick={() => signOut()}
-              className="py-3 px-5 rounded-xl bg-slate-950 hover:bg-slate-900 border border-slate-800 text-slate-300 font-bold text-xs uppercase tracking-wider transition"
+              className="h-10 px-5 rounded-[10px] bg-white hover:bg-[#F8FAFC] border border-[#E2EBF0] text-[#475569] font-semibold text-sm transition cursor-pointer"
             >
               Sair da Conta
             </button>
           </div>
         </div>
-        <div className="text-center text-xs text-slate-600">
+        <div className="text-center text-xs text-[#64748B]">
           Cardápio Blindado © 2026
         </div>
       </div>
@@ -1102,95 +1345,95 @@ const App: React.FC = () => {
     };
     
     return (
-      <div className="min-h-screen w-full bg-slate-950 text-white flex flex-col justify-between p-6 md:p-12 relative overflow-hidden font-sans">
-        {/* Background glow effects */}
-        <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-amber-500/5 rounded-full blur-[120px] pointer-events-none"></div>
-        <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-red-900/10 rounded-full blur-[120px] pointer-events-none"></div>
-
-        <div className="max-w-4xl w-full mx-auto my-auto relative z-10 space-y-8 py-12">
-          {/* Main card box */}
-          <div className="bg-slate-900/60 backdrop-blur-md rounded-3xl p-8 md:p-12 border border-slate-800/80 shadow-2xl space-y-8 relative">
-            <div className="absolute top-0 right-0 w-24 h-24 bg-brand-yellow/10 rounded-full blur-2xl pointer-events-none"></div>
-            
+      <div className="min-h-screen w-full bg-[#F1F6F9] text-[#0F172A] flex flex-col justify-between p-6 md:p-12 font-sans">
+        <div className="max-w-4xl w-full mx-auto my-auto space-y-8 py-8">
+          <div className="bg-white rounded-2xl p-6 sm:p-10 border border-[#E2EBF0] shadow-[0_4px_20px_rgba(15,23,42,0.06)] space-y-8">
             <div className="flex flex-col items-center text-center space-y-4">
-              <div className="w-16 h-16 bg-amber-500/10 border-2 border-amber-500/30 text-amber-500 rounded-2xl flex items-center justify-center shadow-lg shadow-amber-500/5">
-                <span className="text-3xl font-black">⚠️</span>
+              <div className="w-14 h-14 bg-[#FFFBEB] border border-[#FDE68A] text-[#D97706] rounded-2xl flex items-center justify-center">
+                <AlertTriangle size={28} />
               </div>
-              
-              <h1 className="text-2xl md:text-4xl font-black tracking-tight text-white uppercase">
-                Acesso Suspenso - <span className="text-amber-500">Blindagem Inativa</span>
+
+              <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-[#0F172A]">
+                Acesso Suspenso — <span className="text-[#D97706]">Blindagem Inativa</span>
               </h1>
-              
-              <p className="text-sm md:text-base text-slate-300 leading-relaxed max-w-2xl">
-                Detectamos que a assinatura do seu restaurante venceu ou não foi identificada. Para continuar utilizando as ferramentas de inteligência do iFood Hits e da Balança de Buffet, clique no botão abaixo para renovar seu plano com total segurança via Stone.
+
+              <p className="text-sm md:text-base text-[#475569] leading-relaxed max-w-2xl">
+                Detectamos que a assinatura do seu restaurante venceu ou não foi identificada. Para continuar utilizando as ferramentas de precificação, CMV e controle de lucros, escolha um plano abaixo para renovar com segurança via Stone.
               </p>
 
               {renewError && (
-                <div className="w-full max-w-xl bg-red-500/10 border border-red-500/30 text-red-300 text-xs font-semibold px-4 py-3 rounded-xl">
+                <div className="w-full max-w-xl bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C] text-xs font-semibold px-4 py-3 rounded-xl">
                   {renewError}
                 </div>
               )}
             </div>
 
-            {/* Quick Pricing Grid inside the block screen */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
               {[
-                { id: 'starter' as const, name: 'BLINDADO', price: 'R$ 49,90/mês', desc: '1 Restaurante' },
-                { id: 'growth' as const, name: 'BLINDADO PLUS', price: 'R$ 79,90/mês', desc: 'Até 5 Filiais' },
-                { id: 'pro' as const, name: 'BLINDADO PRO', price: 'R$ 129,90/mês', desc: 'Filiais Ilimitadas' },
+                { id: 'starter' as const, name: 'BLINDADO', price: 'R$ 49,90/mês', desc: '1 Restaurante', highlight: false },
+                { id: 'growth' as const, name: 'BLINDADO PLUS', price: 'R$ 79,90/mês', desc: 'Até 5 Filiais', highlight: true },
+                { id: 'pro' as const, name: 'BLINDADO PRO', price: 'R$ 129,90/mês', desc: 'Filiais Ilimitadas', highlight: false },
               ].map((p) => (
                 <button
                   key={p.id}
                   disabled={renewingPlanId !== null}
                   onClick={() => handleRenew(p.id)}
-                  className="bg-slate-950/60 hover:bg-slate-950 border border-slate-800 hover:border-brand-yellow/50 rounded-2xl p-5 text-left transition duration-200 group relative flex flex-col justify-between h-40 disabled:opacity-50"
+                  className={`rounded-2xl p-5 text-left transition duration-150 flex flex-col justify-between min-h-[160px] disabled:opacity-50 cursor-pointer border ${
+                    p.highlight
+                      ? 'bg-[#EFF6FF] border-[#93C5FD] hover:border-[#2563EB]'
+                      : 'bg-[#F8FAFC] border-[#E2EBF0] hover:border-[#93C5FD] hover:bg-white'
+                  }`}
                 >
                   <div className="space-y-1.5">
-                    <div className="flex justify-between items-center">
-                      <span className="text-[10px] font-black uppercase text-slate-500 tracking-wider group-hover:text-brand-yellow transition-colors">{p.name}</span>
-                      <span className="text-[9px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded">Stone ✓</span>
+                    <div className="flex justify-between items-center gap-2">
+                      <span className="text-xs font-bold text-[#2563EB]">{p.name}</span>
+                      <span className="text-[11px] font-semibold text-[#047857] bg-[#ECFDF5] border border-[#A7F3D0] px-2 py-0.5 rounded-lg">
+                        Stone
+                      </span>
                     </div>
-                    <div className="text-xl font-extrabold text-white">{p.price}</div>
-                    <p className="text-[11px] text-slate-400">{p.desc}</p>
+                    <div className="text-xl font-bold text-[#0F172A] tabular-nums">{p.price}</div>
+                    <p className="text-xs text-[#64748B]">{p.desc}</p>
                   </div>
-                  <div className="w-full py-2 bg-slate-900 hover:bg-brand-yellow hover:text-slate-950 text-white font-black text-[10px] uppercase tracking-wider rounded-lg text-center transition-colors">
+                  <div className={`w-full h-10 flex items-center justify-center rounded-[10px] font-semibold text-xs transition-colors ${
+                    p.highlight
+                      ? 'bg-[#2563EB] hover:bg-[#1D4ED8] text-white'
+                      : 'bg-white border border-[#E2EBF0] text-[#0F172A] hover:border-[#2563EB] hover:text-[#2563EB]'
+                  }`}>
                     {renewingPlanId === p.id ? 'Abrindo Checkout...' : 'Renovar Agora'}
                   </div>
                 </button>
               ))}
             </div>
 
-            <div className="flex flex-col sm:flex-row items-center justify-between border-t border-slate-800/60 pt-6 gap-4">
-              <div className="flex items-center gap-3">
-                <div className="text-left">
-                  <p className="text-xs text-slate-500 font-medium">Logado como: <strong className="text-slate-400 font-mono">{user.email}</strong></p>
-                  {profile?.planExpiry && (
-                    <p className="text-[10px] text-slate-500">
-                      Expiração registrada: {formatSubscriptionDatePtBr(profile.planExpiry, 'Data inválida')}
-                    </p>
-                  )}
-                  {!profile?.planExpiry && detailedSub.reason === 'trial_missing_or_invalid_date' && (
-                    <p className="text-[10px] text-amber-400">
-                      Período de teste sem data de validade confirmada. Selecione um plano ou contate o suporte.
-                    </p>
-                  )}
-                </div>
+            <div className="flex flex-col sm:flex-row items-center justify-between border-t border-[#E2EBF0] pt-6 gap-4">
+              <div className="text-left space-y-1">
+                <p className="text-xs text-[#64748B]">
+                  Logado como: <strong className="text-[#0F172A]">{user.email}</strong>
+                </p>
+                {profile?.planExpiry && (
+                  <p className="text-xs text-[#64748B]">
+                    Expiração registrada: {formatSubscriptionDatePtBr(profile.planExpiry, 'Data inválida')}
+                  </p>
+                )}
+                {!profile?.planExpiry && detailedSub.reason === 'trial_missing_or_invalid_date' && (
+                  <p className="text-xs text-[#B45309]">
+                    Período de teste sem data de validade confirmada. Selecione um plano ou contate o suporte.
+                  </p>
+                )}
               </div>
-              
-              <div className="flex items-center gap-3 w-full sm:w-auto">
-                <button
-                  onClick={() => signOut()}
-                  className="flex-1 sm:flex-initial flex items-center justify-center gap-2 bg-slate-950 hover:bg-slate-900 border border-slate-800 px-5 py-3 rounded-xl text-xs font-black uppercase tracking-wider text-slate-400 hover:text-white transition"
-                >
-                  Sair da Conta
-                </button>
-              </div>
+
+              <button
+                onClick={() => signOut()}
+                className="w-full sm:w-auto h-10 px-5 rounded-[10px] bg-white hover:bg-[#F8FAFC] border border-[#E2EBF0] text-xs font-semibold text-[#475569] hover:text-[#0F172A] transition cursor-pointer"
+              >
+                Sair da Conta
+              </button>
             </div>
           </div>
         </div>
 
-        <div className="text-center text-xs text-slate-600">
-          Cardápio Blindado © 2026 • Ferramenta Universal de Food Service
+        <div className="text-center text-xs text-[#64748B]">
+          Cardápio Blindado © 2026 · Gestão Financeira para Restaurantes
         </div>
       </div>
     );
@@ -1199,14 +1442,14 @@ const App: React.FC = () => {
   // 3. Database Syncing Splash
   if (dbLoading) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-slate-950 text-white font-sans">
-        <div className="text-center space-y-5 max-w-sm px-6">
-          <Loader className="h-10 w-10 text-brand-red animate-spin mx-auto animate-reverse-spin" />
+      <div className="min-h-screen flex flex-col items-center justify-center bg-[#F1F6F9] text-[#0F172A] font-sans p-6">
+        <div className="bg-white border border-[#E2EBF0] rounded-2xl shadow-[0_1px_2px_rgba(15,23,42,0.04),0_4px_12px_rgba(15,23,42,0.03)] text-center space-y-5 max-w-sm w-full px-8 py-9">
+          <Loader className="h-10 w-10 text-[#2563EB] animate-spin mx-auto" />
           <div className="space-y-1">
-            <p className="text-sm font-black uppercase tracking-widest text-slate-300">Sincronizando Nuvem</p>
-            <p className="text-xs text-slate-500">Conectando ao banco e carregando fichas técnicas...</p>
+            <p className="text-base font-bold text-[#0F172A]">Sincronizando Nuvem</p>
+            <p className="text-xs text-[#64748B]">Conectando ao banco e carregando fichas técnicas...</p>
           </div>
-          
+
           {showOfflineFallback && (
             <div className="pt-2 animate-fade-in">
               <button
@@ -1228,7 +1471,7 @@ const App: React.FC = () => {
                   }
                   setDbLoading(false);
                 }}
-                className="w-full bg-slate-900 hover:bg-slate-800 text-slate-300 font-bold py-2.5 px-4 rounded-xl border border-slate-800 transition text-[10px] uppercase tracking-wider mx-auto"
+                className="w-full h-10 bg-[#EFF6FF] hover:bg-[#DBEAFE] text-[#2563EB] font-semibold px-4 rounded-[10px] border border-[#BFDBFE] transition text-xs cursor-pointer"
               >
                 Entrar em Modo Offline (Carregar Cache)
               </button>
@@ -1316,23 +1559,24 @@ const App: React.FC = () => {
     <div className="flex flex-col min-h-screen">
       {/* PROFESSIONAL ADMIN HUD EMULATOR FLOATING BAR */}
       {profile?.role === 'admin' && (
-        <div className="fixed top-0 left-0 w-full z-50 group transition-transform duration-300 -translate-y-full hover:translate-y-0">
-          <div className="bg-gradient-to-r from-red-950 via-slate-900 to-red-950 text-white text-xs px-6 py-3 font-semibold flex items-center justify-between border-b border-red-850 shadow-xl">
+        <div className="fixed top-0 left-0 w-full z-50 group transition-transform duration-200 -translate-y-full hover:translate-y-0">
+          <div className="bg-white text-[#0F172A] text-xs px-4 sm:px-6 py-2.5 font-medium flex flex-wrap items-center justify-between gap-2 border-b border-[#E2EBF0] shadow-[0_6px_20px_rgba(15,23,42,0.08)]">
             <div className="flex items-center gap-2.5">
-              <div className="h-2 w-2 rounded-full bg-brand-red animate-ping" />
-              <span className="flex items-center gap-1 uppercase tracking-wide text-[10px] font-black text-brand-red bg-brand-red/10 border border-brand-red/30 px-2 py-0.5 rounded-full">
-                <Shield className="h-3 w-3" /> ADMIN HUD
+              <span className="flex items-center gap-1.5 text-xs font-bold text-[#7C3AED] bg-[#F5F3FF] border border-[#DDD6FE] px-2.5 py-0.5 rounded-lg">
+                <Shield className="h-3.5 w-3.5" /> ADMIN HUD
               </span>
-              <span className="text-slate-400 hidden sm:inline">| Logado como: <strong className="text-white">{user.email}</strong></span>
+              <span className="text-[#64748B] hidden sm:inline">
+                Logado como: <strong className="text-[#0F172A]">{user.email}</strong>
+              </span>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
               {/* Botão Zerar Dados de Vendas para o Administrador espacocarreiro@gmail.com */}
               {user?.email?.toLowerCase().trim() === 'espacocarreiro@gmail.com' && (
                 <button
                   onClick={handlePurgeAllSalesData}
                   disabled={isPurgingSales}
-                  className="flex items-center gap-1.5 bg-red-600 hover:bg-red-700 active:scale-95 text-white text-[10px] font-black uppercase px-3 py-1.5 rounded-full transition duration-150 shadow-md border border-red-400/40 disabled:opacity-50"
+                  className="flex items-center gap-1.5 bg-[#FEF2F2] hover:bg-[#DC2626] text-[#DC2626] hover:text-white text-xs font-semibold px-3 py-1.5 rounded-[10px] transition duration-150 border border-[#FECACA] disabled:opacity-50 cursor-pointer"
                   title="Apaga a coleção brendi_orders, zera sales_data e faturamentos automáticos gerados"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
@@ -1340,28 +1584,31 @@ const App: React.FC = () => {
                 </button>
               )}
 
-              <div className="flex items-center gap-1.5 bg-slate-950/80 border border-slate-800 px-3 py-1.5 rounded-xl">
-                <Users className="h-3.5 w-3.5 text-slate-400" />
-                <label className="text-[10px] uppercase font-black tracking-wider text-slate-400">Painel Cliente:</label>
+              <div className="flex items-center gap-1.5 bg-[#F8FAFC] border border-[#E2EBF0] px-3 py-1.5 rounded-[10px]">
+                <Users className="h-3.5 w-3.5 text-[#2563EB]" />
+                <label className="text-xs font-semibold text-[#64748B]">Painel Cliente:</label>
                 <select
                   value={emulatedUser?.userId || ''}
                   onChange={e => {
                     const val = e.target.value;
                     if (!val) {
                       setEmulatedUser(null);
+                      setSelectedStoreId(null);
+                      navigate(STORES_LIST_PATH);
                     } else {
                       const found = clients.find(c => c.userId === val);
                       if (found) {
                         setEmulatedUser({ userId: found.userId, email: found.email });
                         setSelectedStoreId(null); // Return to client store selector
+                        navigate(STORES_LIST_PATH);
                       }
                     }
                   }}
-                  className="bg-transparent border-none text-white focus:outline-none text-xs font-bold cursor-pointer pr-4"
+                  className="bg-transparent border-none text-[#0F172A] focus:outline-none text-xs font-semibold cursor-pointer pr-2"
                 >
-                  <option value="" className="bg-slate-900 text-slate-400 font-bold">-- Minha Conta Própria --</option>
+                  <option value="">-- Minha Conta Própria --</option>
                   {clients.map(c => (
-                    <option key={c.userId} value={c.userId} className="bg-slate-900 text-white font-bold">
+                    <option key={c.userId} value={c.userId}>
                       {c.email} {c.userId === user.uid ? '(Sua)' : ''}
                     </option>
                   ))}
@@ -1373,8 +1620,9 @@ const App: React.FC = () => {
                   onClick={() => {
                     setEmulatedUser(null);
                     setSelectedStoreId(null);
+                    navigate(STORES_LIST_PATH);
                   }}
-                  className="flex items-center gap-1 bg-brand-red hover:bg-[#B30321] text-white text-[10px] font-black uppercase px-3 py-1.5 rounded-full transition duration-150"
+                  className="flex items-center gap-1 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold px-3 py-1.5 rounded-[10px] transition duration-150 cursor-pointer"
                 >
                   <ArrowLeftRight className="h-3.5 w-3.5" /> Voltar
                 </button>
@@ -1382,89 +1630,103 @@ const App: React.FC = () => {
 
               <button
                 onClick={() => signOut()}
-                className="flex items-center gap-1 bg-slate-800 hover:bg-slate-700 text-white text-[10px] font-black uppercase px-3 py-1.5 rounded-full transition duration-150"
+                className="flex items-center gap-1 bg-[#F1F5F9] hover:bg-[#E2EBF0] text-[#334155] text-xs font-semibold px-3 py-1.5 rounded-[10px] transition duration-150 cursor-pointer"
               >
                 <LogOut className="h-3.5 w-3.5" /> Sair
               </button>
             </div>
           </div>
           {/* Dropdown Handle */}
-          <div className="absolute -bottom-6 left-1/2 -translate-x-1/2 bg-red-950 text-white text-[10px] font-black uppercase px-4 py-1.5 rounded-b-xl border-b border-l border-r border-red-800 flex items-center gap-1.5 shadow-xl cursor-pointer group-hover:opacity-0 transition-opacity">
-            <Shield className="h-3 w-3 text-brand-red" /> ADMIN HUD
+          <div className="absolute -bottom-6 left-1/2 -translate-x-1/2 bg-white text-[#7C3AED] text-[10px] font-bold px-3.5 py-1 rounded-b-xl border-b border-l border-r border-[#DDD6FE] flex items-center gap-1.5 shadow-sm cursor-pointer group-hover:opacity-0 transition-opacity">
+            <Shield className="h-3 w-3" /> ADMIN HUD
           </div>
         </div>
       )}
 
-      {/* RENDER CHANNELS */}
-      {!selectedStoreId ? (
-        <div className="flex flex-col min-h-screen">
-          <div className="flex-1">
-            <StoreList 
+      {/* RENDER CHANNELS VIA REACT ROUTER */}
+      <Routes>
+        <Route
+          path={STORES_LIST_PATH}
+          element={
+            <div className="flex flex-col min-h-screen">
+              <div className="flex-1">
+                <StoreList 
+                  stores={stores}
+                  onSelectStore={(id) => {
+                    try {
+                      localStorage.setItem('cb_last_selected_store_id', id);
+                    } catch {}
+                    setSelectedStoreId(id);
+                    navigate(buildStoreRoutePath(id, 'dashboard'));
+                  }} 
+                  onAddStore={handleAddStore}
+                  onUpdateStore={handleUpdateStore}
+                  onDeleteStore={handleDeleteStore}
+                  onReplicate={handleReplicate}
+                  bgPatternEnabled={bgPatternEnabled}
+                  onBgPatternToggle={handleBgPatternToggle}
+                  userEmail={user.email}
+                  userRoleLabel={profile?.role === 'admin' ? 'Admin' : 'PRO'}
+                  onSignOut={() => signOut()}
+                  lastSelectedStoreId={(() => {
+                    try {
+                      return localStorage.getItem('cb_last_selected_store_id');
+                    } catch {
+                      return null;
+                    }
+                  })()}
+                />
+              </div>
+              <div className="bg-[#F1F6F9]">
+                <GlobalFooter />
+              </div>
+              <UpdateNotification />
+            </div>
+          }
+        />
+
+        <Route
+          path="/loja/:storeId/*"
+          element={
+            <StoreRouteEntry
               stores={stores}
-              onSelectStore={(id) => {
-                try {
-                  localStorage.setItem('cb_last_selected_store_id', id);
-                } catch {}
-                setSelectedStoreId(id);
-              }} 
-              onAddStore={handleAddStore}
-              onUpdateStore={handleUpdateStore}
-              onDeleteStore={handleDeleteStore}
-              onReplicate={handleReplicate}
+              storesData={storesData}
+              storesLoaded={loadedStoresKeyRef.current === activeUserId}
+              onSyncSelectedStore={setSelectedStoreId}
+              onStateChange={handleStateChange}
+              onSwitchStore={() => {
+                setSelectedStoreId(null);
+                navigate(STORES_LIST_PATH);
+              }}
+              onSignOut={() => signOut()}
+              bgColor={bgColor}
+              onBgColorChange={handleBgColorChange}
               bgPatternEnabled={bgPatternEnabled}
               onBgPatternToggle={handleBgPatternToggle}
-              userEmail={user.email}
-              userRoleLabel={profile?.role === 'admin' ? 'Admin' : 'PRO'}
-              onSignOut={() => signOut()}
-              lastSelectedStoreId={(() => {
-                try {
-                  return localStorage.getItem('cb_last_selected_store_id');
-                } catch {
-                  return null;
-                }
-              })()}
+              sidebarBgColor={sidebarBgColor}
+              onSidebarBgColorChange={handleSidebarBgColorChange}
+              onBackup={handleBackup}
+              onRestore={handleRestore}
+              lastBackupDate={lastBackupDate}
             />
-          </div>
-          <div className="bg-[#e8f3f6] dark:bg-slate-950 transition-colors duration-500">
-            <GlobalFooter />
-          </div>
-          <UpdateNotification />
-        </div>
-      ) : (
-        <AppProvider 
-          key={selectedStoreId}
-          storeId={selectedStoreId} 
-          initialData={currentStoreData}
-          onStateChange={handleStateChange}
-        >
-          {/* Standard Sign out inside AppContent if they are client */}
-          <AppContent 
-            onLogout={() => setSelectedStoreId(null)} 
-            bgColor={bgColor}
-            onBgColorChange={handleBgColorChange}
-            bgPatternEnabled={bgPatternEnabled}
-            onBgPatternToggle={handleBgPatternToggle}
-            sidebarBgColor={sidebarBgColor}
-            onSidebarBgColorChange={handleSidebarBgColorChange}
-            onBackup={handleBackup}
-            onRestore={handleRestore}
-            lastBackupDate={lastBackupDate}
-          />
-          <UpdateNotification />
-        </AppProvider>
-      )}
+          }
+        />
+
+        <Route path="/" element={<Navigate to={STORES_LIST_PATH} replace />} />
+        <Route path="*" element={<Navigate to={STORES_LIST_PATH} replace />} />
+      </Routes>
 
       {/* VERIFICAÇÃO DE RETORNO DE PAGAMENTO (SOMENTE VIA SERVIDOR) */}
       {(pendingPaymentReturn || paymentVerificationMessage) && (
-        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl text-center space-y-4 font-sans">
-            <div className="mx-auto w-12 h-12 bg-amber-500/10 border border-amber-500/30 text-amber-400 rounded-full flex items-center justify-center">
-              {pendingPaymentReturn ? <Loader className="animate-spin" size={22} /> : <AlertTriangle size={22} />}
+        <div className="fixed inset-0 bg-[#0F172A]/45 backdrop-blur-[2px] z-50 flex items-center justify-center p-4">
+          <div className="bg-white border border-[#E2EBF0] rounded-2xl max-w-md w-full p-6 shadow-[0_20px_50px_rgba(15,23,42,0.18)] text-center space-y-4 font-sans">
+            <div className="mx-auto w-12 h-12 bg-[#FFFBEB] border border-[#FDE68A] text-[#D97706] rounded-2xl flex items-center justify-center">
+              {pendingPaymentReturn ? <Loader className="animate-spin text-[#2563EB]" size={22} /> : <AlertTriangle size={22} />}
             </div>
-            <h3 className="text-lg font-black text-white">
+            <h3 className="text-lg font-bold text-[#0F172A]">
               {pendingPaymentReturn ? 'Confirmando pagamento no servidor...' : 'Pagamento em processamento'}
             </h3>
-            <p className="text-xs text-slate-400 leading-relaxed">
+            <p className="text-sm text-[#475569] leading-relaxed">
               {pendingPaymentReturn
                 ? 'Aguarde enquanto validamos a confirmação oficial da Stone/Pagar.me.'
                 : paymentVerificationMessage}
@@ -1472,7 +1734,7 @@ const App: React.FC = () => {
             {!pendingPaymentReturn && (
               <button
                 onClick={() => setPaymentVerificationMessage(null)}
-                className="w-full py-3 bg-slate-800 hover:bg-slate-700 text-white rounded-xl font-bold text-xs uppercase tracking-wider transition"
+                className="w-full h-10 bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-[10px] font-semibold text-sm transition cursor-pointer"
               >
                 Entendido
               </button>
@@ -1482,32 +1744,30 @@ const App: React.FC = () => {
       )}
 
       {showSuccessModal && (
-        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-brand-yellow/30 rounded-2xl max-w-md w-full p-6 shadow-2xl text-center space-y-6 relative overflow-hidden font-sans">
-            <div className="absolute top-0 left-0 w-32 h-32 bg-brand-yellow/15 rounded-full blur-3xl pointer-events-none"></div>
-            
-            <div className="mx-auto w-14 h-14 bg-brand-yellow/10 border border-brand-yellow/40 text-brand-yellow rounded-full flex items-center justify-center animate-bounce">
-              <ShieldCheck size={32} />
+        <div className="fixed inset-0 bg-[#0F172A]/45 backdrop-blur-[2px] z-50 flex items-center justify-center p-4">
+          <div className="bg-white border border-[#A7F3D0] rounded-2xl max-w-md w-full p-6 shadow-[0_20px_50px_rgba(15,23,42,0.18)] text-center space-y-5 font-sans">
+            <div className="mx-auto w-14 h-14 bg-[#ECFDF5] border border-[#A7F3D0] text-[#059669] rounded-2xl flex items-center justify-center">
+              <ShieldCheck size={30} />
             </div>
 
             <div className="space-y-2">
-              <h3 className="text-xl font-black text-white tracking-tight">Assinatura Ativada com Sucesso!</h3>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                Parabéns! Sua conta foi atualizada com sucesso. Agora suas margens estão blindadas e seu faturamento está pronto para decolar!
+              <h3 className="text-xl font-bold text-[#0F172A] tracking-tight">Assinatura Ativada com Sucesso!</h3>
+              <p className="text-sm text-[#475569] leading-relaxed">
+                Parabéns! Sua conta foi atualizada com sucesso. Agora suas margens estão blindadas e seu faturamento está pronto para crescer!
               </p>
             </div>
 
-            <div className="bg-slate-950/50 rounded-xl p-4 border border-slate-800/80 text-xs text-left space-y-2.5">
-              <div className="flex items-center gap-2 text-slate-300">
-                <span className="text-brand-yellow font-bold">✓</span>
-                <span>Acesso total ilimitado liberado</span>
+            <div className="bg-[#F8FAFC] rounded-xl p-4 border border-[#E2EBF0] text-xs text-left space-y-2.5">
+              <div className="flex items-center gap-2 text-[#0F172A]">
+                <span className="text-[#059669] font-bold">✓</span>
+                <span>Acesso total liberado</span>
               </div>
-              <div className="flex items-center gap-2 text-slate-300">
-                <span className="text-brand-yellow font-bold">✓</span>
+              <div className="flex items-center gap-2 text-[#0F172A]">
+                <span className="text-[#059669] font-bold">✓</span>
                 <span>Consultor Financeiro Xande ativo</span>
               </div>
-              <div className="flex items-center gap-2 text-slate-300">
-                <span className="text-brand-yellow font-bold">✓</span>
+              <div className="flex items-center gap-2 text-[#0F172A]">
+                <span className="text-[#059669] font-bold">✓</span>
                 <span>Sincronização em nuvem robusta</span>
               </div>
             </div>
@@ -1518,7 +1778,7 @@ const App: React.FC = () => {
                 const newUrl = window.location.pathname;
                 window.history.replaceState({}, document.title, newUrl);
               }}
-              className="w-full py-4 bg-brand-yellow hover:bg-yellow-400 text-slate-950 transition rounded-xl font-bold text-xs uppercase tracking-wider shadow-lg shadow-brand-yellow/15"
+              className="w-full h-11 bg-[#2563EB] hover:bg-[#1D4ED8] text-white transition rounded-[10px] font-semibold text-sm shadow-xs cursor-pointer"
             >
               Começar a Lucrar
             </button>

@@ -837,18 +837,18 @@ const BreakEven: React.FC = () => {
 
             {/* INTERACTIVE WALKTHROUGH PANEL WITH XANDE */}
             {showAdvisor && (
-                <div className="bg-slate-900 text-white rounded-3xl border border-slate-800 p-6 shadow-xl relative overflow-hidden transition-all duration-300">
-                    <div className="absolute right-0 top-0 w-64 h-64 bg-brand-red/5 rounded-full blur-3xl pointer-events-none" />
+                <div className="bg-white text-[#0F172A] rounded-3xl border border-[#E2EBF0] p-6 shadow-sm relative overflow-hidden transition-all duration-300">
+                    <div className="absolute right-0 top-0 w-64 h-64 bg-blue-50/70 rounded-full blur-3xl pointer-events-none" />
                     
                     {/* Header with Steps */}
-                    <div className="flex justify-between items-center border-b border-slate-800 pb-4 mb-4">
+                    <div className="relative flex justify-between items-center border-b border-[#E2EBF0] pb-4 mb-4">
                         <div className="flex items-center gap-2">
                             <Zap className="h-4 w-4 text-brand-red animate-pulse" />
                             <div>
-                                <h3 className="text-xs font-black text-slate-400 uppercase tracking-widest leading-none">
+                                <h3 className="text-xs font-black text-[#475569] uppercase tracking-widest leading-none">
                                     GUIA DE SOBREVIVÊNCIA FINANCEIRA DO XANDE
                                 </h3>
-                                <p className="text-[10px] text-slate-500 block leading-none mt-1">Siga o passo a passo interativo para entender suas margens e diminuir o ponto de equilíbrio.</p>
+                                <p className="text-[10px] text-[#64748B] block leading-none mt-1">Siga o passo a passo interativo para entender suas margens e diminuir o ponto de equilíbrio.</p>
                             </div>
                         </div>
 
@@ -858,14 +858,14 @@ const BreakEven: React.FC = () => {
                                 <button
                                     key={idx}
                                     onClick={() => setActiveAdvisorStep(idx)}
-                                    className={`h-2 rounded-full transition-all duration-200 ${idx === activeAdvisorStep ? 'w-5 bg-brand-red' : 'w-2 bg-slate-700 hover:bg-slate-500'}`}
+                                    className={`h-2 rounded-full transition-all duration-200 ${idx === activeAdvisorStep ? 'w-5 bg-[#2563EB]' : 'w-2 bg-slate-200 hover:bg-slate-300'}`}
                                 />
                             ))}
                         </div>
                     </div>
 
                     {/* Step Tabs Grid Selector */}
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mb-5">
+                    <div className="relative grid grid-cols-2 md:grid-cols-4 gap-2 mb-5">
                         {ADVISOR_STEPS.map((step, idx) => {
                             const isSelected = idx === activeAdvisorStep;
                             return (
@@ -874,56 +874,56 @@ const BreakEven: React.FC = () => {
                                     onClick={() => setActiveAdvisorStep(idx)}
                                     className={`p-3 rounded-2xl border text-left transition relative flex flex-col gap-1 ${
                                         isSelected 
-                                            ? 'bg-slate-800 border-brand-red text-white shadow-lg ring-1 ring-brand-red/30' 
-                                            : 'bg-slate-950 border-slate-800 text-slate-400 hover:bg-slate-850 hover:text-slate-200'
+                                            ? 'bg-[#EFF6FF] border-[#2563EB] text-[#0F172A] shadow-sm ring-1 ring-blue-200' 
+                                            : 'bg-[#F8FAFC] border-[#E2EBF0] text-[#475569] hover:bg-[#EFF6FF]/60 hover:text-[#0F172A]'
                                     }`}
                                 >
-                                    <span className="text-[9px] font-black tracking-widest text-[#D90429] uppercase">Passo {idx + 1}</span>
+                                    <span className="text-[9px] font-black tracking-widest text-[#2563EB] uppercase">Passo {idx + 1}</span>
                                     <span className="text-xs font-extrabold leading-tight block line-clamp-1">{step.title}</span>
-                                    <span className="text-[9px] text-slate-500 block leading-tight truncate">{step.subtitle}</span>
+                                    <span className="text-[9px] text-[#64748B] block leading-tight truncate">{step.subtitle}</span>
                                 </button>
                             );
                         })}
                     </div>
 
                     {/* Active Step Content box */}
-                    <div className="bg-slate-950 border border-slate-850 rounded-2xl p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+                    <div className="relative bg-[#F8FAFC] border border-[#E2EBF0] rounded-2xl p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
                         {/* Xande Avatar Box */}
-                        <div className="lg:col-span-3 xl:col-span-2 flex flex-col items-center justify-center text-center p-4 bg-slate-900/50 rounded-xl border border-slate-800">
+                        <div className="lg:col-span-3 xl:col-span-2 flex flex-col items-center justify-center text-center p-4 bg-white rounded-xl border border-[#E2EBF0]">
                             <div className="relative">
-                                <div className="h-14 w-14 bg-slate-850 rounded-full border-2 border-brand-red flex items-center justify-center font-bold text-2xl text-brand-red">
+                                <div className="h-14 w-14 bg-[#EFF6FF] rounded-full border-2 border-[#2563EB] flex items-center justify-center font-bold text-2xl text-[#2563EB]">
                                     L
                                 </div>
-                                <div className="absolute bottom-0 right-0 h-3.5 w-3.5 bg-emerald-500 rounded-full border-2 border-slate-900" />
+                                <div className="absolute bottom-0 right-0 h-3.5 w-3.5 bg-[#059669] rounded-full border-2 border-white" />
                             </div>
-                            <span className="text-xs font-black text-brand-yellow uppercase tracking-wider block mt-2">Consultor Xande</span>
-                            <span className="text-[9px] text-slate-400 font-bold uppercase tracking-wider block">Mentor Financeiro</span>
+                            <span className="text-xs font-black text-[#D97706] uppercase tracking-wider block mt-2">Consultor Xande</span>
+                            <span className="text-[9px] text-[#64748B] font-bold uppercase tracking-wider block">Mentor Financeiro</span>
                         </div>
 
                         {/* Interactive speech and actions block */}
                         <div className="lg:col-span-9 xl:col-span-10 space-y-3">
                             <div>
-                                <span className="text-[9px] font-bold text-brand-red uppercase tracking-widest bg-brand-red/10 border border-brand-red/20 px-2.5 py-0.5 rounded-full inline-block mb-1">
+                                <span className="text-[9px] font-bold text-[#2563EB] uppercase tracking-widest bg-[#EFF6FF] border border-blue-200 px-2.5 py-0.5 rounded-full inline-block mb-1">
                                     {currentAdvisorData.subtitle}
                                 </span>
-                                <h4 className="text-base font-black text-white leading-snug">{currentAdvisorData.title}</h4>
+                                <h4 className="text-base font-black text-[#0F172A] leading-snug">{currentAdvisorData.title}</h4>
                             </div>
 
                             {/* Dialogue content */}
-                            <div className="p-4 bg-slate-900/60 rounded-xl border-l-[4px] border-brand-red text-xs leading-relaxed text-slate-350 italic font-sans">
+                            <div className="p-4 bg-[#EFF6FF] rounded-xl border-l-[4px] border-[#2563EB] text-xs leading-relaxed text-[#334155] italic font-sans">
                                 "{currentAdvisorData.dialogue}"
                             </div>
 
                             {/* Dialogue Concepts Description */}
-                            <p className="text-[11px] text-slate-400 font-sans leading-relaxed">
-                                <strong className="text-slate-200">Visão Técnica:</strong> {currentAdvisorData.concept}
+                            <p className="text-[11px] text-[#475569] font-sans leading-relaxed">
+                                <strong className="text-[#0F172A]">Visão Técnica:</strong> {currentAdvisorData.concept}
                             </p>
 
                             {/* Quick simulator integration button */}
                             <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
                                 <button
                                     onClick={() => currentAdvisorData.action()}
-                                    className="px-4 py-2 bg-brand-red hover:bg-brand-red-dark text-white rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-1 text-center"
+                                    className="px-4 py-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-1 text-center shadow-sm"
                                 >
                                     <Sparkles className="h-3.5 w-3.5" />
                                     {currentAdvisorData.actionText}
@@ -933,11 +933,11 @@ const BreakEven: React.FC = () => {
                                     <button
                                         disabled={activeAdvisorStep === 0}
                                         onClick={() => setActiveAdvisorStep(prev => prev - 1)}
-                                        className="p-1.5 bg-slate-900 hover:bg-slate-850 text-slate-400 rounded-lg transition disabled:opacity-30 disabled:hover:bg-slate-900"
+                                        className="p-1.5 bg-white hover:bg-[#EFF6FF] border border-[#E2EBF0] text-[#475569] rounded-lg transition disabled:opacity-30 disabled:hover:bg-white"
                                     >
                                         <ChevronLeft className="h-4 w-4" />
                                     </button>
-                                    <span className="text-[9px] text-slate-500 font-bold uppercase tracking-widest">
+                                    <span className="text-[9px] text-[#64748B] font-bold uppercase tracking-widest">
                                         Fase {activeAdvisorStep + 1} de {ADVISOR_STEPS.length}
                                     </span>
                                     <button
@@ -948,9 +948,9 @@ const BreakEven: React.FC = () => {
                                                 setShowAdvisor(false);
                                             }
                                         }}
-                                        className="p-1.5 bg-slate-900 hover:bg-slate-850 text-brand-red rounded-lg transition"
+                                        className="p-1.5 bg-white hover:bg-[#EFF6FF] border border-[#E2EBF0] text-[#2563EB] rounded-lg transition"
                                     >
-                                        {activeAdvisorStep === ADVISOR_STEPS.length - 1 ? <X className="h-4 w-4 text-slate-400" /> : <ChevronRight className="h-4 w-4" />}
+                                        {activeAdvisorStep === ADVISOR_STEPS.length - 1 ? <X className="h-4 w-4 text-[#64748B]" /> : <ChevronRight className="h-4 w-4" />}
                                     </button>
                                 </div>
                             </div>
@@ -1377,7 +1377,7 @@ const BreakEven: React.FC = () => {
 
                                         {/* Actual marker pin */}
                                         <div className="absolute inset-x-0 flex items-center justify-center pointer-events-none">
-                                            <span className="text-[9px] font-black text-white bg-slate-900 border border-slate-750 px-2 py-0.5 rounded shadow">
+                                            <span className="text-[9px] font-black text-[#0F172A] bg-white border border-[#E2EBF0] px-2 py-0.5 rounded shadow-sm tabular-nums">
                                                 Dia {Math.ceil(breakEvenDaysActual)}
                                             </span>
                                         </div>
@@ -1507,34 +1507,34 @@ const BreakEven: React.FC = () => {
                     </div>
 
                     {/* Simulation Comparison Output */}
-                    <div className="mt-5 p-4 bg-slate-950 border border-slate-850 rounded-2xl text-white">
-                        <div className="grid grid-cols-3 gap-3 text-center border-b border-slate-900 pb-3 mb-3">
+                    <div className="mt-5 p-4 bg-[#EFF6FF] border border-blue-200 rounded-2xl text-[#0F172A]">
+                        <div className="grid grid-cols-3 gap-3 text-center border-b border-blue-200/80 pb-3 mb-3">
                             <div>
-                                <span className="text-[9px] uppercase font-black text-slate-400">Ponto de Equilíbrio</span>
-                                <p className="text-xs font-bold text-slate-450 line-through">R$ {breakEvenR$.toLocaleString('pt-BR', {maximumFractionDigits: 0})}</p>
-                                <p className="text-sm font-black text-brand-red">R$ {simulatedBreakEvenR$.toLocaleString('pt-BR', {maximumFractionDigits: 0})}</p>
+                                <span className="text-[9px] uppercase font-black text-[#64748B]">Ponto de Equilíbrio</span>
+                                <p className="text-xs font-bold text-[#64748B] line-through tabular-nums">R$ {breakEvenR$.toLocaleString('pt-BR', {maximumFractionDigits: 0})}</p>
+                                <p className="text-sm font-black text-[#DC2626] tabular-nums">R$ {simulatedBreakEvenR$.toLocaleString('pt-BR', {maximumFractionDigits: 0})}</p>
                             </div>
                             <div>
-                                <span className="text-[9px] uppercase font-black text-slate-400">Meta de Pedidos</span>
-                                <p className="text-xs font-bold text-slate-450 line-through">{ticketMedio <= 0 ? "0" : `${Math.ceil(breakEvenUnits)}`} und</p>
-                                <p className="text-sm font-black text-emerald-400">{simulatedBreakEvenUnits <= 0 ? "0" : `${Math.ceil(simulatedBreakEvenUnits)}`} und</p>
+                                <span className="text-[9px] uppercase font-black text-[#64748B]">Meta de Pedidos</span>
+                                <p className="text-xs font-bold text-[#64748B] line-through tabular-nums">{ticketMedio <= 0 ? "0" : `${Math.ceil(breakEvenUnits)}`} und</p>
+                                <p className="text-sm font-black text-[#059669] tabular-nums">{simulatedBreakEvenUnits <= 0 ? "0" : `${Math.ceil(simulatedBreakEvenUnits)}`} und</p>
                             </div>
                             <div>
-                                <span className="text-[9px] uppercase font-black text-slate-400">Dia de Pagamento</span>
-                                <p className="text-xs font-bold text-slate-450 line-through">Dia {Math.ceil(breakEvenDaysActual)}</p>
-                                <p className="text-sm font-black text-indigo-400">Dia {Math.ceil(breakEvenDaysSimulated)}</p>
+                                <span className="text-[9px] uppercase font-black text-[#64748B]">Dia de Pagamento</span>
+                                <p className="text-xs font-bold text-[#64748B] line-through tabular-nums">Dia {Math.ceil(breakEvenDaysActual)}</p>
+                                <p className="text-sm font-black text-[#2563EB] tabular-nums">Dia {Math.ceil(breakEvenDaysSimulated)}</p>
                             </div>
                         </div>
 
                         {breakEvenR$ - simulatedBreakEvenR$ > 0 ? (
-                            <div className="text-left flex items-start gap-2 text-xs text-slate-300 animate-fade-in leading-relaxed font-sans">
-                                <CheckCircle2 className="text-emerald-400 h-5 w-5 shrink-0 mt-0.5" />
+                            <div className="text-left flex items-start gap-2 text-xs text-[#334155] animate-fade-in leading-relaxed font-sans">
+                                <CheckCircle2 className="text-[#059669] h-5 w-5 shrink-0 mt-0.5" />
                                 <p>
-                                    Ao bater essas metas de simulação, você ganha de volta de faturamento de equilíbrio <strong className="text-emerald-400">R$ {(breakEvenR$ - simulatedBreakEvenR$).toLocaleString('pt-BR', {maximumFractionDigits: 0})}</strong> por mês! Isso equivale a <strong className="text-emerald-400">{Math.ceil(Math.max(0, breakEvenUnits - simulatedBreakEvenUnits))} pedidos a menos</strong> de cansaço operacional, atingindo o equilíbrio financeiro <strong className="text-indigo-400">{Math.ceil(Math.max(0, breakEvenDaysActual - breakEvenDaysSimulated))} dias mais cedo</strong> no mês!
+                                    Ao bater essas metas de simulação, você ganha de volta de faturamento de equilíbrio <strong className="text-[#059669] tabular-nums">R$ {(breakEvenR$ - simulatedBreakEvenR$).toLocaleString('pt-BR', {maximumFractionDigits: 0})}</strong> por mês! Isso equivale a <strong className="text-[#059669] tabular-nums">{Math.ceil(Math.max(0, breakEvenUnits - simulatedBreakEvenUnits))} pedidos a menos</strong> de cansaço operacional, atingindo o equilíbrio financeiro <strong className="text-[#2563EB] tabular-nums">{Math.ceil(Math.max(0, breakEvenDaysActual - breakEvenDaysSimulated))} dias mais cedo</strong> no mês!
                                 </p>
                             </div>
                         ) : (
-                            <p className="text-[10px] text-slate-400 font-sans italic text-center">Ajuste os controles deslizantes acima para simular metas do Xande.</p>
+                            <p className="text-[10px] text-[#64748B] font-sans italic text-center">Ajuste os controles deslizantes acima para simular metas do Xande.</p>
                         )}
                     </div>
                 </div>
@@ -1818,7 +1818,7 @@ const BreakEven: React.FC = () => {
 const Modal: React.FC<{ isOpen: boolean, onClose: () => void, title: string, children: React.ReactNode }> = ({ isOpen, onClose, title, children }) => {
     if (!isOpen) return null;
     return (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fade-in">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#0F172A]/40 backdrop-blur-[2px] p-4 animate-fade-in">
             <div className="bg-white dark:bg-gray-900 w-full max-w-md rounded-xl shadow-2xl overflow-hidden border border-gray-200 dark:border-gray-800">
                 <div className="p-4 border-b flex justify-between items-center bg-gray-50 dark:bg-gray-800">
                     <h4 className="font-bold text-sm uppercase text-gray-700 dark:text-white">{title}</h4>

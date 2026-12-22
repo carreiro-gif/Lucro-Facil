@@ -11,81 +11,15 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.json" />
-    <meta name="theme-color" content="#D90429" />
-    <!-- Google Fonts: Inter (300, 400, 500, 600, 700) -->
+    <meta name="theme-color" content="#2563EB" />
+    <!-- Google Fonts: Plus Jakarta Sans (Display/UI) + Inter (Leitura e Dados) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
-    <!-- Tailwind CDN mantido conforme solicitado, mas recomenda-se migração futura para build nativo -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-      tailwind.config = {
-        darkMode: 'class',
-        theme: {
-          extend: {
-            fontFamily: {
-              sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
-            },
-            colors: {
-              brand: {
-                red: '#D90429',
-                yellow: '#FACC15',
-                dark: '#161616',
-                gray: '#2B2D42',
-                light: '#EDF2F4'
-              }
-            },
-            animation: {
-              'fade-in': 'fadeIn 0.5s ease-out forwards',
-            },
-            keyframes: {
-              fadeIn: {
-                '0%': { opacity: '0', transform: 'translateY(10px)' },
-                '100%': { opacity: '1', transform: 'translateY(0)' },
-              }
-            }
-          }
-        }
-      }
-    </script>
-    <style>
-      :root {
-        --app-bg: #111827;
-      }
-      
-      body {
-        transition: background-color 0.5s cubic-bezier(0.4, 0, 0.2, 1);
-      }
-
-      .backdrop-blur-md {
-        backdrop-filter: blur(12px);
-      }
-
-      /* Specific Scrollbar for Sidebar v2 to avoid cache conflicts */
-      .sidebar-v2-modern-scroll::-webkit-scrollbar {
-        width: 6px;
-      }
-      .sidebar-v2-modern-scroll::-webkit-scrollbar-track {
-        background: transparent;
-      }
-      .sidebar-v2-modern-scroll::-webkit-scrollbar-thumb {
-        background: #CBD5E1; 
-        border-radius: 10px;
-      }
-      .dark .sidebar-v2-modern-scroll::-webkit-scrollbar-thumb {
-        background: #334155; 
-      }
-    </style>
-    <!-- 
-      ESTRUTURA PARA CONTROLE DE CACHE (VERSÃO):
-      Se você for extrair este CSS para um arquivo externo no futuro, 
-      utilize um parâmetro de versão (query string) como no exemplo abaixo.
-      Toda vez que atualizar o CSS, mude o valor de "v" (ex: v=2.1, v=2.2).
-      Isso força o navegador a baixar o arquivo novo e ignorar o cache.
-      
-      <link rel="stylesheet" href="/assets/style.css?v=2.0" />
-    -->
-  <script type="importmap">
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script type="importmap">
 {
   "imports": {
     "recharts": "https://aistudiocdn.com/recharts@^3.4.1",
@@ -97,11 +31,10 @@
     "@vitejs/plugin-react": "https://esm.sh/@vitejs/plugin-react@^5.1.2"
   }
 }
-</script>
-<link rel="stylesheet" href="/index.css">
-</head>
-  <body>
+    </script>
+  </head>
+  <body class="bg-[#F1F6F9] text-[#0F172A]">
     <div id="root"></div>
-  <script type="module" src="/index.tsx"></script>
-</body>
+    <script type="module" src="/index.tsx"></script>
+  </body>
 </html>

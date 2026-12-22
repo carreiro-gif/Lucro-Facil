@@ -68,15 +68,15 @@ const CustomTooltip = ({ active, payload }: any) => {
   if (active && payload && payload.length) {
     const data = payload[0].payload;
     return (
-      <div className="bg-slate-900 border border-slate-800 p-3.5 rounded-xl shadow-xl text-xs space-y-1.5 text-white max-w-[240px] z-50">
-        <p className="font-black uppercase tracking-wider text-brand-yellow text-[10px]">
+      <div className="bg-white border border-[#E2EBF0] p-3.5 rounded-xl shadow-lg text-xs space-y-1.5 text-[#0F172A] max-w-[240px] z-50">
+        <p className="font-black uppercase tracking-wider text-[#D97706] text-[10px]">
           {data.fullName || data.name}
         </p>
-        <p className="font-bold text-slate-200">
-          Valor: <span className="font-mono text-emerald-400 text-sm font-black">{formatMoney(payload[0].value)}</span>
+        <p className="font-bold text-[#475569]">
+          Valor: <span className="font-mono tabular-nums text-[#059669] text-sm font-black">{formatMoney(payload[0].value)}</span>
         </p>
         {data.description && (
-          <p className="text-[10px] text-slate-400 leading-relaxed font-medium">
+          <p className="text-[10px] text-[#64748B] leading-relaxed font-medium">
             {data.description}
           </p>
         )}
@@ -533,16 +533,16 @@ const BuffetSimulator: React.FC = () => {
             </button>
 
             {/* Templates selector tabs */}
-            <div className="flex bg-gray-155 dark:bg-gray-800 p-1 rounded-xl border border-gray-200 dark:border-gray-700">
+            <div className="flex bg-[#F1F6F9] dark:bg-gray-800 p-1 rounded-xl border border-[#E2EBF0] dark:border-gray-700">
               <button 
                 onClick={() => handleTemplateChange('dog')}
-                className={`px-3 py-1.5 text-xs font-black rounded-lg transition ${buffetType === 'dog' ? 'bg-white dark:bg-gray-700 text-brand-red shadow-sm' : 'text-gray-500 hover:text-gray-900 dark:hover:text-white'}`}
+                className={`px-3 py-1.5 text-xs font-black rounded-lg transition ${buffetType === 'dog' ? 'bg-white dark:bg-gray-700 text-brand-red shadow-sm' : 'text-[#475569] hover:text-[#0F172A] dark:hover:text-white'}`}
               >
                 Cachorro-Quente
               </button>
               <button 
                 onClick={() => handleTemplateChange('lunch')}
-                className={`px-3 py-1.5 text-xs font-black rounded-lg transition ${buffetType === 'lunch' ? 'bg-white dark:bg-gray-700 text-brand-red shadow-sm' : 'text-gray-200 hover:text-white'}`}
+                className={`px-3 py-1.5 text-xs font-black rounded-lg transition ${buffetType === 'lunch' ? 'bg-white dark:bg-gray-700 text-brand-red shadow-sm' : 'text-[#475569] hover:text-[#0F172A] dark:hover:text-white'}`}
               >
                 Almoço Buffet
               </button>
@@ -579,34 +579,34 @@ const BuffetSimulator: React.FC = () => {
 
       {/* INTERACTIVE MULTI-STEP EDUCATION WALKTHROUGH PANEL */}
       {showTutorial && activeTab === 'free_buffet' && (
-        <div className="bg-slate-900 text-white rounded-3xl border border-slate-800 p-6 shadow-xl relative overflow-hidden transition-all duration-300">
+        <div className="bg-white text-[#0F172A] rounded-3xl border border-[#E2EBF0] p-6 shadow-sm relative overflow-hidden transition-all duration-300">
           {/* Background graphical effects */}
-          <div className="absolute right-0 top-0 w-64 h-64 bg-brand-red/5 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute left-1/3 bottom-0 w-80 h-32 bg-blue-500/5 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute right-0 top-0 w-64 h-64 bg-blue-50/70 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute left-1/3 bottom-0 w-80 h-32 bg-[#EFF6FF]/80 rounded-full blur-3xl pointer-events-none" />
 
           {/* Header of walkthrough */}
-          <div className="flex justify-between items-center border-b border-slate-850 pb-4 mb-4">
+          <div className="relative flex justify-between items-center border-b border-[#E2EBF0] pb-4 mb-4">
             <div className="flex items-center gap-2">
               <div className="h-2.5 w-2.5 bg-brand-red rounded-full animate-ping" />
-              <div className="h-8 w-8 rounded-full bg-brand-red/10 border border-brand-red/30 flex items-center justify-center">
-                <Sparkle className="h-4 w-4 text-brand-red" />
+              <div className="h-8 w-8 rounded-full bg-[#EFF6FF] border border-blue-200 flex items-center justify-center">
+                <Sparkle className="h-4 w-4 text-[#2563EB]" />
               </div>
               <div>
-                <h2 className="text-sm font-black uppercase tracking-wider text-slate-200 flex items-center gap-1.5">
+                <h2 className="text-sm font-black uppercase tracking-wider text-[#0F172A] flex items-center gap-1.5">
                   PASSO A PASSO ASSISTIDO COM O XANDE
                 </h2>
-                <p className="text-[11px] text-slate-400">Clique nas etapas ou siga em ordem para blindar o seu preço à vontade e entender de vez a metodologia!</p>
+                <p className="text-[11px] text-[#64748B]">Clique nas etapas ou siga em ordem para blindar o seu preço à vontade e entender de vez a metodologia!</p>
               </div>
             </div>
             
             <div className="text-right">
-              <span className="text-xs font-bold text-slate-400">Etapa {activeStep + 1} de {ONBOARDING_STEPS.length}</span>
+              <span className="text-xs font-bold text-[#64748B]">Etapa {activeStep + 1} de {ONBOARDING_STEPS.length}</span>
               <div className="flex items-center gap-1.5 mt-1">
                 {ONBOARDING_STEPS.map((_, idx) => (
                   <button
                     key={idx}
                     onClick={() => setActiveStep(idx)}
-                    className={`h-2.5 rounded-full transition-all duration-300 ${idx === activeStep ? 'w-6 bg-brand-red' : 'w-2 bg-slate-700 hover:bg-slate-500'}`}
+                    className={`h-2.5 rounded-full transition-all duration-300 ${idx === activeStep ? 'w-6 bg-[#2563EB]' : 'w-2 bg-slate-200 hover:bg-slate-300'}`}
                   />
                 ))}
               </div>
@@ -614,7 +614,7 @@ const BuffetSimulator: React.FC = () => {
           </div>
 
           {/* Interactive Steps Selector Strip */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 mb-6">
+          <div className="relative grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 mb-6">
             {ONBOARDING_STEPS.map((stepItem, index) => {
               const StepIcon = stepItem.icon;
               const isSelected = index === activeStep;
@@ -624,19 +624,19 @@ const BuffetSimulator: React.FC = () => {
                   onClick={() => setActiveStep(index)}
                   className={`p-3 rounded-2xl border text-left transition relative flex flex-col gap-1.5 ${
                     isSelected 
-                      ? 'bg-slate-800 text-white border-brand-red shadow-md ring-2 ring-brand-red/20' 
-                      : 'bg-slate-950 text-slate-400 border-slate-800 hover:bg-slate-850 hover:text-slate-200'
+                      ? 'bg-[#EFF6FF] text-[#0F172A] border-[#2563EB] shadow-sm ring-2 ring-blue-100' 
+                      : 'bg-[#F8FAFC] text-[#475569] border-[#E2EBF0] hover:bg-[#EFF6FF]/60 hover:text-[#0F172A]'
                   }`}
                 >
-                  <div className={`p-1.5 rounded-lg w-fit ${isSelected ? 'bg-brand-red text-white' : 'bg-slate-900 text-slate-400'}`}>
+                  <div className={`p-1.5 rounded-lg w-fit ${isSelected ? 'bg-[#2563EB] text-white' : 'bg-white border border-[#E2EBF0] text-[#64748B]'}`}>
                     <StepIcon className="h-4 w-4" />
                   </div>
                   <div>
                     <h4 className="text-[11px] font-black tracking-tight line-clamp-1">{stepItem.title}</h4>
-                    <span className="text-[9px] text-slate-500 font-bold block leading-none mt-0.5">{stepItem.subtitle}</span>
+                    <span className="text-[9px] text-[#64748B] font-bold block leading-none mt-0.5">{stepItem.subtitle}</span>
                   </div>
                   {isSelected && (
-                    <div className="absolute right-2 top-2 h-1.5 w-1.5 bg-brand-red rounded-full" />
+                    <div className="absolute right-2 top-2 h-1.5 w-1.5 bg-[#2563EB] rounded-full" />
                   )}
                 </button>
               );
@@ -644,36 +644,36 @@ const BuffetSimulator: React.FC = () => {
           </div>
 
           {/* Xande explanations with direct avatar block */}
-          <div className="bg-slate-950 rounded-2xl p-5 border border-slate-850 grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+          <div className="relative bg-[#F8FAFC] rounded-2xl p-5 border border-[#E2EBF0] grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
             
             {/* Xande Avatar representation */}
-            <div className="md:col-span-3 lg:col-span-2 flex flex-col items-center justify-center text-center p-3 py-4 bg-slate-900/60 rounded-xl border border-slate-800">
+            <div className="md:col-span-3 lg:col-span-2 flex flex-col items-center justify-center text-center p-3 py-4 bg-white rounded-xl border border-[#E2EBF0]">
               <div className="relative">
-                <div className="h-16 w-16 bg-slate-850 rounded-full border-2 border-brand-red flex items-center justify-center text-center text-3xl font-black font-sans text-brand-red">
+                <div className="h-16 w-16 bg-[#EFF6FF] rounded-full border-2 border-[#2563EB] flex items-center justify-center text-center text-3xl font-black font-sans text-[#2563EB]">
                   L
                 </div>
-                <div className="absolute bottom-0 right-0 h-4 w-4 bg-emerald-500 rounded-full border-2 border-slate-900" />
+                <div className="absolute bottom-0 right-0 h-4 w-4 bg-[#059669] rounded-full border-2 border-white" />
               </div>
-              <span className="text-xs font-black text-brand-yellow uppercase mt-2.5">Consultor Xande</span>
-              <span className="text-[9px] text-slate-400 font-bold uppercase tracking-wider block">Mentor Financeiro</span>
+              <span className="text-xs font-black text-[#D97706] uppercase mt-2.5">Consultor Xande</span>
+              <span className="text-[9px] text-[#64748B] font-bold uppercase tracking-wider block">Mentor Financeiro</span>
             </div>
 
             {/* Content tip explanation */}
             <div className="md:col-span-9 lg:col-span-10 space-y-3.5">
               <div>
-                <span className="text-[9px] font-bold text-brand-red uppercase tracking-widest bg-brand-red/10 px-2 py-0.5 rounded-full border border-brand-red/20 inline-block">
+                <span className="text-[9px] font-bold text-[#2563EB] uppercase tracking-widest bg-[#EFF6FF] px-2 py-0.5 rounded-full border border-blue-200 inline-block">
                   {activeTourStepData.subtitle}
                 </span>
-                <h3 className="text-lg font-black text-white mt-1.5 flex items-center gap-1.5 leading-snug">
+                <h3 className="text-lg font-black text-[#0F172A] mt-1.5 flex items-center gap-1.5 leading-snug">
                   {activeTourStepData.title}
                 </h3>
-                <p className="text-xs text-slate-400 font-sans leading-relaxed mt-1">
+                <p className="text-xs text-[#475569] font-sans leading-relaxed mt-1">
                   {activeTourStepData.shortDesc}
                 </p>
               </div>
 
               {/* Xande Prompt Text Box */}
-              <div className="p-4 bg-slate-900/85 rounded-xl border-l-[4px] border-brand-red text-slate-300 text-xs leading-relaxed font-sans italic">
+              <div className="p-4 bg-[#EFF6FF] rounded-xl border-l-[4px] border-[#2563EB] text-[#334155] text-xs leading-relaxed font-sans italic">
                 "{activeTourStepData.xandePrompt}"
               </div>
 
@@ -683,7 +683,7 @@ const BuffetSimulator: React.FC = () => {
                   {activeTourStepData.actionText && (
                     <button
                       onClick={() => activeTourStepData.action()}
-                      className="px-4 py-2 bg-brand-red hover:bg-brand-red-dark text-white rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-1.5 shadow-sm"
+                      className="px-4 py-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-1.5 shadow-sm"
                     >
                       <Sparkles className="h-3.5 w-3.5" />
                       {activeTourStepData.actionText}
@@ -695,13 +695,13 @@ const BuffetSimulator: React.FC = () => {
                   <button
                     disabled={activeStep === 0}
                     onClick={() => setActiveStep(prev => prev - 1)}
-                    className="p-2 bg-slate-900 hover:bg-slate-850 text-slate-300 disabled:opacity-30 disabled:hover:bg-slate-900 rounded-xl transition"
+                    className="p-2 bg-white hover:bg-[#EFF6FF] border border-[#E2EBF0] text-[#475569] disabled:opacity-30 disabled:hover:bg-white rounded-xl transition"
                     title="Etapa anterior"
                   >
                     <ChevronLeft className="h-4 w-4" />
                   </button>
                   
-                  <span className="text-[10px] text-slate-500 font-black tracking-widest uppercase">
+                  <span className="text-[10px] text-[#64748B] font-black tracking-widest uppercase">
                     Passo {activeStep + 1} / {ONBOARDING_STEPS.length}
                   </span>
 
@@ -713,7 +713,7 @@ const BuffetSimulator: React.FC = () => {
                         setShowTutorial(false);
                       }
                     }}
-                    className="p-2 bg-slate-900 hover:bg-slate-850 text-brand-red rounded-xl transition font-black text-xs flex items-center gap-1.5"
+                    className="p-2 bg-white hover:bg-[#EFF6FF] border border-[#E2EBF0] text-[#2563EB] rounded-xl transition font-black text-xs flex items-center gap-1.5"
                     title={activeStep === ONBOARDING_STEPS.length - 1 ? "Concluir passo a passo" : "Próxima etapa"}
                   >
                     {activeStep === ONBOARDING_STEPS.length - 1 ? "Concluir" : <ChevronRight className="h-4 w-4" />}
@@ -897,7 +897,7 @@ const BuffetSimulator: React.FC = () => {
                   <button 
                     onClick={addIngredient}
                     type="button" 
-                    className="w-full bg-[#111827] hover:bg-black dark:bg-slate-800 dark:hover:bg-slate-700 text-white rounded-lg p-2.5 text-xs font-black uppercase transition text-center shrink-0"
+                    className="w-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-lg p-2.5 text-xs font-black uppercase transition text-center shrink-0 shadow-sm"
                   >
                     Incluir
                   </button>
@@ -930,7 +930,7 @@ const BuffetSimulator: React.FC = () => {
               <div className="space-y-5">
                 
                 {/* Price block */}
-                <div className={`p-3 rounded-xl transition ${activeStep === 1 && showTutorial ? 'bg-[#111827]/10 dark:bg-brand-red/10 ring-2 ring-brand-red' : ''}`}>
+                <div className={`p-3 rounded-xl transition ${activeStep === 1 && showTutorial ? 'bg-[#EFF6FF] dark:bg-brand-red/10 ring-2 ring-[#2563EB]' : ''}`}>
                   <div className="flex justify-between text-xs font-bold mb-1">
                     <span className="text-gray-700 dark:text-gray-300 flex items-center gap-1">
                       Preço Cobrado do Cliente
@@ -951,7 +951,7 @@ const BuffetSimulator: React.FC = () => {
                 </div>
 
                 {/* Sobras de comida */}
-                <div className={`p-3 rounded-xl transition ${activeStep === 2 && showTutorial ? 'bg-[#111827]/10 dark:bg-brand-red/10 ring-2 ring-brand-red' : ''}`}>
+                <div className={`p-3 rounded-xl transition ${activeStep === 2 && showTutorial ? 'bg-[#EFF6FF] dark:bg-brand-red/10 ring-2 ring-[#2563EB]' : ''}`}>
                   <div className="flex justify-between text-xs font-bold mb-1">
                     <span className="text-gray-700 dark:text-gray-300 flex items-center gap-1">
                       Sobra do Buffet & Desperdício (%)
@@ -1024,7 +1024,7 @@ const BuffetSimulator: React.FC = () => {
                 </div>
 
                 {/* Ogro percent */}
-                <div className={`p-3 rounded-xl transition ${activeStep === 3 && showTutorial ? 'bg-[#111817]/10 dark:bg-brand-red/10 ring-2 ring-brand-red' : ''}`}>
+                <div className={`p-3 rounded-xl transition ${activeStep === 3 && showTutorial ? 'bg-[#EFF6FF] dark:bg-brand-red/10 ring-2 ring-[#2563EB]' : ''}`}>
                   <div className="flex justify-between text-xs font-bold mb-1">
                     <span className="text-red-500 flex items-center gap-1">
                       Cliente Ogro
@@ -1167,7 +1167,7 @@ const BuffetSimulator: React.FC = () => {
           >
             <div className="flex justify-between items-center mb-4 border-b border-gray-100 dark:border-gray-850 pb-2.5">
               <span className="text-[11px] font-black uppercase text-gray-450 tracking-wider">Mapeador de Riscos da Pista</span>
-              <span className="text-[10px] bg-slate-900 text-white font-black px-2 py-0.5 rounded-full">AO VIVO</span>
+              <span className="text-[10px] bg-[#EFF6FF] text-[#2563EB] border border-blue-200 font-black px-2 py-0.5 rounded-full">AO VIVO</span>
             </div>
 
             {/* Score circle gauge / thermometer */}
@@ -1309,45 +1309,45 @@ const BuffetSimulator: React.FC = () => {
           </div>
 
           {/* BLOCK C: ADVISORY FROM XANDE (Value Perception builder) */}
-          <div className="bg-slate-900 text-white rounded-2xl border border-slate-800 p-6 space-y-4">
+          <div className="bg-[#EFF6FF] text-[#0F172A] rounded-2xl border border-blue-200 p-6 space-y-4 shadow-sm">
             <div className="flex items-center gap-2">
-              <div className="h-6 w-6 rounded-full bg-brand-red flex items-center justify-center text-[10px] font-black">L</div>
-              <span className="text-xs font-black text-brand-yellow uppercase tracking-widest block font-mono">RECOMENDAÇÃO EM TEMPO REAL DO XANDE</span>
+              <div className="h-6 w-6 rounded-full bg-[#2563EB] text-white flex items-center justify-center text-[10px] font-black">L</div>
+              <span className="text-xs font-black text-[#2563EB] uppercase tracking-widest block font-mono">RECOMENDAÇÃO EM TEMPO REAL DO XANDE</span>
             </div>
 
             <div className="space-y-4 text-xs">
               
               {/* Conditional tactical advice generator based on state inputs */}
-              <div className="flex gap-2 bg-slate-850 p-3.5 rounded-xl border border-slate-800 text-[11px] leading-relaxed font-sans">
-                <Lightbulb className="h-4.5 w-4.5 text-brand-yellow shrink-0 mt-0.5" />
+              <div className="flex gap-2 bg-white p-3.5 rounded-xl border border-[#E2EBF0] text-[11px] leading-relaxed font-sans text-[#334155]">
+                <Lightbulb className="h-4.5 w-4.5 text-[#D97706] shrink-0 mt-0.5" />
                 <p>
                   {riskScore > 65 ? (
-                    <span><strong>Gargalo Operacional Crítico detectado!</strong> Ao usar pratos gigantes ou expor proteínas caras sem monitoramento, seu desperdício de buffet e sobras dispararam. Diminua o tamanho de prato para 22cm e mude a ordem de posicionamento do Bacon e Cheddar para o final de tudo com urgência para blindar sua hamburgueria!</span>
+                    <span><strong className="text-[#0F172A]">Gargalo Operacional Crítico detectado!</strong> Ao usar pratos gigantes ou expor proteínas caras sem monitoramento, seu desperdício de buffet e sobras dispararam. Diminua o tamanho de prato para 22cm e mude a ordem de posicionamento do Bacon e Cheddar para o final de tudo com urgência para blindar sua hamburgueria!</span>
                   ) : cmvPercentReal > 40 ? (
-                    <span><strong>Margem muito espremida!</strong> Seu CMV atual do buffet livre está em {cmvPercentReal.toFixed(1)}%. Seu buffet está cobrindo apenas o custo dos ingredientes de clientes que comem muito. Crie restrições para itens específicos ("limite de 1 porção de proteína premium") ou reajuste o valor de entrada em R$ 2,50!</span>
+                    <span><strong className="text-[#0F172A]">Margem muito espremida!</strong> Seu CMV atual do buffet livre está em {cmvPercentReal.toFixed(1)}%. Seu buffet está cobrindo apenas o custo dos ingredientes de clientes que comem muito. Crie restrições para itens específicos ("limite de 1 porção de proteína premium") ou reajuste o valor de entrada em R$ 2,50!</span>
                   ) : (
-                    <span><strong>Métricas de Alta Produtividade!</strong> Seu mix de clientes atuais garante um lucro líquido excelente de {finalProfitMarginNormalized.toFixed(1)}%. Para aumentar o faturamento absoluto sem assustar o cliente, ofereça opcionais turbinados de alta margem (ex: bebidas geladas, sobremesas artesanais, batata com cheddar cobrada separadamente).</span>
+                    <span><strong className="text-[#0F172A]">Métricas de Alta Produtividade!</strong> Seu mix de clientes atuais garante um lucro líquido excelente de {finalProfitMarginNormalized.toFixed(1)}%. Para aumentar o faturamento absoluto sem assustar o cliente, ofereça opcionais turbinados de alta margem (ex: bebidas geladas, sobremesas artesanais, batata com cheddar cobrada separadamente).</span>
                   )}
                 </p>
               </div>
 
               {/* Proving system value points for selling / commercial arguments */}
-              <div className="space-y-2 pt-2 border-t border-slate-850">
-                <span className="text-[10px] font-black text-brand-yellow uppercase tracking-widest block font-mono">COMO O SISTEMA TE AJUDA A VENDER MAIS PLANOS:</span>
+              <div className="space-y-2 pt-2 border-t border-blue-200/70">
+                <span className="text-[10px] font-black text-[#D97706] uppercase tracking-widest block font-mono">COMO O SISTEMA TE AJUDA A VENDER MAIS PLANOS:</span>
                 
-                <div className="flex items-start gap-2 text-[11px] text-slate-300">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0 mt-0.5" />
-                  <p><strong>Evita o Chute Cego:</strong> Mostra ao dono do estabelecimento que a variação de consumo (Cliente Ogro vs. Normal) é calculada com precisão científica e segurável.</p>
+                <div className="flex items-start gap-2 text-[11px] text-[#334155]">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-[#059669] shrink-0 mt-0.5" />
+                  <p><strong className="text-[#0F172A]">Evita o Chute Cego:</strong> Mostra ao dono do estabelecimento que a variação de consumo (Cliente Ogro vs. Normal) é calculada com precisão científica e segurável.</p>
                 </div>
 
-                <div className="flex items-start gap-2 text-[11px] text-slate-300">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0 mt-0.5" />
-                  <p><strong>Desperdício Controlado:</strong> Incorporar a Taxa de Sobra de {wasteRate}% gera proteção financeira imediata, evitando o que abre furos gigantes de perda no restaurante.</p>
+                <div className="flex items-start gap-2 text-[11px] text-[#334155]">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-[#059669] shrink-0 mt-0.5" />
+                  <p><strong className="text-[#0F172A]">Desperdício Controlado:</strong> Incorporar a Taxa de Sobra de {wasteRate}% gera proteção financeira imediata, evitando o que abre furos gigantes de perda no restaurante.</p>
                 </div>
 
-                <div className="flex items-start gap-2 text-[11px] text-slate-300">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0 mt-0.5" />
-                  <p><strong>Blindagem Operacional de Pista:</strong> Entregar táticas físicas de engajamento do buffet (prato menor, posição de proteínas) cria um retorno financeiro prático em menos de 10 dias.</p>
+                <div className="flex items-start gap-2 text-[11px] text-[#334155]">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-[#059669] shrink-0 mt-0.5" />
+                  <p><strong className="text-[#0F172A]">Blindagem Operacional de Pista:</strong> Entregar táticas físicas de engajamento do buffet (prato menor, posição de proteínas) cria um retorno financeiro prático em menos de 10 dias.</p>
                 </div>
               </div>
 
@@ -1360,38 +1360,38 @@ const BuffetSimulator: React.FC = () => {
       ) : (
         <div className="space-y-6">
           {/* Bloco Superior (A Ajuda do Xande) */}
-          <div className="bg-slate-900 text-white rounded-3xl border border-slate-800 p-6 shadow-xl relative overflow-hidden transition-all duration-300">
+          <div className="bg-white text-[#0F172A] rounded-3xl border border-[#E2EBF0] p-6 shadow-sm relative overflow-hidden transition-all duration-300">
             {/* Background graphical effects */}
-            <div className="absolute right-0 top-0 w-64 h-64 bg-brand-red/5 rounded-full blur-3xl pointer-events-none" />
-            <div className="absolute left-1/3 bottom-0 w-80 h-32 bg-blue-500/5 rounded-full blur-3xl pointer-events-none" />
+            <div className="absolute right-0 top-0 w-64 h-64 bg-blue-50/70 rounded-full blur-3xl pointer-events-none" />
+            <div className="absolute left-1/3 bottom-0 w-80 h-32 bg-[#EFF6FF]/80 rounded-full blur-3xl pointer-events-none" />
 
-            <div className="bg-slate-950 rounded-2xl p-5 border border-slate-850 grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+            <div className="relative bg-[#F8FAFC] rounded-2xl p-5 border border-[#E2EBF0] grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
               
               {/* Xande Avatar representation */}
-              <div className="md:col-span-3 lg:col-span-2 flex flex-col items-center justify-center text-center p-3 py-4 bg-slate-900/60 rounded-xl border border-slate-800 shrink-0">
+              <div className="md:col-span-3 lg:col-span-2 flex flex-col items-center justify-center text-center p-3 py-4 bg-white rounded-xl border border-[#E2EBF0] shrink-0">
                 <div className="relative">
-                  <div className="h-16 w-16 bg-slate-850 rounded-full border-2 border-brand-red flex items-center justify-center text-center text-3xl font-black font-sans text-brand-red">
+                  <div className="h-16 w-16 bg-[#EFF6FF] rounded-full border-2 border-[#2563EB] flex items-center justify-center text-center text-3xl font-black font-sans text-[#2563EB]">
                     X
                   </div>
-                  <div className="absolute bottom-0 right-0 h-4 w-4 bg-emerald-500 rounded-full border-2 border-slate-900" />
+                  <div className="absolute bottom-0 right-0 h-4 w-4 bg-[#059669] rounded-full border-2 border-white" />
                 </div>
-                <span className="text-xs font-black text-brand-yellow uppercase mt-2.5">Consultor Xande</span>
-                <span className="text-[9px] text-slate-400 font-bold uppercase tracking-wider block">Mentor Financeiro</span>
+                <span className="text-xs font-black text-[#D97706] uppercase mt-2.5">Consultor Xande</span>
+                <span className="text-[9px] text-[#64748B] font-bold uppercase tracking-wider block">Mentor Financeiro</span>
               </div>
 
               {/* Content tip explanation */}
               <div className="md:col-span-9 lg:col-span-10 space-y-3.5">
                 <div>
-                  <span className="text-[9px] font-bold text-brand-red uppercase tracking-widest bg-brand-red/10 px-2 py-0.5 rounded-full border border-brand-red/20 inline-block">
+                  <span className="text-[9px] font-bold text-[#2563EB] uppercase tracking-widest bg-[#EFF6FF] px-2 py-0.5 rounded-full border border-blue-200 inline-block">
                     Média de Equilíbrio (Balança / Peso)
                   </span>
-                  <h3 className="text-lg font-black text-white mt-1.5 flex items-center gap-1.5 leading-snug">
+                  <h3 className="text-lg font-black text-[#0F172A] mt-1.5 flex items-center gap-1.5 leading-snug">
                     Como precificar comida ou açaí por quilo com segurança?
                   </h3>
                 </div>
 
                 {/* Xande Prompt Text Box */}
-                <div className="p-4 bg-slate-900/85 rounded-xl border-l-[4px] border-brand-red text-slate-300 text-xs leading-relaxed font-sans italic">
+                <div className="p-4 bg-[#EFF6FF] rounded-xl border-l-[4px] border-[#2563EB] text-[#334155] text-xs leading-relaxed font-sans italic">
                   "Olá, aqui é o Xande! 🤠 Você já teve medo de tomar prejuízo quando o cliente monta aquele prato cheio de carne nobre ou aquele copo de açaí transbordando de Nutella? Para blindar o seu caixa, nós usamos o método da Média de Equilíbrio. Você só precisa listar ali embaixo os pratos do seu buffet de hoje e quanto custa o quilo de cada um deles DEPOIS DE PRONTOS. O meu sistema vai somar tudo, calcular o custo médio e aplicar uma proteção que já cobre os seus custos fixos, o seu lucro de 20% e até os 10% de comida que costumam sobrar nas cubas no fim do dia."
                 </div>
               </div>
@@ -1443,7 +1443,7 @@ const BuffetSimulator: React.FC = () => {
                           <input 
                             type="number"
                             step="0.01"
-                            className="w-full bg-slate-900 text-white border border-slate-700 rounded p-1.5 text-xs font-bold font-mono focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none transition-all"
+                            className="w-full bg-[#F8FAFC] text-[#0F172A] border border-[#CBD5E1] rounded p-1.5 text-xs font-bold font-mono tabular-nums focus:border-[#2563EB] focus:ring-1 focus:ring-[#2563EB] outline-none transition-all"
                             value={item.costPerKg}
                             onChange={(e) => updateWeightItemField(item.id, 'costPerKg', parseFloat(e.target.value) || 0)}
                           />
@@ -1471,16 +1471,16 @@ const BuffetSimulator: React.FC = () => {
 
                 {/* Resumo Acumulado */}
                 <div className="border-t border-gray-150 dark:border-slate-800 pt-3">
-                  <div className="bg-slate-800/10 dark:bg-slate-800/50 border border-gray-200/40 dark:border-slate-800 rounded-xl p-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                  <div className="bg-[#F8FAFC] border border-[#E2EBF0] rounded-xl p-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                     <div className="flex items-center gap-2">
-                      <span className="text-[11px] text-gray-500 dark:text-slate-300 font-bold uppercase">Soma Total dos Custos:</span>
-                      <span className="text-sm font-black text-gray-800 dark:text-white font-mono">{formatMoney(sumTotalCost)}</span>
+                      <span className="text-[11px] text-[#64748B] font-bold uppercase">Soma Total dos Custos:</span>
+                      <span className="text-sm font-black text-[#0F172A] font-mono tabular-nums">{formatMoney(sumTotalCost)}</span>
                     </div>
-                    <div className="hidden sm:block h-6 w-px bg-gray-250 dark:bg-slate-700" />
+                    <div className="hidden sm:block h-6 w-px bg-[#E2EBF0]" />
                     <div className="flex items-center gap-2 sm:text-right">
-                      <span className="text-[11px] text-gray-500 dark:text-slate-300 font-bold uppercase">Custo Médio Calculado:</span>
-                      <span className="text-sm font-black text-emerald-600 dark:text-emerald-400 font-mono">
-                        {formatMoney(costMedioKg)} <span className="text-[10px] font-bold text-gray-400 dark:text-slate-500 uppercase">/ KG</span>
+                      <span className="text-[11px] text-[#64748B] font-bold uppercase">Custo Médio Calculado:</span>
+                      <span className="text-sm font-black text-[#059669] font-mono tabular-nums">
+                        {formatMoney(costMedioKg)} <span className="text-[10px] font-bold text-[#64748B] uppercase">/ KG</span>
                       </span>
                     </div>
                   </div>
@@ -1504,21 +1504,21 @@ const BuffetSimulator: React.FC = () => {
                       <input 
                         type="text" 
                         placeholder="Ex: Picanha na Chapa, Sorvete de Creme, Granola, Batata Frita" 
-                        className="w-full bg-slate-900 text-white border border-slate-700 rounded-lg p-2 text-xs font-bold outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all"
+                        className="w-full bg-[#F8FAFC] text-[#0F172A] border border-[#CBD5E1] rounded-lg p-2 text-xs font-bold outline-none focus:border-[#2563EB] focus:ring-1 focus:ring-[#2563EB] transition-all"
                         value={newWeightName}
                         onChange={e => setNewWeightName(e.target.value)}
                         onKeyDown={e => e.key === 'Enter' && addWeightItem()}
                       />
                     </div>
                     <div className="sm:col-span-4">
-                      <label className="text-[10px] text-gray-400 font-bold block mb-1">Custo do KG Pronto (R$)</label>
+                      <label className="text-[10px] text-[#64748B] font-bold block mb-1">Custo do KG Pronto (R$)</label>
                       <div className="relative">
-                        <span className="absolute left-2.5 top-2.5 text-xs text-gray-400 font-bold font-mono">R$</span>
+                        <span className="absolute left-2.5 top-2.5 text-xs text-[#64748B] font-bold font-mono">R$</span>
                         <input 
                           type="number" 
                           step="0.01"
                           placeholder="0.00" 
-                          className="w-full bg-slate-900 text-white border border-slate-700 rounded-lg p-2 pl-8 text-xs font-bold outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 font-mono transition-all"
+                          className="w-full bg-[#F8FAFC] text-[#0F172A] border border-[#CBD5E1] rounded-lg p-2 pl-8 text-xs font-bold outline-none focus:border-[#2563EB] focus:ring-1 focus:ring-[#2563EB] font-mono tabular-nums transition-all"
                           value={newWeightCost}
                           onChange={e => setNewWeightCost(e.target.value === '' ? '' : parseFloat(e.target.value))}
                           onKeyDown={e => e.key === 'Enter' && addWeightItem()}
@@ -1528,7 +1528,7 @@ const BuffetSimulator: React.FC = () => {
                     <div className="sm:col-span-2">
                       <button
                         onClick={addWeightItem}
-                        className="w-full py-2 bg-slate-900 hover:bg-slate-800 dark:bg-slate-800 dark:hover:bg-slate-750 text-white text-xs font-black rounded-lg uppercase tracking-wider transition border border-slate-700 dark:border-slate-700/50"
+                        className="w-full py-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-black rounded-lg uppercase tracking-wider transition shadow-sm"
                       >
                         Adicionar
                       </button>
@@ -1542,59 +1542,59 @@ const BuffetSimulator: React.FC = () => {
             {/* Bloco Direito (Resultado de Impacto Comercial & Configurações de Rateio) */}
             <div className="lg:col-span-4 space-y-6">
               
-              <div className="bg-gradient-to-br from-slate-900 to-slate-950 border border-slate-800 text-white rounded-2xl p-6 shadow-xl space-y-6 relative overflow-hidden">
-                <div className="absolute top-0 right-0 w-32 h-32 bg-brand-red/10 rounded-full blur-2xl pointer-events-none" />
+              <div className="bg-white border border-[#E2EBF0] text-[#0F172A] rounded-2xl p-6 shadow-sm space-y-6 relative overflow-hidden">
+                <div className="absolute top-0 right-0 w-32 h-32 bg-blue-50/80 rounded-full blur-2xl pointer-events-none" />
                 
-                <div className="border-b border-slate-800 pb-4">
-                  <span className="text-[10px] font-black text-brand-yellow uppercase tracking-widest block font-mono">RESULTADO DA MÉDIA DE EQUILÍBRIO</span>
-                  <h3 className="text-base font-black text-white mt-1 uppercase">PRECIFICAÇÃO DA BALANÇA</h3>
+                <div className="relative border-b border-[#E2EBF0] pb-4">
+                  <span className="text-[10px] font-black text-[#2563EB] uppercase tracking-widest block font-mono">RESULTADO DA MÉDIA DE EQUILÍBRIO</span>
+                  <h3 className="text-base font-black text-[#0F172A] mt-1 uppercase">PRECIFICAÇÃO DA BALANÇA</h3>
                 </div>
 
                 {/* Metric Card of Custo Médio */}
-                <div className="p-4 bg-slate-950 rounded-xl border border-slate-850 flex justify-between items-center">
+                <div className="relative p-4 bg-[#F8FAFC] rounded-xl border border-[#E2EBF0] flex justify-between items-center">
                   <div>
-                    <span className="text-[9px] text-slate-400 uppercase font-bold block">CUSTO MÉDIO DO KG PRONTO</span>
-                    <span className="text-xl font-black font-mono text-emerald-400 mt-0.5 block">{formatMoney(costMedioKg)}</span>
+                    <span className="text-[9px] text-[#64748B] uppercase font-bold block">CUSTO MÉDIO DO KG PRONTO</span>
+                    <span className="text-xl font-black font-mono tabular-nums text-[#059669] mt-0.5 block">{formatMoney(costMedioKg)}</span>
                   </div>
-                  <div className="h-10 w-10 bg-slate-900 rounded-lg border border-slate-800 flex items-center justify-center">
-                    <Coins className="h-5 w-5 text-emerald-400" />
+                  <div className="h-10 w-10 bg-emerald-50 rounded-lg border border-emerald-200 flex items-center justify-center">
+                    <Coins className="h-5 w-5 text-[#059669]" />
                   </div>
                 </div>
 
                 {/* Price outputs */}
-                <div className="space-y-4">
+                <div className="relative space-y-4">
                   {weightItems.length === 0 && (
-                    <div className="p-3 bg-amber-500/10 border border-amber-500/25 rounded-xl text-amber-400 text-[11px] text-center font-bold">
+                    <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-800 text-[11px] text-center font-bold">
                       ⚠️ Adicione itens no buffet para calcular a balança
                     </div>
                   )}
                   
                   {/* 1. Preço de venda sugerido do Quilo */}
-                  <div className="p-5 bg-brand-red/5 border border-brand-red/25 rounded-2xl relative overflow-hidden">
-                    <div className="absolute -right-3 -bottom-3 text-brand-red/10 font-black text-7xl font-sans select-none">KG</div>
-                    <span className="text-[9px] font-black tracking-widest uppercase text-brand-yellow">Preço Recomendado do Quilo</span>
-                    <div className="text-3xl font-black font-mono text-white tracking-tight mt-1">
+                  <div className="p-5 bg-[#EFF6FF] border border-blue-200 rounded-2xl relative overflow-hidden">
+                    <div className="absolute -right-3 -bottom-3 text-blue-200/70 font-black text-7xl font-sans select-none">KG</div>
+                    <span className="text-[9px] font-black tracking-widest uppercase text-[#2563EB]">Preço Recomendado do Quilo</span>
+                    <div className="text-3xl font-black font-mono tabular-nums text-[#0F172A] tracking-tight mt-1">
                       {weightItems.length > 0 ? formatMoney(recommendedPricePerKg) : "R$ 0,00"}
                     </div>
                     {/* Rounded helper output */}
-                    <div className="text-[10px] text-slate-400 font-bold mt-1.5 border-t border-slate-800/60 pt-1.5">
-                      Sugestão Comercial (Arredondado): <span className="text-white font-black font-mono">
+                    <div className="text-[10px] text-[#475569] font-bold mt-1.5 border-t border-blue-200/80 pt-1.5">
+                      Sugestão Comercial (Arredondado): <span className="text-[#2563EB] font-black font-mono tabular-nums">
                         {weightItems.length > 0 ? formatMoney(Math.round(recommendedPricePerKg)) : "R$ 0,00"}
                       </span>
                     </div>
                   </div>
 
                   {/* 2. Preço sugerido a cada 100g */}
-                  <div className="p-4 bg-slate-950 border border-slate-850 rounded-xl flex justify-between items-center">
+                  <div className="p-4 bg-[#F8FAFC] border border-[#E2EBF0] rounded-xl flex justify-between items-center">
                     <div>
-                      <span className="text-[9px] font-bold text-slate-400 uppercase block">Preço Recomendado por 100 gramas</span>
-                      <span className="text-lg font-black font-mono text-white mt-0.5 block">
+                      <span className="text-[9px] font-bold text-[#64748B] uppercase block">Preço Recomendado por 100 gramas</span>
+                      <span className="text-lg font-black font-mono tabular-nums text-[#0F172A] mt-0.5 block">
                         {weightItems.length > 0 ? formatMoney(recommendedPricePer100g) : "R$ 0,00"}
                       </span>
                     </div>
                     <div className="text-right">
-                      <span className="text-[9px] font-bold text-slate-400 uppercase block">Arredondado por 100g</span>
-                      <span className="text-sm font-black font-mono text-brand-yellow mt-0.5 block">
+                      <span className="text-[9px] font-bold text-[#64748B] uppercase block">Arredondado por 100g</span>
+                      <span className="text-sm font-black font-mono tabular-nums text-[#D97706] mt-0.5 block">
                         {weightItems.length > 0 ? formatMoney(Math.round(recommendedPricePerKg) / 10) : "R$ 0,00"}
                       </span>
                     </div>
@@ -1603,22 +1603,22 @@ const BuffetSimulator: React.FC = () => {
                 </div>
 
                 {/* Protection output text requested */}
-                <div className="p-3.5 bg-slate-950 border border-slate-850 rounded-xl flex items-start gap-2.5">
-                  <span className="text-emerald-400 text-sm mt-0.5">🛡️</span>
-                  <p className="text-[11px] text-slate-300 leading-relaxed font-semibold">
-                    Sua margem está protegida contra até <strong className="text-brand-yellow font-black">{weightDesperdicio}%</strong> de desperdício na rampa.
+                <div className="relative p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl flex items-start gap-2.5">
+                  <span className="text-[#059669] text-sm mt-0.5">🛡️</span>
+                  <p className="text-[11px] text-emerald-800 leading-relaxed font-semibold">
+                    Sua margem está protegida contra até <strong className="text-[#059669] font-black">{weightDesperdicio}%</strong> de desperdício na rampa.
                   </p>
                 </div>
 
                 {/* Configure Parameters panel */}
-                <div className="border-t border-slate-850 pt-5 space-y-4">
-                  <span className="text-[10px] font-black text-brand-yellow uppercase tracking-widest block font-mono">AJUSTAR PARÂMETROS DA BALANÇA</span>
+                <div className="relative border-t border-[#E2EBF0] pt-5 space-y-4">
+                  <span className="text-[10px] font-black text-[#2563EB] uppercase tracking-widest block font-mono">AJUSTAR PARÂMETROS DA BALANÇA</span>
                   
                   {/* 1. CFI */}
                   <div className="space-y-1.5">
                     <div className="flex justify-between items-center">
-                      <span className="text-[10px] text-slate-400 font-bold uppercase">CFI (Custos Fixos Integrados %)</span>
-                      <span className="text-xs font-black font-mono text-white">{weightCfi}%</span>
+                      <span className="text-[10px] text-[#475569] font-bold uppercase">CFI (Custos Fixos Integrados %)</span>
+                      <span className="text-xs font-black font-mono tabular-nums text-[#0F172A]">{weightCfi}%</span>
                     </div>
                     <input 
                       type="range" 
@@ -1626,15 +1626,15 @@ const BuffetSimulator: React.FC = () => {
                       max="50"
                       value={weightCfi}
                       onChange={e => setWeightCfi(parseInt(e.target.value))}
-                      className="w-full accent-brand-red cursor-pointer"
+                      className="w-full accent-[#2563EB] cursor-pointer"
                     />
                   </div>
 
                   {/* 2. Lucro */}
                   <div className="space-y-1.5">
                     <div className="flex justify-between items-center">
-                      <span className="text-[10px] text-slate-400 font-bold uppercase">Meta de Lucro Líquido %</span>
-                      <span className="text-xs font-black font-mono text-white">{weightLucro}%</span>
+                      <span className="text-[10px] text-[#475569] font-bold uppercase">Meta de Lucro Líquido %</span>
+                      <span className="text-xs font-black font-mono tabular-nums text-[#0F172A]">{weightLucro}%</span>
                     </div>
                     <input 
                       type="range" 
@@ -1642,15 +1642,15 @@ const BuffetSimulator: React.FC = () => {
                       max="40"
                       value={weightLucro}
                       onChange={e => setWeightLucro(parseInt(e.target.value))}
-                      className="w-full accent-brand-red cursor-pointer"
+                      className="w-full accent-[#059669] cursor-pointer"
                     />
                   </div>
 
                   {/* 3. Desperdício */}
                   <div className="space-y-1.5">
                     <div className="flex justify-between items-center">
-                      <span className="text-[10px] text-slate-400 font-bold uppercase">Taxa de Desperdício / Sobra %</span>
-                      <span className="text-xs font-black font-mono text-white">{weightDesperdicio}%</span>
+                      <span className="text-[10px] text-[#475569] font-bold uppercase">Taxa de Desperdício / Sobra %</span>
+                      <span className="text-xs font-black font-mono tabular-nums text-[#0F172A]">{weightDesperdicio}%</span>
                     </div>
                     <input 
                       type="range" 
@@ -1658,14 +1658,14 @@ const BuffetSimulator: React.FC = () => {
                       max="25"
                       value={weightDesperdicio}
                       onChange={e => setWeightDesperdicio(parseInt(e.target.value))}
-                      className="w-full accent-brand-red cursor-pointer"
+                      className="w-full accent-[#D97706] cursor-pointer"
                     />
                   </div>
 
                   {/* Markup divisor breakdown */}
-                  <div className="p-3 bg-slate-950 rounded-lg border border-slate-850/60 flex justify-between items-center text-[10px] text-slate-400">
+                  <div className="p-3 bg-[#F8FAFC] rounded-lg border border-[#E2EBF0] flex justify-between items-center text-[10px] text-[#64748B]">
                     <span>Divisor do Markup Inverso:</span>
-                    <span className="font-mono font-black text-slate-200">
+                    <span className="font-mono tabular-nums font-black text-[#0F172A]">
                       1 - ({weightCfi}% + {weightLucro}% + {weightDesperdicio}%) = {weightDivisor.toFixed(2)}
                     </span>
                   </div>

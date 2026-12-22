@@ -303,11 +303,119 @@ interface AppContextType extends GlobalState {
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
+export const STORE_SAVE_DEBOUNCE_MS = 1200;
+
+export interface PersistedStateSnapshot<T> {
+  storeId: string;
+  state: T;
+}
+
+export const isValidPersistenceScopeId = (id: string | null | undefined): id is string =>
+  typeof id === 'string' && id.trim().length > 0 && !id.includes('/');
+
+export function shouldEmitStatePersistence<T>(
+  previous: PersistedStateSnapshot<T> | null,
+  nextStoreId: string,
+  nextState: T
+): boolean {
+  if (!isValidPersistenceScopeId(nextStoreId)) return false;
+  if (!previous) return false;
+  // Troca de loja não representa uma edição operacional.
+  if (previous.storeId !== nextStoreId) return false;
+  // Mudança apenas na referência do callback ou re-render com o mesmo estado não deve gravar.
+  return !Object.is(previous.state, nextState);
+};
+
+export interface PendingStoreSaveTask<T> {
+  key: string;
+  userId: string;
+  storeId: string;
+  timer: ReturnType<typeof setTimeout>;
+  state: T;
+}
+
+export interface StoreSaveQueueOptions<T> {
+  debounceMs?: number;
+  getActiveScope: () => { userId: string | null; storeId: string | null };
+  persist: (params: { userId: string; storeId: string; state: T }) => Promise<void> | void;
+  onError?: (params: { userId: string; storeId: string; error: unknown }) => void;
+}
+
+export function createDebouncedStoreSaveQueue<T>(options: StoreSaveQueueOptions<T>) {
+  const debounceMs = options.debounceMs ?? STORE_SAVE_DEBOUNCE_MS;
+  const pending = new Map<string, PendingStoreSaveTask<T>>();
+
+  const makeKey = (userId: string, storeId: string) => `${userId}::${storeId}`;
+
+  const cancelByKey = (key: string) => {
+    const task = pending.get(key);
+    if (task) {
+      clearTimeout(task.timer);
+      pending.delete(key);
+    }
+  };
+
+  const cancelAll = () => {
+    pending.forEach((task) => clearTimeout(task.timer));
+    pending.clear();
+  };
+
+  const cancelOutsideScope = (activeUserId: string | null, activeStoreId: string | null) => {
+    pending.forEach((task, key) => {
+      if (task.userId !== activeUserId || task.storeId !== activeStoreId) {
+        clearTimeout(task.timer);
+        pending.delete(key);
+      }
+    });
+  };
+
+  const schedule = (params: { userId: string | null; storeId: string | null; state: T }): boolean => {
+    const { userId, storeId, state } = params;
+    if (!isValidPersistenceScopeId(userId) || !isValidPersistenceScopeId(storeId)) {
+      return false;
+    }
+
+    const active = options.getActiveScope();
+    if (active.userId !== userId || active.storeId !== storeId) {
+      return false;
+    }
+
+    const key = makeKey(userId, storeId);
+    cancelByKey(key);
+
+    const timer = setTimeout(async () => {
+      pending.delete(key);
+      // Revalida o escopo ativo no momento da execução para impedir gravação após troca de loja/usuário.
+      const current = options.getActiveScope();
+      if (current.userId !== userId || current.storeId !== storeId) {
+        return;
+      }
+      try {
+        await options.persist({ userId, storeId, state });
+      } catch (error) {
+        options.onError?.({ userId, storeId, error });
+      }
+    }, debounceMs);
+
+    pending.set(key, { key, userId, storeId, timer, state });
+    return true;
+  };
+
+  return {
+    schedule,
+    cancelStore: (userId: string, storeId: string) => cancelByKey(makeKey(userId, storeId)),
+    cancelOutsideScope,
+    cancelAll,
+    getPendingCount: () => pending.size,
+    hasPending: (userId: string, storeId: string) => pending.has(makeKey(userId, storeId)),
+  };
+};
+
 export const AppProvider: React.FC<{ 
   children: ReactNode; 
   storeId: string;
   initialData?: GlobalState;
-  onStateChange?: (newState: GlobalState) => void;
+  onStateChange?: (newState: GlobalState, sourceStoreId?: string) => void;
 }> = ({ children, storeId, initialData, onStateChange }) => {
   
   const [state, setState] = useState<GlobalState>(() => {
@@ -901,14 +1009,27 @@ export const AppProvider: React.FC<{
     }
   }, [userIntegrationBrendi, syncIfoodSubscriptionAndCampaign]);
 
-  const isFirstRender = useRef(true);
+  const onStateChangeRef = useRef<((newState: GlobalState, sourceStoreId?: string) => void) | undefined>(onStateChange);
+  const lastObservedStateRef = useRef<PersistedStateSnapshot<GlobalState>>({
+    storeId,
+    state,
+  });
+
   useEffect(() => {
-    if (isFirstRender.current) {
-      isFirstRender.current = false;
+    onStateChangeRef.current = onStateChange;
+  }, [onStateChange]);
+
+  useEffect(() => {
+    if (!shouldEmitStatePersistence(lastObservedStateRef.current, storeId, state)) {
+      if (isValidPersistenceScopeId(storeId) && lastObservedStateRef.current.storeId !== storeId) {
+        lastObservedStateRef.current = { storeId, state };
+      }
       return;
     }
-    if (onStateChange) onStateChange(state);
-  }, [state, onStateChange]);
+
+    lastObservedStateRef.current = { storeId, state };
+    onStateChangeRef.current?.(state, storeId);
+  }, [state, storeId]);
 
   // --- ACTIONS ---
 

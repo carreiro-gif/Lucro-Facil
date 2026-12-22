@@ -42,7 +42,7 @@ export const SubscriptionBlockScreen: React.FC<SubscriptionBlockScreenProps> = (
         'Seu consultor particular (Xande) trabalhando 24h ao seu lado'
       ],
       popular: false,
-      color: 'border-slate-800'
+      color: 'border-[#E2EBF0]'
     },
     {
       id: 'growth' as const,
@@ -60,7 +60,7 @@ export const SubscriptionBlockScreen: React.FC<SubscriptionBlockScreenProps> = (
         'Seu consultor particular (Xande) disponível 24h para todas as lojas'
       ],
       popular: true,
-      color: 'border-emerald-500/80 shadow-emerald-500/10 ring-2 ring-emerald-500/20'
+      color: 'border-[#2563EB] ring-2 ring-[#2563EB]/15 shadow-[0_8px_24px_rgba(37,99,235,0.12)]'
     },
     {
       id: 'pro' as const,
@@ -78,64 +78,61 @@ export const SubscriptionBlockScreen: React.FC<SubscriptionBlockScreenProps> = (
         'Seu consultor particular (Xande) trabalhando ao lado da sua equipe 24h'
       ],
       popular: false,
-      color: 'border-slate-800'
+      color: 'border-[#E2EBF0]'
     }
   ];
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-950 to-black text-white py-16 px-4 md:px-8 relative overflow-hidden flex flex-col justify-between font-sans">
-      {/* Background elements */}
-      <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-brand-yellow/5 rounded-full blur-[120px] pointer-events-none"></div>
-      <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-red-900/10 rounded-full blur-[120px] pointer-events-none"></div>
-
-      <div className="max-w-6xl w-full mx-auto relative z-10 flex-1 flex flex-col justify-center">
+    <div className="min-h-screen bg-[#F1F6F9] text-[#0F172A] py-14 px-4 md:px-8 flex flex-col justify-between font-sans">
+      <div className="max-w-6xl w-full mx-auto flex-1 flex flex-col justify-center">
         {/* Header warnings */}
-        <div className="text-center max-w-2xl mx-auto mb-12">
-          <div className="inline-flex items-center gap-2 bg-red-500/10 border border-red-500/30 text-brand-red px-4 py-1.5 rounded-full text-xs font-black uppercase tracking-wider mb-4 animate-pulse">
-            <ShieldAlert size={14} /> Conta Bloqueada
+        <div className="text-center max-w-2xl mx-auto mb-10">
+          <div className="inline-flex items-center gap-2 bg-[#FEF2F2] border border-[#FECACA] text-[#DC2626] px-3.5 py-1.5 rounded-lg text-xs font-semibold mb-4">
+            <ShieldAlert size={15} /> Conta Bloqueada
           </div>
-          <h1 className="text-3xl md:text-5xl font-extrabold text-white tracking-tight mb-3">
-            Sua assinatura ou trial expirou!
+          <h1 className="text-3xl md:text-4xl font-bold text-[#0F172A] tracking-tight mb-3 [text-wrap:balance]">
+            Sua assinatura ou trial expirou
           </h1>
-          <p className="text-sm md:text-base text-slate-400">
-            Dificuldades em monitorar seus lucros? Não pare de crescer! Escolha um dos nossos planos abaixo e continue gerenciando o caixa e blindando as margens da sua hamburgueria.
+          <p className="text-sm md:text-base text-[#475569] leading-relaxed">
+            Não pare de crescer! Escolha um dos planos abaixo e continue gerenciando o caixa e blindando as margens da sua hamburgueria.
           </p>
           {profile && (
-            <p className="text-xs text-slate-500 mt-2 font-mono">
-              Conta: <span className="text-slate-400">{profile.email}</span> • Status anterior: <span className="text-slate-400 capitalize">{profile.status}</span>
+            <p className="text-xs text-[#64748B] mt-3">
+              Conta: <span className="font-semibold text-[#0F172A]">{profile.email}</span> · Status anterior:{' '}
+              <span className="font-medium capitalize text-[#475569]">{profile.status}</span>
             </p>
           )}
         </div>
 
         {/* Pricing Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto w-full mb-12">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto w-full mb-10">
           {planOptions.map((opt) => (
             <div
               key={opt.id}
-              className={`bg-slate-900/50 backdrop-blur-md rounded-2xl p-6 border ${opt.color} flex flex-col justify-between relative transition-all duration-300 hover:scale-[1.02] hover:border-brand-yellow/30`}
+              className={`bg-white rounded-2xl p-6 border ${opt.color} flex flex-col justify-between relative transition-all duration-150 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_4px_12px_rgba(15,23,42,0.03)] hover:shadow-[0_8px_24px_rgba(15,23,42,0.08)]`}
             >
               {opt.popular && (
-                <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-brand-yellow text-slate-900 text-[10px] font-black uppercase tracking-wider px-3 py-1 rounded-full flex items-center gap-1 shadow-lg shadow-brand-yellow/20">
-                  <Sparkles size={10} /> MAIS VENDIDO
+                <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-[#D97706] text-white text-[11px] font-bold px-3 py-1 rounded-lg flex items-center gap-1 shadow-xs whitespace-nowrap">
+                  <Sparkles size={12} /> Mais vendido
                 </div>
               )}
 
               <div className="space-y-4">
-                <div className="border-b border-white/5 pb-4">
-                  <h3 className="text-xl font-bold text-white mb-2">{opt.name}</h3>
+                <div className="border-b border-[#E2EBF0] pb-4">
+                  <h3 className="text-lg font-bold text-[#0F172A] mb-2">{opt.name}</h3>
                   <div className="flex items-baseline gap-1.5">
-                    <span className="text-3xl font-extrabold">{opt.price}</span>
-                    <span className="text-slate-500 text-xs">{opt.period}</span>
+                    <span className="text-3xl font-bold text-[#0F172A] tabular-nums">{opt.price}</span>
+                    <span className="text-[#64748B] text-xs">{opt.period}</span>
                   </div>
-                  <div className="flex items-center gap-1 text-xs text-brand-yellow mt-2 font-black uppercase tracking-wider bg-brand-yellow/10 px-2.5 py-1 rounded w-fit">
-                    <Store size={12} /> {opt.stores}
+                  <div className="flex items-center gap-1.5 text-xs text-[#2563EB] mt-2.5 font-semibold bg-[#EFF6FF] border border-[#BFDBFE] px-2.5 py-1 rounded-lg w-fit">
+                    <Store size={13} /> {opt.stores}
                   </div>
                 </div>
 
-                <ul className="space-y-2.5 text-xs text-slate-300">
+                <ul className="space-y-2.5 text-sm text-[#475569]">
                   {opt.features.map((feat, i) => (
                     <li key={i} className="flex items-start gap-2">
-                      <Check size={14} className="text-emerald-500 mt-0.5 shrink-0" />
+                      <Check size={16} className="text-[#059669] mt-0.5 shrink-0" />
                       <span>{feat}</span>
                     </li>
                   ))}
@@ -145,17 +142,17 @@ export const SubscriptionBlockScreen: React.FC<SubscriptionBlockScreenProps> = (
               <button
                 disabled={loadingPlan !== null}
                 onClick={() => handleSelectPlan(opt.id, opt.maxStores)}
-                className={`mt-8 w-full py-3.5 rounded-xl font-bold text-xs uppercase tracking-wider transition-all shadow-md flex justify-center items-center gap-2 ${
+                className={`mt-7 w-full h-11 rounded-[10px] font-semibold text-sm transition-all flex justify-center items-center gap-2 cursor-pointer disabled:opacity-60 ${
                   opt.popular
-                    ? 'bg-brand-yellow text-slate-900 hover:bg-yellow-400 hover:shadow-brand-yellow/20'
-                    : 'bg-slate-800 text-white hover:bg-slate-700'
+                    ? 'bg-[#2563EB] text-white hover:bg-[#1D4ED8] shadow-xs'
+                    : 'bg-[#EFF6FF] text-[#2563EB] border border-[#BFDBFE] hover:bg-[#2563EB] hover:text-white'
                 }`}
               >
                 {loadingPlan === opt.id ? (
-                  <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin"></div>
+                  <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
                 ) : (
                   <>
-                    <CreditCard size={14} /> Ativar / Renovar
+                    <CreditCard size={15} /> Ativar / Renovar
                   </>
                 )}
               </button>
@@ -164,13 +161,13 @@ export const SubscriptionBlockScreen: React.FC<SubscriptionBlockScreenProps> = (
         </div>
 
         {/* Footer actions */}
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-4 border-t border-white/5 pt-8">
-          <p className="text-xs text-slate-500">
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-4 border-t border-[#E2EBF0] pt-6">
+          <p className="text-xs text-[#64748B]">
             Precisa de ajuda ou transferência bancária/Pix? Fale com nosso suporte.
           </p>
           <button
             onClick={onSignOut}
-            className="flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-850 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wide transition"
+            className="flex items-center gap-1.5 h-10 bg-white hover:bg-[#F8FAFC] text-[#475569] hover:text-[#0F172A] border border-[#E2EBF0] px-4 rounded-[10px] text-xs font-semibold transition cursor-pointer"
           >
             <LogOut size={14} /> Sair da Conta
           </button>

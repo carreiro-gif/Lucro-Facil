@@ -1,10 +1,85 @@
+@import "tailwindcss";
 
-/* Reset básico e garantia de altura total para a aplicação React */
+/*
+ * Garante que classes legadas `dark:*` ainda presentes em telas não migradas
+ * nunca sejam ativadas automaticamente pelo prefers-color-scheme do sistema operacional.
+ * O Cardápio Blindado opera exclusivamente em tema claro oficial.
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  /* Tipografia */
+  --font-sans: "Inter", "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+  /* Paleta Oficial — Fundação Visual Clara */
+  --color-canvas: #F1F6F9;
+  --color-surface: #FFFFFF;
+  --color-surface-subtle: #F8FAFC;
+  --color-primary: #2563EB;
+  --color-primary-hover: #1D4ED8;
+  --color-primary-soft: #EFF6FF;
+  --color-ink: #0F172A;
+  --color-ink-secondary: #475569;
+  --color-ink-muted: #64748B;
+  --color-border-subtle: #E2EBF0;
+  --color-success: #059669;
+  --color-warning: #D97706;
+  --color-danger: #DC2626;
+  --color-ai: #7C3AED;
+
+  /* Compatibilidade temporária com telas legadas ainda não migradas */
+  --color-brand-red: #D90429;
+  --color-brand-yellow: #FACC15;
+  --color-brand-dark: #161616;
+  --color-brand-gray: #2B2D42;
+  --color-brand-light: #EDF2F4;
+
+  /* Raios e sombras padronizados */
+  --radius-card: 16px;
+  --radius-panel: 12px;
+  --radius-control: 10px;
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.03);
+  --shadow-card-hover: 0 4px 16px rgba(15, 23, 42, 0.08);
+  --shadow-drawer: -8px 0 32px rgba(15, 23, 42, 0.12);
+
+  /* Animações suaves (apenas transform e opacity) */
+  --animate-fade-in: cbFadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+:root {
+  color-scheme: light;
+  --app-bg: #F1F6F9;
+  --app-bg-image: none;
+  --cb-canvas: #F1F6F9;
+  --cb-surface: #FFFFFF;
+  --cb-surface-subtle: #F8FAFC;
+  --cb-border: #E2EBF0;
+  --cb-border-strong: #CBD5E1;
+  --cb-text: #0F172A;
+  --cb-text-secondary: #475569;
+  --cb-text-muted: #64748B;
+  --cb-primary: #2563EB;
+  --cb-primary-hover: #1D4ED8;
+  --cb-primary-soft: #EFF6FF;
+  --cb-success: #059669;
+  --cb-warning: #D97706;
+  --cb-danger: #DC2626;
+  --cb-ai: #7C3AED;
+  --cb-shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.03);
+  --cb-shadow-card-hover: 0 4px 16px rgba(15, 23, 42, 0.08);
+  --cb-radius-card: 16px;
+  --cb-radius-panel: 12px;
+  --cb-radius-control: 10px;
+}
+
+/* Base global clara e limpa */
 html {
-  font-size: 15px; /* Base font size: 15px */
-  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 15px;
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  color-scheme: light;
 }
 
 html, body {
@@ -12,42 +87,11 @@ html, body {
   width: 100%;
   margin: 0;
   padding: 0;
-  overflow-x: hidden; /* Evita rolagem horizontal indesejada */
-  background-color: var(--app-bg, #111827); /* Fallback bg color */
-  position: relative;
-  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  font-weight: 400; /* Textos corridos e parágrafos: 400 Regular */
-}
-
-/* Hierarquia Tipográfica Visual Clara */
-h1, h2, h3, h4, h5, h6 {
-  font-family: 'Inter', sans-serif;
-  font-weight: 600; /* Títulos principais e cabeçalhos de seção: 600 SemiBold */
-}
-
-label, th {
-  font-weight: 500; /* Rótulos de campos e cabeçalhos de tabelas: 500 Medium */
-}
-
-/* Valores monetários e métricas principais: 700 Bold */
-.font-bold, .font-black, .font-extrabold, .metric-value, .currency-value {
-  font-weight: 700 !important;
-}
-
-body::before {
-  content: "";
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  background-image: var(--app-bg-image, none);
-  background-repeat: repeat;
-  background-size: 300px;
-  mix-blend-mode: screen; /* Keep outlines visible over the solid bg */
-  opacity: 0.6;
-  z-index: 0;
+  overflow-x: hidden;
+  background-color: var(--cb-canvas);
+  color: var(--cb-text);
+  font-family: var(--font-sans);
+  font-weight: 400;
 }
 
 #root {
@@ -59,48 +103,114 @@ body::before {
   flex-direction: column;
 }
 
-/* 
-   Garante que o container dos gráficos Recharts tenha altura mínima definida 
-   antes do JavaScript carregar, evitando o erro de "width(-1) and height(-1)"
-*/
+/* Hierarquia tipográfica sem overrides !important destrutivos */
+@layer base {
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display);
+  }
+
+  .metric-value,
+  .currency-value {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Garante altura mínima para gráficos Recharts */
 .recharts-responsive-container {
   min-height: 300px;
   width: 100%;
 }
 
-/* 
-   Fallback para a animação fade-in caso o Tailwind CDN falhe ou demore.
-   Isso previne que a aba fique "em branco" (invisível) por causa de opacity: 0 inicial.
-*/
+/* Animações reutilizáveis */
+@keyframes cbFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cbSlideInRight {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
 .animate-fade-in {
-  animation: fadeIn 0.5s ease-out forwards;
+  animation: cbFadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-@keyframes fadeIn {
-  0% { opacity: 0; }
-  100% { opacity: 1; }
+.animate-slide-in-right {
+  animation: cbSlideInRight 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* Estilização da barra de rolagem (mantendo consistência com o estilo inline anterior) */
+.animate-reverse-spin {
+  animation: spin 1s linear infinite reverse;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in,
+  .animate-slide-in-right {
+    animation: none !important;
+  }
+}
+
+/* Barras de rolagem suaves e claras */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
+
 ::-webkit-scrollbar-track {
-  background: rgba(0,0,0,0.1);
+  background: transparent;
 }
+
 ::-webkit-scrollbar-thumb {
-  background: #9CA3AF; 
-  border-radius: 4px;
+  background: #CBD5E1;
+  border-radius: 9999px;
 }
-.dark ::-webkit-scrollbar-track {
-  background: rgba(0,0,0,0.2);
-}
-.dark ::-webkit-scrollbar-thumb {
-  background: #374151; 
-}
+
 ::-webkit-scrollbar-thumb:hover {
-  background: #D90429; 
+  background: #2563EB;
+}
+
+.sidebar-v2-modern-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.sidebar-v2-modern-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sidebar-v2-modern-scroll::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 9999px;
+}
+
+.sidebar-v2-modern-scroll::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}
+
+/* Utilitários da Fundação Visual */
+.cb-card {
+  background-color: var(--cb-surface);
+  border: 1px solid var(--cb-border);
+  border-radius: var(--cb-radius-card);
+  box-shadow: var(--cb-shadow-card);
+}
+
+.cb-panel {
+  background-color: var(--cb-surface-subtle);
+  border: 1px solid var(--cb-border);
+  border-radius: var(--cb-radius-panel);
 }
 
 /* ==========================================================================
@@ -114,12 +224,8 @@ body::before {
 
   body {
     background-color: #FFFFFF !important;
-    color: #111827 !important;
+    color: #0F172A !important;
     font-size: 11pt;
-  }
-
-  body::before {
-    display: none !important;
   }
 
   #root {
@@ -127,7 +233,6 @@ body::before {
     display: block !important;
   }
 
-  /* Ocultar elementos de navegação, painéis flutuantes, botões e modais */
   aside,
   nav,
   header,
@@ -138,19 +243,13 @@ body::before {
     display: none !important;
   }
 
-  /* Forçar fundo branco e texto legível */
-  .dark {
-    color-scheme: light !important;
-  }
-
   * {
-    color: #111827 !important;
+    color: #0F172A !important;
     background-color: transparent !important;
     box-shadow: none !important;
     text-shadow: none !important;
   }
 
-  /* Manter bordas e tabelas nítidas */
   table {
     width: 100% !important;
     border-collapse: collapse !important;
@@ -171,13 +270,12 @@ body::before {
   }
 
   th, td {
-    border: 1px solid #E5E7EB !important;
+    border: 1px solid #E2EBF0 !important;
     padding: 4px 6px !important;
   }
 
   th {
-    background-color: #F3F4F6 !important;
-    font-weight: bold !important;
+    background-color: #F8FAFC !important;
+    font-weight: 600 !important;
   }
 }
-
