@@ -274,7 +274,7 @@ test('Mock data cleanup: AppContext, ConsultingReport, MyPlan, and BrendiRealtim
   // AppContext never imports or seeds BRENDI_SEPTEMBER_REALTIME_ORDERS or INITIAL_STATE fallback
   assert.doesNotMatch(appContext, /BRENDI_SEPTEMBER_REALTIME_ORDERS/);
   assert.doesNotMatch(appContext, /storeId === '1' \? INITIAL_STATE/);
-  assert.match(appContext, /isTestOrder/);
+  assert.doesNotMatch(appContext, /syncRealtimeRevenueAndOrders\s*\(/);
 
   // ConsultingReport does not fabricate 4 mock months when monthlyRevenue is empty
   assert.doesNotMatch(consultingReport, /generate last 4 mock logical months/);

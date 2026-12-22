@@ -1,5 +1,6 @@
 import { BrendiChannelFees, BrendiDetailedFees, BrendiOrder, Product, Combo, PlatformConfig } from '../types';
 import { normalizeName } from '../components/BrendiRealtimeTab';
+import { calculateComboCmv } from '../components/pricing/comboPricingAdapter';
 
 export const DEFAULT_BRENDI_CHANNEL_FEES: BrendiChannelFees = {
   ifood: 25.1,
@@ -319,9 +320,11 @@ export const calculateBrendiOrderFinancials = ({
   products: Product[];
   combos: Combo[];
   getProductCMV: (p: Product) => number;
-  getComboCMV: (c: Combo) => number;
+  getComboCMV?: (c: Combo) => number;
   totalCfiPercent: number;
 }): BrendiOrderFinancials => {
+  const resolveComboCmv =
+    getComboCMV ?? ((c: Combo) => calculateComboCmv({ combo: c, products, getProductCMV }));
   const { channelKey, label: channelLabel } = identifyOrderChannel(order);
   const feePercent = Number(channelFees[channelKey] ?? 0);
 
@@ -346,7 +349,7 @@ export const calculateBrendiOrderFinancials = ({
     if (prod) {
       cmvTotal += getProductCMV(prod) * qty;
     } else if (combo) {
-      cmvTotal += getComboCMV(combo) * qty;
+      cmvTotal += resolveComboCmv(combo) * qty;
     } else {
       // If unregistered, estimate a conservative 32% CMV based on unit price
       const price = Number(item.unitPrice || 0);

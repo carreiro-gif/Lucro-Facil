@@ -26,6 +26,11 @@ export interface Ingredient {
 export interface ProductIngredient {
   ingredientId: string;
   quantity: number;
+  /**
+   * Unidade explícita utilizada na receita (ex: insumo em KG usado em G, ou L em ML).
+   * Quando ausente em registros legados, mantém exatamente o comportamento anterior sem conversão automática.
+   */
+  recipeUnit?: MeasureUnit;
 }
 
 export type Food99CampaignId = 'none' | 'off_30' | 'off_40' | 'off_50';
@@ -78,6 +83,10 @@ export interface ProductPricing {
     delivery?: number;
     ciValue?: number;
     coupon?: number;
+    practicedPrice?: number;
+  };
+  ifoodHits?: {
+    practicedPrice?: number;
   };
   food99?: {
     fee?: number;
@@ -98,11 +107,34 @@ export interface ProductPricing {
   };
 }
 
+export type ProductCatalogMode = 'with_ficha' | 'simple_resale';
+
+export type CatalogImportSourceType = 'link' | 'image' | 'pdf' | 'manual';
+export type CatalogImportReviewStatus = 'pending_review' | 'approved' | 'rejected';
+
+export interface CatalogImportMetadata {
+  sourceType: CatalogImportSourceType;
+  sourceRef?: string;
+  importedAt: string;
+  reviewStatus: CatalogImportReviewStatus;
+}
+
 export interface Product {
   id: string;
   name: string;
   category: string;
+  categoryId?: string;
   ingredients: ProductIngredient[];
+  catalogMode?: ProductCatalogMode;
+  directUnitCost?: number;
+  yieldQuantity?: number;
+  yieldUnit?: string;
+  prepNotes?: string;
+  notes?: string;
+  isActive?: boolean;
+  photoUrl?: string;
+  photoPath?: string;
+  importMetadata?: CatalogImportMetadata;
   fixedPriceStore?: number;
   pricing?: ProductPricing;
   order: number; // New: Custom sort order within category
@@ -122,12 +154,21 @@ export interface ComboItem {
   quantity: number;
 }
 
+export type ComboPackagingDeductionMode = 'keep_all' | 'exclude_item_packaging';
+
+export type ComboPricingMode = 'legacy_snapshot' | 'dynamic_global';
+
 export interface Combo {
   id: string;
   name: string;
   description?: string;
   type?: 'fixed' | 'free_choice' | 'boosted';
   category?: string;
+  categoryId?: string;
+  isActive?: boolean;
+  photoUrl?: string;
+  photoPath?: string;
+  importMetadata?: CatalogImportMetadata;
   items: ComboItem[];
   freeChoiceCount?: number;
   profitMargin: number;
@@ -144,6 +185,20 @@ export interface Combo {
   customPackagingCost?: number;
   fixedPriceStore?: number; // Added to let the user input the price they are actually charging
   order?: number;
+  /**
+   * Estrutura oficial de precificação (idêntica à usada por Product).
+   * Ausente em combos legados: quando ausente, mantém 100% os campos legados acima sem sincronizar taxas automaticamente.
+   */
+  pricing?: ProductPricing;
+  /**
+   * Indica explicitamente se o combo preserva snapshot legado ou herda dinamicamente configurações globais.
+   */
+  pricingMode?: ComboPricingMode;
+  /**
+   * Controla se embalagens individuais dos produtos na ficha técnica permanecem no CMV ('keep_all', padrão)
+   * ou se são descontadas em favor da embalagem específica do combo ('exclude_item_packaging').
+   */
+  packagingDeductionMode?: ComboPackagingDeductionMode;
 }
 
 export interface Expense {
@@ -339,6 +394,9 @@ export interface GlobalState {
   products: Product[];
   menuCategories: MenuCategory[]; // New
   combos: Combo[];
+  comboCategories?: string[];
+  defaultProductProfitMargin?: number;
+  defaultComboProfitMargin?: number;
   expenses: Expense[];
   monthlyRevenue: MonthlyData[];
   cfi: CfiConfig;
@@ -642,13 +700,66 @@ export interface UserIntegrations {
   brendi?: UserIntegrationBrendi;
 }
 
+export type BrendiOrderOperationalStatus =
+  | 'CREATED'
+  | 'CONFIRMED'
+  | 'PREPARING'
+  | 'READY_FOR_PICKUP'
+  | 'PICKUP_AREA_ASSIGNED'
+  | 'PICKED_UP'
+  | 'DISPATCHED'
+  | 'DELIVERED'
+  | 'CONCLUDED'
+  | 'CANCELLED'
+  | 'CANCELLATION_REQUESTED'
+  | 'UNKNOWN';
+
+export type BrendiPaymentStatus =
+  | 'CONFIRMED'
+  | 'PARTIALLY_CONFIRMED'
+  | 'AWAITING_CONFIRMATION'
+  | 'INSUFFICIENT_DATA';
+
+export type BrendiPaymentStage =
+  | 'NONE'
+  | 'AUTHORIZED'
+  | 'CAPTURED'
+  | 'SETTLED'
+  | 'PENDING'
+  | 'FAILED'
+  | 'REFUNDED'
+  | 'UNKNOWN';
+
+export type BrendiSettlementStatus =
+  | 'NOT_APPLICABLE'
+  | 'PENDING_PAYOUT'
+  | 'SETTLED_TO_STORE'
+  | 'UNKNOWN';
+
+export type BrendiDataIntegrity =
+  | 'complete'
+  | 'missing_items'
+  | 'missing_total'
+  | 'missing_both';
+
+export type BrendiOrderingBasis =
+  | 'event_version'
+  | 'event_timestamp'
+  | 'received_at_conservative';
+
 export interface PaymentDetail {
   amount?: number;
   method?: string;
   type?: string;
+  status?: string;
+  stage?: BrendiPaymentStage;
+  prepaid?: number;
+  pending?: number;
   transactionId?: string;
   provider?: string;
   paidAt?: string;
+  capturedAt?: string;
+  settledAt?: string;
   rawMethod?: string;
   brand?: string;
   changeFor?: number;
@@ -662,13 +773,25 @@ export interface FeeDetail {
   description?: string;
 }
 
+export interface BrendiOrderItemAddon {
+  id?: string;
+  externalCode?: string;
+  name: string;
+  quantity: number;
+  unitPrice: number;
+  totalPrice?: number;
+}
+
 export interface BrendiOrderItem {
   id?: string;
+  externalCode?: string;
   name: string;
   quantity: number;
   unitPrice: number;
   totalPrice?: number;
   notes?: string;
+  addons?: BrendiOrderItemAddon[];
+  addonsIncludedInTotal?: boolean;
 }
 
 export interface BrendiOrder {
@@ -680,10 +803,28 @@ export interface BrendiOrder {
   merchantId?: string;
   items: BrendiOrderItem[];
   total: number;
+  previousTotal?: number;
   subtotal?: number;
   deliveryFee?: number;
   serviceFee?: number;
-  status: 'CREATED' | 'CONFIRMED' | 'PREPARING' | 'DISPATCHED' | 'READY_FOR_PICKUP' | 'PICKUP_AREA_ASSIGNED' | 'PICKED_UP' | 'DELIVERED' | 'CONCLUDED' | 'CANCELLED' | 'CANCELLATION_REQUESTED' | string;
+  status: 'CREATED' | 'CONFIRMED' | 'PREPARING' | 'DISPATCHED' | 'READY_FOR_PICKUP' | 'PICKUP_AREA_ASSIGNED' | 'PICKED_UP' | 'DELIVERED' | 'CONCLUDED' | 'CANCELLED' | 'CANCELLATION_REQUESTED' | 'UNKNOWN' | string;
+  orderStatus?: BrendiOrderOperationalStatus;
+  rawOrderStatus?: string;
+  paymentStatus?: BrendiPaymentStatus;
+  paymentStage?: BrendiPaymentStage;
+  settlementStatus?: BrendiSettlementStatus;
+  prepaidAmount?: number;
+  pendingAmount?: number;
+  dataIntegrity?: BrendiDataIntegrity;
+  orderingBasis?: BrendiOrderingBasis;
+  lastEventAt?: string;
+  lastEventVersion?: number;
+  lastEnrichmentStatus?: string;
+  cancelledAt?: string;
+  cancellationOutcome?: 'confirmed' | 'rejected_or_continued';
+  cancellationResolvedAt?: string;
+  ignoredStaleEventCount?: number;
+  lastIgnoredEventAt?: string;
   customerName?: string;
   customerPhone?: string;
   deliveryType?: string;

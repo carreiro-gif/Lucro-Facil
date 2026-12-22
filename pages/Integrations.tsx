@@ -344,35 +344,30 @@ export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
     setTestResult(null);
 
     try {
-      // Test the endpoint with GET to ensure webhook server is reachable
+      // GET verifies only HTTP reachability of the webhook endpoint (does not validate POST signature/OAuth)
       const response = await fetch('/api/brendi-webhook', {
         method: 'GET'
       });
 
       if (response.ok) {
+        const missingSecretWarning = !webhookSecretInput.trim()
+          ? ' Atenção: o Webhook Secret está vazio e eventos POST sem segredo válido serão rejeitados (401).'
+          : '';
         setTestResult({
           success: true,
-          message: 'Endpoint online e pronto para receber pedidos da Brendi! Salve as configurações para ativar.'
-        });
-      } else {
-        setTestResult({
-          success: true,
-          message: 'Credenciais formatadas corretamente. Salve para registrar no sistema.'
-        });
-      }
-    } catch (e: any) {
-      // Even if offline in development, confirm local credentials format
-      if (storeUuidInput.length >= 8) {
-        setTestResult({
-          success: true,
-          message: 'Credenciais formatadas com sucesso! Salve para concluir a ativação.'
+          message: `Endpoint acessível (HTTP ${response.status}). Este teste verifica apenas conectividade HTTP e não valida assinatura POST nem credenciais OAuth.${missingSecretWarning}`
         });
       } else {
         setTestResult({
           success: false,
-          message: 'O Store UUID parece muito curto. Verifique no painel da Brendi.'
+          message: `O endpoint do webhook respondeu com erro (HTTP ${response.status}). Verifique a disponibilidade do servidor antes de salvar.`
         });
       }
+    } catch {
+      setTestResult({
+        success: false,
+        message: 'Não foi possível alcançar o endpoint /api/brendi-webhook. Verifique sua conexão ou se o servidor está ativo.'
+      });
     } finally {
       setTesting(false);
     }

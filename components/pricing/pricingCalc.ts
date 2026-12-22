@@ -1,4 +1,5 @@
 import { CfiConfig, Ingredient, IngredientCategory, PlatformConfig, Product } from '../../types';
+import { convertRecipeQuantity, resolveProductYield } from '../../services/catalogAdapter';
 
 export type PricingChannelKey = 'loja' | 'ifood' | 'food99' | 'keeta';
 
@@ -448,12 +449,17 @@ export function buildProductComposition(
   let ingredientsSubtotal = 0;
   let packagingSubtotal = 0;
 
+  const resolvedYield = resolveProductYield(product);
+
   (product.ingredients || []).forEach(pi => {
     const ing = ingredients.find(i => i.id === pi.ingredientId);
     if (!ing) return;
 
+    const conversion = convertRecipeQuantity(pi.quantity, pi.recipeUnit, ing.unit);
+    const isLineValid = conversion.isCompatible && resolvedYield.isValid;
+    const normalizedQuantity = isLineValid ? conversion.convertedQuantity / resolvedYield.divisor : 0;
     const unitRealCost = getIngredientRealCost(ing);
-    const subtotal = unitRealCost * pi.quantity;
+    const subtotal = isLineValid ? unitRealCost * normalizedQuantity : 0;
     const cat = ingredientCategories.find(c => c.id === ing.categoryId);
     const catName = cat?.name || '';
 
@@ -464,17 +470,19 @@ export function buildProductComposition(
       normalizedCat.includes('descart') ||
       PACKAGING_KEYWORDS.some(k => normalizedName.includes(k));
 
-    if (isPackaging) {
-      packagingSubtotal += subtotal;
-    } else {
-      ingredientsSubtotal += subtotal;
+    if (isLineValid) {
+      if (isPackaging) {
+        packagingSubtotal += subtotal;
+      } else {
+        ingredientsSubtotal += subtotal;
+      }
     }
 
     items.push({
       ingredientId: ing.id,
       name: ing.name,
       unit: ing.unit,
-      quantity: pi.quantity,
+      quantity: normalizedQuantity,
       unitRealCost,
       subtotal,
       percentOfCmv: totalCmv > 0 ? (subtotal / totalCmv) * 100 : 0,

@@ -5,14 +5,15 @@ import Sidebar from './components/Sidebar';
 import Dashboard from './pages/Dashboard';
 import Ingredients from './pages/Ingredients';
 import Products from './pages/Products';
+import CatalogCentral from './pages/CatalogCentral';
 import Pricing from './pages/Pricing';
 import Expenses from './pages/Expenses';
 import Dna from './pages/Dna';
 import FinancialCategories from './pages/FinancialCategories';
 import Billing from './pages/Billing';
 import Profit from './pages/Profit';
-import Combos from './pages/Combos';
 import StoreList from './pages/StoreList';
+import { PricingSectionKey, resolveAppNavigationTarget } from './components/pricing/pricingNavigation';
 import PurchaseEntry from './pages/PurchaseEntry';
 import Help from './pages/Help';
 import ShoppingList from './pages/ShoppingList';
@@ -32,10 +33,8 @@ import { Integrations } from './pages/Integrations';
 import { VariableCosts } from './pages/VariableCosts';
 import { OnboardingModal } from './components/OnboardingModal';
 import { UpdateNotification } from './components/UpdateNotification';
-import { StoreInfo, GlobalState, Ingredient, Product, Expense, MonthlyData, CfiConfig, PlatformConfig, Category, Supplier, MenuCategory, Combo, FixedCostMode, Collaborator, CollaboratorPayment, CollaboratorMeal, VariableCost } from './types';
-import { INITIAL_STATE, EMPTY_STATE, BACKGROUND_PALETTE, INITIAL_MENU_CATEGORIES, INITIAL_INGREDIENT_CATEGORIES } from './constants';
-import { sanitizeFood99PlatformConfig, sanitizeFood99ProductPricing } from './components/pricing/food99Calc';
-import { sanitizeKeetaPlatformConfig, sanitizeKeetaProductPricing } from './components/pricing/keetaCalc';
+import { StoreInfo, GlobalState } from './types';
+import { INITIAL_STATE, EMPTY_STATE, BACKGROUND_PALETTE } from './constants';
 import backupData from './backup_data.json';
 import { useAuth, computeEffectiveProfileState } from './context/AuthContext';
 import {
@@ -50,7 +49,7 @@ import { collection, doc, getDocs, setDoc, deleteDoc } from 'firebase/firestore'
 import { AuthScreen } from './components/AuthScreen';
 import { LogOut, Users, Shield, ArrowLeftRight, Loader, Menu, AlertTriangle, ShieldCheck, Trash2 } from 'lucide-react';
 import { purgeAllSalesDataAndBrendiOrders } from './services/salesDataService';
-import { isCorruptedBrendiImportTransaction } from './utils/brendiReportParser';
+import { migrateStoresData, resolveComboCategories, sanitizeGlobalState } from './utils/stateSanitizer';
 
 const STORAGE_KEY_DATA = 'lucro_facil_pro_data_v3';
 const STORAGE_KEY_STORES = 'lucro_facil_pro_stores_v3';
@@ -66,430 +65,7 @@ const getApiUrl = (path: string) => {
 };
 
 // --- MIGRATION & SANITIZATION UTILS ---
-const fixMoney = (val: any): number => {
-  if (typeof val === 'number') return val;
-  if (!val) return 0;
-  if (typeof val === 'string') {
-    // Safety check: if string is already a clean float (e.g. "123.45" from JSON)
-    // and doesn't look like BR thousands (e.g. not "1.234"), parse directly.
-    if (/^-?\d+\.\d+$/.test(val) && !val.includes(',')) {
-       return parseFloat(val);
-    }
-
-    // BR Format: Remove dots (thousands), replace comma with dot
-    // Ex: "R$ 1.500,50" -> "1500.50"
-    const clean = val.replace(/[R$\s.]/g, '').replace(',', '.');
-    const parsed = parseFloat(clean);
-    return isNaN(parsed) ? 0 : parsed;
-  }
-  return 0;
-};
-
-const fixPercent = (val: any): number => {
-  if (typeof val === 'number') return parseFloat(val.toFixed(1));
-  if (typeof val === 'string') {
-     // Ex: "14,5%" -> "14.5"
-     const clean = val.replace(/[%]/g, '').replace(',', '.');
-     const num = parseFloat(clean);
-     return isNaN(num) ? 0 : parseFloat(num.toFixed(1));
-  }
-  return 0;
-};
-
-// Strict Sanitizer: Reconstructs the object to ensure only valid, raw data is kept.
-// Drops any calculated fields that might have polluted the state.
-const sanitizeGlobalState = (data: any): GlobalState => {
-  const safeData = data || {};
-
-  // 1. Store Info
-  const storeInfo: StoreInfo = {
-    id: safeData.storeInfo?.id || '1',
-    name: safeData.storeInfo?.name || 'Nova Loja',
-    address: safeData.storeInfo?.address || '',
-    logo: safeData.storeInfo?.logo || ''
-  };
-
-  // 2. Ingredients (Raw)
-  const ingredients: Ingredient[] = Array.isArray(safeData.ingredients) 
-    ? safeData.ingredients.map((i: any) => ({
-        id: i.id || Math.random().toString(36).substr(2, 9),
-        name: i.name || '',
-        unit: i.unit || 'UN',
-        price: fixMoney(i.price),
-        packageQuantity: Number(i.packageQuantity) || 0,
-        lossPercent: fixPercent(i.lossPercent),
-        categoryId: i.categoryId || undefined,
-        isSubRecipe: !!i.isSubRecipe,
-        ingredients: Array.isArray(i.ingredients) ? i.ingredients.map((pi: any) => ({
-            ingredientId: pi.ingredientId,
-            quantity: Number(pi.quantity) || 0
-        })) : undefined
-      }))
-    : [];
-
-  // 3. Products (Raw)
-  const products: Product[] = Array.isArray(safeData.products)
-    ? safeData.products.map((p: any) => ({
-        id: p.id || Math.random().toString(36).substr(2, 9),
-        name: p.name || '',
-        category: p.category || 'Sem Categoria',
-        order: Number(p.order) || 0,
-        fixedPriceStore: fixMoney(p.fixedPriceStore),
-        isTopSeller: p.isTopSeller !== undefined ? !!p.isTopSeller : undefined,
-        isSlowMover: p.isSlowMover !== undefined ? !!p.isSlowMover : undefined,
-        isAnchor: p.isAnchor !== undefined ? !!p.isAnchor : undefined,
-        ingredients: Array.isArray(p.ingredients) ? p.ingredients.map((pi: any) => ({
-            ingredientId: pi.ingredientId,
-            quantity: Number(pi.quantity) || 0
-        })) : [],
-        pricing: p.pricing ? {
-            profitMargin: fixPercent(p.pricing.profitMargin),
-            ifood: p.pricing.ifood ? {
-                fee: fixPercent(p.pricing.ifood.fee),
-                onlinePayment: fixPercent(p.pricing.ifood.onlinePayment),
-                anticipation: fixPercent(p.pricing.ifood.anticipation),
-                delivery: fixMoney(p.pricing.ifood.delivery),
-                ciValue: fixMoney(p.pricing.ifood.ciValue),
-                coupon: fixMoney(p.pricing.ifood.coupon)
-            } : undefined,
-            food99: sanitizeFood99ProductPricing(p.pricing.food99),
-            keeta: sanitizeKeetaProductPricing(p.pricing.keeta)
-        } : undefined
-      }))
-    : [];
-
-  // 4. Expenses (Raw)
-  const expenses: Expense[] = Array.isArray(safeData.expenses)
-    ? safeData.expenses.map((e: any) => ({
-        id: e.id || Math.random().toString(36).substr(2, 9),
-        month: e.month || '',
-        description: e.description || e.name || '',
-        value: fixMoney(e.value),
-        category: e.category || 'Outros',
-        dueDate: e.dueDate,
-        paid: !!e.paid,
-        creditor: e.creditor || undefined,
-        tipo_patrimonio: e.tipo_patrimonio === 'Física' ? 'Física' : 'Jurídica',
-        installment: e.installment ? {
-            current: Number(e.installment.current),
-            total: Number(e.installment.total),
-            id: e.installment.id
-        } : undefined
-      }))
-    : [];
-
-  // 5. Monthly Revenue (Raw)
-  const monthlyRevenue: MonthlyData[] = Array.isArray(safeData.monthlyRevenue)
-    ? safeData.monthlyRevenue.map((m: any) => {
-        let month = m.month || '';
-        // Handle legacy format where month was 'Janeiro' and year was 2024
-        if (m.year && month && !month.includes('-')) {
-            const monthMap: Record<string, string> = {
-                'Janeiro': '01', 'Fevereiro': '02', 'Março': '03', 'Abril': '04',
-                'Maio': '05', 'Junho': '06', 'Julho': '07', 'Agosto': '08',
-                'Setembro': '09', 'Outubro': '10', 'Novembro': '11', 'Dezembro': '12'
-            };
-            const monthNum = monthMap[month] || '01';
-            month = `${m.year}-${monthNum}`;
-        }
-        return {
-            month,
-            revenue: fixMoney(m.revenue)
-        };
-    })
-    : [];
-
-  // 6. CFI Config (Raw Inputs only)
-  const cfi: CfiConfig = {
-      debitTax: fixPercent(safeData.cfi?.debitTax),
-      creditTax: fixPercent(safeData.cfi?.creditTax),
-      voucherTax: fixPercent(safeData.cfi?.voucherTax),
-      tax: fixPercent(safeData.cfi?.tax),
-      royalties: fixPercent(safeData.cfi?.royalties),
-      marketing: fixPercent(safeData.cfi?.marketing),
-      profitMargin: fixPercent(safeData.cfi?.profitMargin ?? 20.0)
-  };
-
-  // 7. Platform Config (Raw Inputs)
-  const platformConfig: PlatformConfig = {
-      ifood: {
-          fee: fixPercent(safeData.platformConfig?.ifood?.fee ?? 12),
-          onlinePayment: fixPercent(safeData.platformConfig?.ifood?.onlinePayment ?? 3.2),
-          anticipation: fixPercent(safeData.platformConfig?.ifood?.anticipation ?? 1.9),
-          delivery: fixMoney(safeData.platformConfig?.ifood?.delivery ?? 4.0),
-          ciValue: fixMoney(safeData.platformConfig?.ifood?.ciValue ?? 5.0)
-      },
-      food99: sanitizeFood99PlatformConfig(safeData.platformConfig?.food99),
-      keeta: sanitizeKeetaPlatformConfig(safeData.platformConfig?.keeta)
-  };
-
-  // 8. Categories & Suppliers
-  const categories: Category[] = Array.isArray(safeData.categories)
-    ? safeData.categories.map((c: any) => ({ id: c.id, name: c.name, isCustom: !!c.isCustom }))
-    : [];
-  
-  const suppliers: Supplier[] = Array.isArray(safeData.suppliers)
-    ? safeData.suppliers.map((s: any) => ({ id: s.id, name: s.name, contact: s.contact }))
-    : [];
-
-  const menuCategories: MenuCategory[] = Array.isArray(safeData.menuCategories)
-    ? safeData.menuCategories.map((mc: any) => ({ id: mc.id, name: mc.name, order: Number(mc.order) || 0 }))
-    : INITIAL_MENU_CATEGORIES; // Default if missing (for migration)
-
-  const combos: Combo[] = Array.isArray(safeData.combos)
-    ? safeData.combos.map((c: any) => ({
-        id: c.id,
-        name: c.name,
-        description: c.description || '',
-        category: c.category || 'Padrão',
-        type: c.type || 'fixed',
-        items: Array.isArray(c.items) ? c.items.map((it: any) => ({ productId: it.productId, quantity: Number(it.quantity) })) : [],
-        freeChoiceCount: Number(c.freeChoiceCount) || 2,
-        profitMargin: fixPercent(c.profitMargin),
-        ifoodFee: fixPercent(c.ifoodFee ?? (platformConfig.ifood.fee + platformConfig.ifood.onlinePayment + platformConfig.ifood.anticipation)),
-        food99Fee: fixPercent(c.food99Fee ?? (platformConfig.food99.fee + platformConfig.food99.onlinePayment + platformConfig.food99.anticipation)),
-        keetaFee: fixPercent(c.keetaFee ?? (platformConfig.keeta.fee + platformConfig.keeta.onlinePayment + platformConfig.keeta.anticipation)),
-        ifoodDelivery: fixMoney(c.ifoodDelivery ?? c.delivery),
-        food99Delivery: fixMoney(c.food99Delivery ?? c.delivery),
-        keetaDelivery: fixMoney(c.keetaDelivery ?? c.delivery),
-        ifoodCoupon: fixMoney(c.ifoodCoupon ?? c.coupon),
-        food99Coupon: fixMoney(c.food99Coupon ?? c.coupon),
-        keetaCoupon: fixMoney(c.keetaCoupon ?? c.coupon),
-        ciValue: fixMoney(c.ciValue ?? platformConfig.ifood.ciValue),
-        customPackagingCost: fixMoney(c.customPackagingCost),
-        fixedPriceStore: fixMoney(c.fixedPriceStore),
-        order: Number(c.order) || 0
-    }))
-    : [];
-
-  const fixedCostMode: FixedCostMode = safeData.fixedCostMode === 'CURRENT_MONTH' ? 'CURRENT_MONTH' : 'AVERAGE';
-
-  const ingredientCategories = Array.isArray(safeData.ingredientCategories)
-    ? safeData.ingredientCategories.map((ic: any) => ({ id: ic.id || Math.random().toString(36).substr(2, 9), name: ic.name || '' }))
-    : INITIAL_INGREDIENT_CATEGORIES;
-
-  const accountsReceivable = Array.isArray(safeData.accountsReceivable)
-    ? safeData.accountsReceivable.map((ar: any) => {
-        const rawPayments = Array.isArray(ar.payments) ? ar.payments.map((p: any) => ({
-          id: p.id || 'pay_' + Math.random().toString(36).substr(2, 9),
-          amount: fixMoney(p.amount),
-          date: p.date || ar.receivedDate || new Date().toISOString().slice(0, 10),
-          paymentMethod: p.paymentMethod || 'pix',
-          notes: p.notes || undefined,
-          createdAt: p.createdAt || new Date().toISOString()
-        })) : [];
-
-        // Legacy compatibility: If status was 'recebido' but payments array is empty, create 1 payment for full amount
-        if (ar.status === 'recebido' && rawPayments.length === 0 && fixMoney(ar.amount) > 0) {
-          rawPayments.push({
-            id: 'pay_legacy_' + Math.random().toString(36).substr(2, 9),
-            amount: fixMoney(ar.amount),
-            date: ar.receivedDate || new Date().toISOString().slice(0, 10),
-            paymentMethod: 'pix',
-            notes: 'Recebimento integral (sistema)',
-            createdAt: ar.createdAt || new Date().toISOString()
-          });
-        }
-
-        return {
-          id: ar.id || 'ar_' + Math.random().toString(36).substr(2, 9),
-          origin: ar.origin || 'outro',
-          customOrigin: ar.customOrigin || undefined,
-          description: ar.description || '',
-          customerName: ar.customerName || undefined,
-          customerPhone: ar.customerPhone || undefined,
-          orderNumber: ar.orderNumber || undefined,
-          saleDate: ar.saleDate || new Date().toISOString().slice(0, 10),
-          dueDate: ar.dueDate || new Date().toISOString().slice(0, 10),
-          amount: fixMoney(ar.amount),
-          status: ar.status || 'a_receber',
-          receivedDate: ar.receivedDate || undefined,
-          payments: rawPayments,
-          notes: ar.notes || undefined,
-          createdAt: ar.createdAt || new Date().toISOString(),
-          updatedAt: ar.updatedAt || undefined
-        };
-      })
-    : [];
-
-  const customReceivableOrigins = Array.isArray(safeData.customReceivableOrigins)
-    ? safeData.customReceivableOrigins.map((cro: any) => ({
-        id: cro.id || 'cro_' + Math.random().toString(36).substr(2, 9),
-        name: typeof cro.name === 'string' ? cro.name.trim() : '',
-        active: cro.active !== false,
-        createdAt: cro.createdAt || new Date().toISOString()
-      })).filter((cro: any) => cro.name.length > 0)
-    : [];
-
-  const collaborators: Collaborator[] = Array.isArray(safeData.collaborators)
-    ? safeData.collaborators.map((c: any) => ({
-        id: c.id || 'collab_' + Math.random().toString(36).substr(2, 9),
-        name: typeof c.name === 'string' ? c.name.trim() : '',
-        role: typeof c.role === 'string' ? c.role.trim() : 'Outro',
-        category: typeof c.category === 'string' ? c.category.trim() : undefined,
-        remunerationType: c.remunerationType || 'diaria',
-        defaultAmount: fixMoney(c.defaultAmount),
-        paymentFrequency: c.paymentFrequency || 'no_dia',
-        weeklyRules: Array.isArray(c.weeklyRules) ? c.weeklyRules.map((wr: any) => ({
-          dayOfWeek: Number(wr.dayOfWeek) || 0,
-          remunerationType: wr.remunerationType || 'diaria',
-          baseValue: fixMoney(wr.baseValue),
-          active: wr.active !== false
-        })) : undefined,
-        benefits: Array.isArray(c.benefits) ? c.benefits.map((b: any) => ({
-          id: b.id || 'ben_' + Math.random().toString(36).substr(2, 9),
-          type: b.type || 'cartao_alimentacao',
-          name: typeof b.name === 'string' ? b.name : 'Benefício',
-          monthlyAmount: b.monthlyAmount !== undefined ? fixMoney(b.monthlyAmount) : undefined,
-          dailyAmount: b.dailyAmount !== undefined ? fixMoney(b.dailyAmount) : undefined,
-          paidByCompany: fixMoney(b.paidByCompany ?? b.monthlyAmount ?? b.dailyAmount),
-          notes: b.notes || undefined
-        })) : undefined,
-        startDate: c.startDate || undefined,
-        status: c.status === 'inactive' ? 'inactive' : 'active',
-        notes: c.notes || undefined,
-        createdAt: c.createdAt || new Date().toISOString(),
-        updatedAt: c.updatedAt || undefined
-      })).filter((c: any) => c.name.length > 0)
-    : [];
-
-  const collaboratorPayments: CollaboratorPayment[] = Array.isArray(safeData.collaboratorPayments)
-    ? safeData.collaboratorPayments.map((cp: any) => {
-        const baseAmount = fixMoney(cp.baseAmount);
-        const deliveryFeeAmount = fixMoney(cp.deliveryFeeAmount);
-        const totalPaid = fixMoney(cp.totalPaid ?? (baseAmount + deliveryFeeAmount));
-        const amountPaid = cp.amountPaid !== undefined ? fixMoney(cp.amountPaid) : (cp.status === 'pago' ? totalPaid : 0);
-        const pendingBalance = cp.pendingBalance !== undefined ? fixMoney(cp.pendingBalance) : (cp.status === 'pago' ? 0 : Math.max(0, totalPaid - amountPaid));
-        
-        let status: 'pago' | 'pendente' | 'parcial' = 'pendente';
-        if (cp.status === 'pago' || (amountPaid >= totalPaid && totalPaid > 0)) {
-          status = 'pago';
-        } else if (cp.status === 'parcial' || (amountPaid > 0 && pendingBalance > 0)) {
-          status = 'parcial';
-        }
-
-        return {
-          id: cp.id || 'cp_' + Math.random().toString(36).substr(2, 9),
-          collaboratorId: cp.collaboratorId || '',
-          collaboratorName: cp.collaboratorName || '',
-          collaboratorRole: cp.collaboratorRole || '',
-          date: cp.date || new Date().toISOString().slice(0, 10),
-          remunerationType: cp.remunerationType || 'diaria',
-          baseAmount,
-          deliveryFeeAmount,
-          deliveryCount: cp.deliveryCount !== undefined && cp.deliveryCount !== null && cp.deliveryCount !== '' ? Number(cp.deliveryCount) : undefined,
-          totalPaid,
-          amountPaid,
-          pendingBalance,
-          status,
-          paymentDate: cp.paymentDate || undefined,
-          paymentMethod: cp.paymentMethod || undefined,
-          linkedExpenseId: cp.linkedExpenseId || undefined,
-          consolidatedExpenseId: cp.consolidatedExpenseId || undefined,
-          periodStart: cp.periodStart || undefined,
-          periodEnd: cp.periodEnd || undefined,
-          periodType: cp.periodType || undefined,
-          notes: cp.notes || undefined,
-          createdAt: cp.createdAt || new Date().toISOString()
-        };
-      })
-    : [];
-
-  const collaboratorMeals: CollaboratorMeal[] = Array.isArray(safeData.collaboratorMeals)
-    ? safeData.collaboratorMeals.map((cm: any) => {
-        const rawItems = Array.isArray(cm.items) ? cm.items.map((it: any) => ({
-          id: it.id || 'cmi_' + Math.random().toString(36).substr(2, 9),
-          type: it.type === 'custom' ? 'custom' : 'product',
-          productId: it.productId || undefined,
-          name: typeof it.name === 'string' ? it.name : 'Item de Refeição',
-          category: it.category || undefined,
-          cost: fixMoney(it.cost), // Custo real do produto/insumos
-          salePriceReference: it.salePriceReference !== undefined ? fixMoney(it.salePriceReference) : undefined,
-          quantity: Math.max(1, Number(it.quantity) || 1)
-        })) : [];
-
-        const computedTotal = rawItems.reduce((acc: number, cur: any) => acc + (cur.cost * cur.quantity), 0);
-
-        return {
-          id: cm.id || 'meal_' + Math.random().toString(36).substr(2, 9),
-          collaboratorId: cm.collaboratorId || '',
-          collaboratorName: cm.collaboratorName || '',
-          date: cm.date || new Date().toISOString().slice(0, 10),
-          items: rawItems,
-          totalCost: fixMoney(cm.totalCost ?? computedTotal),
-          notes: cm.notes || undefined,
-          createdAt: cm.createdAt || new Date().toISOString()
-        };
-      })
-    : [];
-
-  const customCollaboratorRoles: string[] = Array.isArray(safeData.customCollaboratorRoles)
-    ? safeData.customCollaboratorRoles
-        .map((r: any) => (typeof r === 'string' ? r.trim() : ''))
-        .filter((r: string) => r.length > 0)
-    : [];
-
-  const variableCosts: VariableCost[] = Array.isArray(safeData.variableCosts)
-    ? safeData.variableCosts
-        .filter((vc: any) => vc && typeof vc === 'object')
-        .map((vc: any) => ({
-          id: String(vc.id || 'cv_' + Math.random().toString(36).substr(2, 9)),
-          date: String(vc.date || new Date().toISOString().slice(0, 10)),
-          category: vc.category || 'OUTROS',
-          description: String(vc.description || 'Custo Variável'),
-          value: fixMoney(vc.value),
-          origin: vc.origin || 'Manual',
-          mode: vc.mode || 'Manual',
-          period: String(vc.period || (vc.date ? vc.date.slice(0, 7) : new Date().toISOString().slice(0, 7))),
-          status: vc.status || 'Ativo',
-          sourceType: vc.sourceType || undefined,
-          sourceId: vc.sourceId || undefined,
-          storeId: vc.storeId || undefined,
-          notes: vc.notes || undefined,
-          createdAt: vc.createdAt || new Date().toISOString(),
-          updatedAt: vc.updatedAt || undefined
-        }))
-    : [];
-
-  return {
-      storeInfo,
-      ingredients,
-      products,
-      menuCategories,
-      combos,
-      expenses,
-      monthlyRevenue,
-      cfi,
-      platformConfig,
-      categories,
-      suppliers,
-      fixedCostMode,
-      purchaseEntries: Array.isArray(safeData.purchaseEntries) ? safeData.purchaseEntries : [],
-      supplierMappings: Array.isArray(safeData.supplierMappings) ? safeData.supplierMappings : [],
-      salesTransactions: Array.isArray(safeData.salesTransactions)
-        ? safeData.salesTransactions.filter((t: any) => !isCorruptedBrendiImportTransaction(t))
-        : [],
-      resetPassword: safeData.resetPassword || '1234',
-      ingredientCategories,
-      collaborators,
-      collaboratorPayments,
-      collaboratorMeals,
-      customCollaboratorRoles,
-      accountsReceivable,
-      customReceivableOrigins,
-      variableCosts
-  };
-};
-
-const migrateStoresData = (data: Record<string, any>): Record<string, GlobalState> => {
-  const migrated: Record<string, GlobalState> = {};
-  Object.keys(data).forEach(key => {
-    if (data[key]) {
-      migrated[key] = sanitizeGlobalState(data[key]);
-    }
-  });
-  return migrated;
-};
+// Moved to utils/stateSanitizer.ts for shared validation and backward-compatible migration.
 
 // Recursively removes undefined fields from an object or array to prevent Firestore write crashes
 const cleanUndefined = (obj: any): any => {
@@ -540,9 +116,40 @@ const GlobalFooter: React.FC = () => (
 
 const AppContent: React.FC<AppContentProps> = ({ onLogout, bgColor, onBgColorChange, bgPatternEnabled, onBgPatternToggle, sidebarBgColor, onSidebarBgColorChange, onBackup, onRestore, lastBackupDate }) => {
   const [activeTab, setActiveTab] = useState('dashboard');
+  const [pricingSection, setPricingSection] = useState<PricingSectionKey>('products');
+  const [pendingComboEditId, setPendingComboEditId] = useState<string | null>(null);
   const [showGlobalXande, setShowGlobalXande] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const { profile } = useAuth();
+
+  const navigateTab = useCallback((rawTab: string, subTab?: string, comboId?: string) => {
+    const target = resolveAppNavigationTarget(rawTab, subTab, comboId);
+    setActiveTab(target.activeTab);
+    if (target.pricingSection) {
+      setPricingSection(target.pricingSection);
+    }
+    if (target.pricingSection === 'combos') {
+      setPendingComboEditId(target.comboId || null);
+    } else {
+      setPendingComboEditId(null);
+    }
+    if (target.subTab) {
+      setTimeout(() => {
+        window.dispatchEvent(new CustomEvent('change-sales-subtab', { detail: target.subTab }));
+      }, 60);
+    }
+  }, []);
+
+  const handlePricingSectionChange = useCallback((section: PricingSectionKey) => {
+    setPricingSection(section);
+    if (section !== 'combos') {
+      setPendingComboEditId(null);
+    }
+  }, []);
+
+  const handleConsumePendingComboEdit = useCallback(() => {
+    setPendingComboEditId(null);
+  }, []);
 
   const diffDays = React.useMemo(() => {
     if (!profile || profile.status !== 'trial') return null;
@@ -558,16 +165,11 @@ const AppContent: React.FC<AppContentProps> = ({ onLogout, bgColor, onBgColorCha
         const customEvent = e as CustomEvent;
         if (customEvent.detail) {
           if (typeof customEvent.detail === 'string') {
-            setActiveTab(customEvent.detail);
+            navigateTab(customEvent.detail);
           } else if (typeof customEvent.detail === 'object') {
             const targetTab = customEvent.detail.tab;
             if (targetTab) {
-              setActiveTab(targetTab);
-              if (customEvent.detail.subTab) {
-                setTimeout(() => {
-                  window.dispatchEvent(new CustomEvent('change-sales-subtab', { detail: customEvent.detail.subTab }));
-                }, 60);
-              }
+              navigateTab(targetTab, customEvent.detail.subTab, customEvent.detail.comboId);
             }
           }
         }
@@ -578,7 +180,7 @@ const AppContent: React.FC<AppContentProps> = ({ onLogout, bgColor, onBgColorCha
         window.removeEventListener('open-global-xande', handleOpenXande);
         window.removeEventListener('change-tab', handleChangeTab);
     };
-  }, []);
+  }, [navigateTab]);
 
   const renderContent = () => {
     switch (activeTab) {
@@ -591,12 +193,29 @@ const AppContent: React.FC<AppContentProps> = ({ onLogout, bgColor, onBgColorCha
       case 'billing': return <Billing />;
       case 'dna': return <Dna />;
       case 'ingredients': return <Ingredients />;
+      case 'catalog-central': return <CatalogCentral />;
       case 'products': return <Products />;
-      case 'pricing': return <Pricing />;
+      case 'pricing':
+        return (
+          <Pricing
+            activeSection={pricingSection}
+            onSectionChange={handlePricingSectionChange}
+            initialComboEditId={pendingComboEditId}
+            onInitialComboEditConsumed={handleConsumePendingComboEdit}
+          />
+        );
       case 'profit': return <Profit />;
       case 'xande-report': return <ConsultingReport />;
       case 'buffet-simulator': return <BuffetSimulator />;
-      case 'combos': return <Combos />;
+      case 'combos':
+        return (
+          <Pricing
+            activeSection="combos"
+            onSectionChange={handlePricingSectionChange}
+            initialComboEditId={pendingComboEditId}
+            onInitialComboEditConsumed={handleConsumePendingComboEdit}
+          />
+        );
       case 'sales-import': return <SalesImport />;
       case 'purchase-entry': return <PurchaseEntry />;
       case 'break-even': return <BreakEven />;
@@ -608,12 +227,15 @@ const AppContent: React.FC<AppContentProps> = ({ onLogout, bgColor, onBgColorCha
       case 'plans': return <PlansPricing />;
       case 'my-plan': return <MyPlan />;
       case 'backup-system': return <BackupSystem />;
-      case 'integrations': return <Integrations setActiveTab={setActiveTab} />;
+      case 'integrations': return <Integrations setActiveTab={navigateTab} />;
       default: return <Dashboard />;
     }
   };
 
   const getTabLabel = (tab: string) => {
+    if (tab === 'pricing') {
+      return pricingSection === 'combos' ? 'Precificação • Combos' : 'Precificação';
+    }
     const map: Record<string, string> = {
       dashboard: 'Dashboard',
       collaborators: 'Colaboradores',
@@ -624,12 +246,13 @@ const AppContent: React.FC<AppContentProps> = ({ onLogout, bgColor, onBgColorCha
       billing: 'Faturamento',
       dna: 'CFI da Empresa',
       ingredients: 'Insumos / Receitas',
+      'catalog-central': 'Cardápio',
       products: 'Ficha Técnica (CMV)',
       pricing: 'Precificação',
       profit: 'Lucro Atual',
       'xande-report': 'Relatório do Xande',
       'buffet-simulator': 'À Vontade / Buffet',
-      combos: 'Combos',
+      combos: 'Precificação • Combos',
       'sales-import': 'Integrar Vendas',
       integrations: 'Integrações',
       'purchase-entry': 'Entrada de Compras',
@@ -671,7 +294,7 @@ const AppContent: React.FC<AppContentProps> = ({ onLogout, bgColor, onBgColorCha
 
       <Sidebar 
         activeTab={activeTab} 
-        setActiveTab={setActiveTab} 
+        setActiveTab={navigateTab} 
         onLogout={onLogout} 
         bgColor={bgColor}
         onBgColorChange={onBgColorChange}
@@ -704,7 +327,7 @@ const AppContent: React.FC<AppContentProps> = ({ onLogout, bgColor, onBgColorCha
               </div>
               <button
                 id="btn-ver-planos"
-                onClick={() => setActiveTab('plans')}
+                onClick={() => navigateTab('plans')}
                 className="bg-brand-yellow hover:bg-yellow-400 text-slate-950 font-bold px-4 py-2.5 rounded-lg text-xs uppercase tracking-wider shadow-md shrink-0 transition"
               >
                 Ver Planos
@@ -715,9 +338,9 @@ const AppContent: React.FC<AppContentProps> = ({ onLogout, bgColor, onBgColorCha
         </div>
         <GlobalFooter />
       </main>
-      <FloatingChat activeTab={activeTab} />
+      <FloatingChat activeTab={activeTab === 'pricing' && pricingSection === 'combos' ? 'combos' : activeTab} />
       <XandePanel isOpen={showGlobalXande} onClose={() => setShowGlobalXande(false)} />
-      <OnboardingModal setActiveTab={setActiveTab} />
+      <OnboardingModal setActiveTab={navigateTab} />
     </div>
   );
 };
@@ -1330,7 +953,13 @@ const App: React.FC = () => {
         switch (type) {
             case 'ingredients': newData.ingredients = [...source.ingredients]; break;
             case 'products': newData.products = [...source.products]; break;
-            case 'combos': newData.combos = [...source.combos]; break;
+            case 'combos':
+              newData.combos = [...source.combos];
+              newData.comboCategories = resolveComboCategories({
+                stateCategories: source.comboCategories || newData.comboCategories,
+                combos: source.combos,
+              });
+              break;
             case 'expenses': newData.expenses = [...source.expenses]; break;
             case 'categories': 
                 newData.categories = [...source.categories];
@@ -1769,35 +1398,34 @@ const App: React.FC = () => {
       {/* RENDER CHANNELS */}
       {!selectedStoreId ? (
         <div className="flex flex-col min-h-screen">
-          {/* If not Admin, let user have their own signout in StoreSelector header */}
-          {profile?.role !== 'admin' && (
-            <div className="bg-slate-950 text-white py-4 px-8 border-b border-slate-900 flex justify-between items-center">
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] font-black uppercase tracking-widest bg-brand-red/10 border border-brand-red/35 px-2.5 py-0.5 rounded text-brand-red">Fidelidade</span>
-                <span className="text-xs text-slate-400 font-bold">PRO {user.email}</span>
-              </div>
-              <button
-                onClick={() => signOut()}
-                className="flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-850 px-3.5 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wide transition"
-              >
-                <LogOut className="h-3.5 w-3.5" /> Sair
-              </button>
-            </div>
-          )}
-
           <div className="flex-1">
             <StoreList 
               stores={stores}
-              onSelectStore={(id) => setSelectedStoreId(id)} 
+              onSelectStore={(id) => {
+                try {
+                  localStorage.setItem('cb_last_selected_store_id', id);
+                } catch {}
+                setSelectedStoreId(id);
+              }} 
               onAddStore={handleAddStore}
               onUpdateStore={handleUpdateStore}
               onDeleteStore={handleDeleteStore}
               onReplicate={handleReplicate}
               bgPatternEnabled={bgPatternEnabled}
               onBgPatternToggle={handleBgPatternToggle}
+              userEmail={user.email}
+              userRoleLabel={profile?.role === 'admin' ? 'Admin' : 'PRO'}
+              onSignOut={() => signOut()}
+              lastSelectedStoreId={(() => {
+                try {
+                  return localStorage.getItem('cb_last_selected_store_id');
+                } catch {
+                  return null;
+                }
+              })()}
             />
           </div>
-          <div className="bg-[var(--app-bg)] transition-colors duration-500">
+          <div className="bg-[#e8f3f6] dark:bg-slate-950 transition-colors duration-500">
             <GlobalFooter />
           </div>
           <UpdateNotification />

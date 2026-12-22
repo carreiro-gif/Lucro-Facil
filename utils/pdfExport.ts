@@ -1,8 +1,67 @@
 import jsPDF from 'jspdf';
 import autoTable, { UserOptions } from 'jspdf-autotable';
-import { Product, Combo, Ingredient, Expense, MonthlyData, CfiConfig, PlatformConfig, MenuCategory, SalesTransaction, CategoryRankingItem, RealtimeMonthMetrics } from '../types';
+import { Product, Combo, Ingredient, IngredientCategory, Expense, MonthlyData, CfiConfig, PlatformConfig, MenuCategory, SalesTransaction, CategoryRankingItem, RealtimeMonthMetrics } from '../types';
 import { isJuridicaExpense } from './expenseUtils';
-import { computeProductPricingSnapshot } from '../components/pricing/pricingCalc';
+import { calculateStorePrice, computeProductPricingSnapshot } from '../components/pricing/pricingCalc';
+import { calculateComboCmv, resolveComboProfitMargin } from '../components/pricing/comboPricingAdapter';
+import {
+  convertRecipeQuantity,
+  resolveProductCategory,
+  resolveProductYield,
+} from '../services/catalogAdapter';
+
+export function buildProductFichaPdfRow(params: {
+  item: { ingredientId: string; quantity: number; recipeUnit?: Ingredient['unit'] };
+  ingredients: Ingredient[];
+  getIngredientRealCost: (ing: Ingredient) => number;
+  productYield?: Pick<Product, 'yieldQuantity' | 'yieldUnit'>;
+}): {
+  ingredientName: string;
+  qtyLabel: string;
+  unitCost: number;
+  itemCost: number | null;
+  isCompatible: boolean;
+  isYieldValid: boolean;
+} {
+  const { item, ingredients, getIngredientRealCost, productYield } = params;
+  const ing = (ingredients || []).find(i => i.id === item.ingredientId);
+  if (!ing) {
+    return {
+      ingredientName: 'Item não identificado',
+      qtyLabel: `${item.quantity}`,
+      unitCost: 0,
+      itemCost: null,
+      isCompatible: false,
+      isYieldValid: true,
+    };
+  }
+
+  const unitCost = getIngredientRealCost(ing);
+  const displayUnit = item.recipeUnit || ing.unit;
+  const conv = convertRecipeQuantity(item.quantity, item.recipeUnit, ing.unit);
+  const resolvedYield = resolveProductYield(productYield || {});
+
+  if (!conv.isCompatible || !resolvedYield.isValid) {
+    return {
+      ingredientName: ing.name,
+      qtyLabel: `${item.quantity} ${displayUnit}`,
+      unitCost,
+      itemCost: null,
+      isCompatible: conv.isCompatible,
+      isYieldValid: resolvedYield.isValid,
+    };
+  }
+
+  const normalizedQty = conv.convertedQuantity / resolvedYield.divisor;
+  return {
+    ingredientName: ing.name,
+    qtyLabel: `${item.quantity} ${displayUnit}`,
+    unitCost,
+    itemCost: unitCost * normalizedQty,
+    isCompatible: true,
+    isYieldValid: true,
+  };
+}
 
 // Formatters
 export const formatCurrency = (val: number): string => {
@@ -145,9 +204,10 @@ export const exportPricingReport = (params: {
   groups['Sem Categoria'] = [];
 
   (products || []).forEach(p => {
-    const resolvedCat = groups[p.category] 
-      ? p.category 
-      : (sortedCategories.find(c => c.id === p.category)?.name || 'Sem Categoria');
+    const resolvedCatInfo = resolveProductCategory(p, sortedCategories);
+    const resolvedCat = resolvedCatInfo.isRegistered && groups[resolvedCatInfo.categoryName]
+      ? resolvedCatInfo.categoryName
+      : (groups[p.category] ? p.category : 'Sem Categoria');
     if (groups[resolvedCat]) groups[resolvedCat].push(p);
     else groups['Sem Categoria'].push(p);
   });
@@ -311,8 +371,23 @@ export const exportProfitReport = (params: {
   products: Product[];
   combos: Combo[];
   getProductCMV: (prod: Product) => number;
+  ingredients?: Ingredient[];
+  ingredientCategories?: IngredientCategory[];
+  getIngredientRealCost?: (ing: Ingredient) => number;
+  defaultComboProfitMargin?: number;
 }) => {
-  const { storeName, totalCfiPercent, menuCategories, products, combos, getProductCMV } = params;
+  const {
+    storeName,
+    totalCfiPercent,
+    menuCategories,
+    products,
+    combos,
+    getProductCMV,
+    ingredients,
+    ingredientCategories,
+    getIngredientRealCost,
+    defaultComboProfitMargin,
+  } = params;
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
 
   const startY = drawDocumentHeader(
@@ -322,37 +397,26 @@ export const exportProfitReport = (params: {
     [`CFI Total Integrado: ${formatPct(totalCfiPercent)} • Análise de Rentabilidade Real e Preços Praticados`]
   );
 
-  const getComboCMV = (combo: Combo) => {
-    let cmvCombo = 0;
-    const itemCosts: number[] = [];
-    (combo.items || []).forEach(item => {
-      const prod = (products || []).find(p => p.id === item.productId);
-      itemCosts.push(prod ? getProductCMV(prod) * item.quantity : 0);
+  const getComboCMV = (combo: Combo) =>
+    calculateComboCmv({
+      combo,
+      products: products || [],
+      getProductCMV,
+      ingredients,
+      ingredientCategories,
+      getIngredientRealCost,
     });
-
-    if (combo.type === 'free_choice') {
-      const sortedCosts = [...itemCosts].sort((a, b) => b - a);
-      const freeChoiceCount = combo.freeChoiceCount || 2;
-      cmvCombo = sortedCosts.slice(0, freeChoiceCount).reduce((acc, val) => acc + val, 0);
-    } else {
-      cmvCombo = itemCosts.reduce((acc, val) => acc + val, 0);
-    }
-    cmvCombo += (combo.customPackagingCost || 0);
-    return cmvCombo;
-  };
 
   const getProductSuggestedPrice = (product: Product) => {
     const cmv = getProductCMV(product);
     const margin = product.pricing?.profitMargin !== undefined ? product.pricing.profitMargin : 20;
-    const totalDeductions = (totalCfiPercent + margin) / 100;
-    if (totalDeductions >= 1) return 0;
-    return cmv / (1 - totalDeductions);
+    return calculateStorePrice(cmv, totalCfiPercent, margin);
   };
 
   const getComboSuggestedPrice = (combo: Combo) => {
     const cmv = getComboCMV(combo);
-    const deductions = (totalCfiPercent + combo.profitMargin) / 100;
-    return deductions < 1 ? cmv / (1 - deductions) : 0;
+    const margin = resolveComboProfitMargin(combo, defaultComboProfitMargin);
+    return calculateStorePrice(cmv, totalCfiPercent, margin);
   };
 
   const sortedCategories = [...(menuCategories || [])].sort((a, b) => a.order - b.order);
@@ -363,9 +427,10 @@ export const exportProfitReport = (params: {
   groups['Padrão'] = [];
 
   (products || []).forEach(p => {
-    const resolvedCat = groups[p.category] 
-      ? p.category 
-      : (sortedCategories.find(c => c.id === p.category)?.name || 'Sem Categoria');
+    const resolvedCatInfo = resolveProductCategory(p, sortedCategories);
+    const resolvedCat = resolvedCatInfo.isRegistered && groups[resolvedCatInfo.categoryName]
+      ? resolvedCatInfo.categoryName
+      : (groups[p.category] ? p.category : 'Sem Categoria');
     if (groups[resolvedCat]) groups[resolvedCat].push({ type: 'product', data: p });
     else groups['Sem Categoria'].push({ type: 'product', data: p });
   });
@@ -619,12 +684,17 @@ export const exportProductsReport = (params: {
 
   (products || []).forEach((prod, pIdx) => {
     const totalCmv = getProductCMV(prod);
-    const catName = getCatName(prod.category);
+    const catName = resolveProductCategory(prod, menuCategories).categoryName;
+    const resolvedYield = resolveProductYield(prod);
+    const yieldLabel =
+      resolvedYield.hasExplicitYield && resolvedYield.isValid
+        ? `  •  Rendimento: ${resolvedYield.yieldQuantity}${resolvedYield.yieldUnit ? ` ${resolvedYield.yieldUnit}` : ''}`
+        : '';
 
     // Product Title Row
     tableBody.push([
       {
-        content: `${pIdx + 1}. ${prod.name.toUpperCase()}  •  Categoria: ${catName}  •  CMV Total: ${formatCurrency(totalCmv)}`,
+        content: `${pIdx + 1}. ${prod.name.toUpperCase()}  •  Categoria: ${catName}${yieldLabel}  •  CMV Total: ${formatCurrency(totalCmv)}`,
         colSpan: 4,
         styles: {
           fillColor: [26, 26, 46],
@@ -650,15 +720,18 @@ export const exportProductsReport = (params: {
       ]);
     } else {
       prod.ingredients.forEach(item => {
-        const ing = (ingredients || []).find(i => i.id === item.ingredientId);
-        const unitCost = ing ? getIngredientRealCost(ing) : 0;
-        const itemCost = unitCost * item.quantity;
+        const row = buildProductFichaPdfRow({
+          item,
+          ingredients: ingredients || [],
+          getIngredientRealCost,
+          productYield: prod,
+        });
 
         tableBody.push([
-          ing ? ing.name : 'Item não identificado',
-          `${item.quantity} ${ing ? ing.unit : ''}`,
-          formatCurrency(unitCost),
-          formatCurrency(itemCost)
+          row.ingredientName,
+          row.qtyLabel,
+          formatCurrency(row.unitCost),
+          row.itemCost !== null ? formatCurrency(row.itemCost) : '—'
         ]);
       });
     }
@@ -1090,8 +1163,22 @@ export const exportCombosReport = (params: {
   products: Product[];
   totalCfiPercent: number;
   getProductCMV: (prod: Product) => number;
+  ingredients?: Ingredient[];
+  ingredientCategories?: IngredientCategory[];
+  getIngredientRealCost?: (ing: Ingredient) => number;
+  defaultComboProfitMargin?: number;
 }) => {
-  const { storeName, combos, products, totalCfiPercent, getProductCMV } = params;
+  const {
+    storeName,
+    combos,
+    products,
+    totalCfiPercent,
+    getProductCMV,
+    ingredients,
+    ingredientCategories,
+    getIngredientRealCost,
+    defaultComboProfitMargin,
+  } = params;
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
 
   const startY = drawDocumentHeader(
@@ -1101,29 +1188,20 @@ export const exportCombosReport = (params: {
     [`Total de Combos Cadastrados: ${combos.length} • CFI Integrado: ${formatPct(totalCfiPercent)}`]
   );
 
-  const getComboCMV = (combo: Combo) => {
-    let cmvCombo = 0;
-    const itemCosts: number[] = [];
-    (combo.items || []).forEach(item => {
-      const prod = (products || []).find(p => p.id === item.productId);
-      itemCosts.push(prod ? getProductCMV(prod) * item.quantity : 0);
+  const getComboCMV = (combo: Combo) =>
+    calculateComboCmv({
+      combo,
+      products: products || [],
+      getProductCMV,
+      ingredients,
+      ingredientCategories,
+      getIngredientRealCost,
     });
-
-    if (combo.type === 'free_choice') {
-      const sortedCosts = [...itemCosts].sort((a, b) => b - a);
-      const freeChoiceCount = combo.freeChoiceCount || 2;
-      cmvCombo = sortedCosts.slice(0, freeChoiceCount).reduce((acc, val) => acc + val, 0);
-    } else {
-      cmvCombo = itemCosts.reduce((acc, val) => acc + val, 0);
-    }
-    cmvCombo += (combo.customPackagingCost || 0);
-    return cmvCombo;
-  };
 
   const getComboMinPrice = (combo: Combo) => {
     const cmv = getComboCMV(combo);
-    const deductions = (totalCfiPercent + combo.profitMargin) / 100;
-    return deductions < 1 ? cmv / (1 - deductions) : 0;
+    const margin = resolveComboProfitMargin(combo, defaultComboProfitMargin);
+    return calculateStorePrice(cmv, totalCfiPercent, margin);
   };
 
   const tableBody = (combos || []).map((c, idx) => {

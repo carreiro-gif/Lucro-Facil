@@ -5,6 +5,104 @@ import { Product } from '../types';
 import { Plus, Trash, Edit2, Edit3, Search, FileText, X, ChefHat, HelpCircle, ChevronUp, ChevronDown, ListOrdered, Settings, Check, Info, Printer, Copy, AlertTriangle, Sparkles, CheckCircle2, RotateCcw, ArrowRight } from 'lucide-react';
 import { ExportReportButton } from '../components/ExportReportButton';
 import { exportProductsReport } from '../utils/pdfExport';
+import {
+  convertRecipeQuantity,
+  ResolvedCatalogProduct,
+  resolveProductCategory,
+  resolveProductYield,
+} from '../services/catalogAdapter';
+import { Ingredient, ProductIngredient } from '../types';
+
+export function resolveProductRowSubtitle(
+  resolved: ResolvedCatalogProduct,
+  ingredientsCount: number
+): string {
+  const yieldSuffix = resolved.yield.hasExplicitYield
+    ? ` · rendimento ${resolved.yield.yieldQuantity}${resolved.yield.yieldUnit ? ` ${resolved.yield.yieldUnit}` : ''}`
+    : '';
+
+  if (resolved.integrity.status === 'pending_review') {
+    if (resolved.integrity.hasPendingImportReview) {
+      return 'Importado · aguardando revisão';
+    }
+    return 'Sem ficha técnica · aguardando classificação';
+  }
+
+  if (resolved.compositionMode === 'simple_resale') {
+    if (!resolved.cost.hasValidCost || resolved.integrity.status === 'pending_cost') {
+      return 'Revenda direta · custo pendente';
+    }
+    if (resolved.integrity.status === 'partial') {
+      return 'Revenda direta · cadastro parcial';
+    }
+    return 'Revenda direta (custo unitário)';
+  }
+
+  if (!resolved.cost.hasValidCost || resolved.integrity.status === 'pending_cost') {
+    if (!resolved.yield.isValid) {
+      return 'Rendimento inválido · revise a ficha';
+    }
+    const pf = resolved.integrity.pendingFields;
+    if (pf.includes('ficha_empty')) {
+      return 'Sem ficha técnica válida';
+    }
+    if (
+      pf.includes('missing_ingredients') ||
+      pf.includes('invalid_quantity') ||
+      pf.includes('incompatible_unit') ||
+      pf.includes('invalid_ingredient_cost') ||
+      pf.includes('invalid_sub_recipe') ||
+      pf.includes('circular_sub_recipe') ||
+      pf.includes('sub_recipe_normalization_unsupported')
+    ) {
+      return 'Ficha incompleta ou inválida';
+    }
+    return 'Custo pendente';
+  }
+
+  const baseCount = `${ingredientsCount} ${ingredientsCount === 1 ? 'insumo' : 'insumos'} na receita${yieldSuffix}`;
+  if (resolved.integrity.status === 'partial') {
+    return `${baseCount} · cadastro parcial`;
+  }
+  return baseCount;
+}
+
+export function computeRecipeLineSubtotal(params: {
+  item: ProductIngredient;
+  ingredient: Ingredient;
+  unitCost: number;
+  productYield?: Pick<Product, 'yieldQuantity' | 'yieldUnit'>;
+}): {
+  displayUnit: string;
+  isCompatible: boolean;
+  isYieldValid: boolean;
+  effectiveQuantity: number;
+  subtotal: number | null;
+} {
+  const { item, ingredient, unitCost, productYield } = params;
+  const displayUnit = item.recipeUnit || ingredient.unit;
+  const conv = convertRecipeQuantity(item.quantity, item.recipeUnit, ingredient.unit);
+  const resolvedYield = resolveProductYield(productYield || {});
+
+  if (!conv.isCompatible || !resolvedYield.isValid) {
+    return {
+      displayUnit,
+      isCompatible: conv.isCompatible,
+      isYieldValid: resolvedYield.isValid,
+      effectiveQuantity: 0,
+      subtotal: null,
+    };
+  }
+
+  const effectiveQuantity = conv.convertedQuantity / resolvedYield.divisor;
+  return {
+    displayUnit,
+    isCompatible: true,
+    isYieldValid: true,
+    effectiveQuantity,
+    subtotal: unitCost * effectiveQuantity,
+  };
+}
 
 const Products: React.FC = () => {
   const { 
@@ -20,8 +118,10 @@ const Products: React.FC = () => {
     deleteMenuCategory,
     reorderMenuCategory,
     getProductCMV, 
+    resolveCatalogProductItem,
     getIngredientRealCost,
     getSortedProducts,
+    defaultProductProfitMargin,
     storeInfo
   } = useApp();
 
@@ -200,7 +300,10 @@ const Products: React.FC = () => {
 
     (sortedProducts || []).forEach(p => {
         if (p.name.toLowerCase().includes(term)) {
-            const resolvedCategoryName = groups[p.category] ? p.category : (sortedCategories.find(c => c.id === p.category)?.name || 'Sem Categoria');
+            const resolvedCat = resolveProductCategory(p, sortedCategories);
+            const resolvedCategoryName = resolvedCat.isRegistered && groups[resolvedCat.categoryName]
+              ? resolvedCat.categoryName
+              : (groups[p.category] ? p.category : 'Sem Categoria');
             if (groups[resolvedCategoryName]) groups[resolvedCategoryName].push(p);
             else groups['Sem Categoria'].push(p);
         }
@@ -218,12 +321,13 @@ const Products: React.FC = () => {
 
   const openRecipeModal = (prod: Product) => {
     const currentProd = products.find(p => p.id === prod.id) || prod;
+    const resolvedCat = resolveProductCategory(currentProd, sortedCategories);
     setEditingProduct({
       ...currentProd,
       ingredients: (currentProd.ingredients || []).map(ing => ({ ...ing }))
     });
     setProdName(currentProd.name);
-    setProdCategory(currentProd.category);
+    setProdCategory(resolvedCat.matchedBy !== 'missing' ? resolvedCat.categoryName : currentProd.category);
     setIsModalOpen(true);
   };
 
@@ -233,7 +337,7 @@ const Products: React.FC = () => {
       id: Date.now().toString() + Math.random().toString(36).substring(2, 9),
       name: `${prod.name} (Cópia)`,
       ingredients: (prod.ingredients || []).map(ing => ({
-        ingredientId: ing.ingredientId,
+        ...ing,
         quantity: Number(ing.quantity) || 0
       })),
       pricing: prod.pricing ? JSON.parse(JSON.stringify(prod.pricing)) : undefined,
@@ -245,10 +349,13 @@ const Products: React.FC = () => {
     e.preventDefault();
     if (!prodName) return;
 
+    const matchedCat = sortedCategories.find(c => c.name === prodCategory);
+
     if (editingProduct) {
       updateProduct(editingProduct.id, { 
         name: prodName, 
         category: prodCategory,
+        categoryId: matchedCat?.id,
         ingredients: (editingProduct.ingredients || []).map(ing => ({ ...ing }))
       });
     } else {
@@ -256,7 +363,9 @@ const Products: React.FC = () => {
         id: Date.now().toString(),
         name: prodName,
         category: prodCategory,
+        ...(matchedCat ? { categoryId: matchedCat.id } : {}),
         ingredients: [],
+        pricing: { profitMargin: defaultProductProfitMargin ?? 20 },
         order: 0
       });
     }
@@ -484,7 +593,12 @@ const Products: React.FC = () => {
                                           <tr><td colSpan={5} className="px-6 py-8 text-center text-gray-400 italic text-xs">Nenhum item nesta categoria.</td></tr>
                                       ) : (
                                           groupItems.map((prod, pIdx) => {
-                                              const cmv = getProductCMV(prod);
+                                              const resolved = resolveCatalogProductItem(prod);
+                                              const cmv = resolved.cost.hasValidCost ? resolved.cost.unitCmv : 0;
+                                              const subtitleText = resolveProductRowSubtitle(
+                                                resolved,
+                                                (prod.ingredients || []).length
+                                              );
                                               return (
                                                   <tr key={prod.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/50 transition group">
                                                       <td className="px-4 py-3 text-center">
@@ -515,7 +629,7 @@ const Products: React.FC = () => {
                                                       </td>
                                                       <td className="px-6 py-3">
                                                           <div className="font-bold text-gray-900 dark:text-white text-base">{prod.name}</div>
-                                                          <div className="text-[10px] text-gray-400">{(prod.ingredients || []).length} insumos na receita</div>
+                                                          <div className="text-[10px] text-gray-400">{subtitleText}</div>
                                                       </td>
                                                       <td className="px-6 py-3 text-right font-mono font-bold text-brand-red">R$ {cmv.toFixed(2)}</td>
                                                       <td className="px-6 py-3">
@@ -628,13 +742,14 @@ const Products: React.FC = () => {
          {selectedProductIds.map(id => {
            const prod = products.find(p => p.id === id);
            if (!prod) return null;
-           const cmv = getProductCMV(prod);
+           const resolvedPrint = resolveCatalogProductItem(prod);
+           const cmv = resolvedPrint.cost.hasValidCost ? resolvedPrint.cost.unitCmv : 0;
            return (
              <div key={prod.id} className="break-inside-avoid mb-8 border border-gray-300 p-6 rounded-lg">
                <div className="flex justify-between items-center border-b border-gray-300 pb-4 mb-4">
                  <div>
                    <h2 className="text-2xl font-black uppercase">{prod.name}</h2>
-                   <p className="text-sm text-gray-500 uppercase tracking-widest">{prod.category}</p>
+                   <p className="text-sm text-gray-500 uppercase tracking-widest">{resolvedPrint.category.categoryName}</p>
                  </div>
                  <div className="text-right">
                    <p className="text-xs text-gray-500 uppercase font-bold">Custo Total (CMV)</p>
@@ -656,12 +771,20 @@ const Products: React.FC = () => {
                      const ingInfo = ingredients.find(i => i.id === item.ingredientId);
                      if (!ingInfo) return null;
                      const unitCost = getIngredientRealCost(ingInfo);
+                     const lineDisplay = computeRecipeLineSubtotal({
+                       item,
+                       ingredient: ingInfo,
+                       unitCost,
+                       productYield: prod,
+                     });
                      return (
                        <tr key={idx}>
                          <td className="py-2 font-bold text-xs uppercase">{ingInfo.name}</td>
-                         <td className="py-2 text-center text-xs">{ingInfo.unit}</td>
+                         <td className="py-2 text-center text-xs">{lineDisplay.displayUnit}</td>
                          <td className="py-2 text-center text-xs">{item.quantity}</td>
-                         <td className="py-2 text-right font-mono text-xs">R$ {(unitCost * item.quantity).toFixed(2)}</td>
+                         <td className="py-2 text-right font-mono text-xs">
+                           {lineDisplay.subtotal !== null ? `R$ ${lineDisplay.subtotal.toFixed(2)}` : '—'}
+                         </td>
                        </tr>
                      );
                    })}
@@ -777,10 +900,16 @@ const Products: React.FC = () => {
                                        const ingInfo = ingredients.find(i => i.id === item.ingredientId);
                                        if(!ingInfo) return null;
                                        const unitCost = getIngredientRealCost(ingInfo);
+                                       const lineDisplay = computeRecipeLineSubtotal({
+                                         item,
+                                         ingredient: ingInfo,
+                                         unitCost,
+                                         productYield: editingProduct,
+                                       });
                                        return (
                                           <tr key={idx} className="hover:bg-gray-50 dark:hover:bg-gray-800/30 transition">
                                              <td className="px-5 py-3 font-bold text-gray-800 dark:text-gray-200 uppercase text-[11px] truncate max-w-[150px]">{ingInfo.name}</td>
-                                             <td className="px-5 py-3 text-center text-gray-500 font-bold text-[11px]">{ingInfo.unit}</td>
+                                             <td className="px-5 py-3 text-center text-gray-500 font-bold text-[11px]">{lineDisplay.displayUnit}</td>
                                              <td className="px-5 py-3 text-center">
                                                 <input 
                                                   type="number" 
@@ -790,7 +919,9 @@ const Products: React.FC = () => {
                                                   className="bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-gray-900 dark:text-white w-20 text-center rounded-lg p-1.5 text-sm font-black focus:border-brand-red outline-none" 
                                                 />
                                              </td>
-                                             <td className="px-5 py-3 text-right font-black text-gray-900 dark:text-white font-mono text-sm">R$ {(unitCost * item.quantity).toFixed(2)}</td>
+                                             <td className="px-5 py-3 text-right font-black text-gray-900 dark:text-white font-mono text-sm">
+                                               {lineDisplay.subtotal !== null ? `R$ ${lineDisplay.subtotal.toFixed(2)}` : '—'}
+                                             </td>
                                              <td className="px-5 py-3 text-center">
                                                 <button onClick={() => removeProductIngredient(idx)} className="text-gray-300 hover:text-red-500 transition-colors p-1.5" aria-label="Excluir"><Trash size={14} /></button>
                                              </td>

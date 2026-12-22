@@ -452,6 +452,20 @@ export const DEFAULT_COLLABORATOR_ROLES_BY_CATEGORY: Record<string, string[]> = 
   ]
 };
 
+export const ESSENTIAL_COMBO_CATEGORIES: string[] = ['Padrão', 'Dados Importados'];
+
+export const DEFAULT_COMBO_CATEGORIES: string[] = [
+  'Padrão',
+  'Dados Importados',
+  'Família',
+  'Casal',
+  'Promoções',
+  'Individuais',
+];
+
+export const DEFAULT_PRODUCT_PROFIT_MARGIN = 20;
+export const DEFAULT_COMBO_PROFIT_MARGIN = 15;
+
 export const INITIAL_STATE: GlobalState = {
 
   storeInfo: { id: '1', name: 'ESPAÇO CARREIRO LANCHES', address: 'RUA DAS PÉROLAS, 490' },
@@ -459,6 +473,9 @@ export const INITIAL_STATE: GlobalState = {
   products: PRODUCTS_DATA,
   menuCategories: INITIAL_MENU_CATEGORIES,
   combos: [],
+  comboCategories: [...DEFAULT_COMBO_CATEGORIES],
+  defaultProductProfitMargin: DEFAULT_PRODUCT_PROFIT_MARGIN,
+  defaultComboProfitMargin: DEFAULT_COMBO_PROFIT_MARGIN,
   expenses: [
     { id: 'exp1', month: '2024-01', description: 'SISTEMA SAIPOS', value: 239, category: 'Sistemas', paid: true },
     { id: 'exp2', month: '2024-01', description: 'CANVA', value: 35, category: 'Marketing', paid: true },
@@ -548,6 +565,10 @@ export const EMPTY_STATE: GlobalState = {
   ingredients: [],
   products: [],
   menuCategories: INITIAL_MENU_CATEGORIES,
+  combos: [],
+  comboCategories: [...DEFAULT_COMBO_CATEGORIES],
+  defaultProductProfitMargin: DEFAULT_PRODUCT_PROFIT_MARGIN,
+  defaultComboProfitMargin: DEFAULT_COMBO_PROFIT_MARGIN,
   expenses: [],
   monthlyRevenue: [],
   cfi: {

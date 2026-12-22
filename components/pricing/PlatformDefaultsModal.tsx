@@ -23,6 +23,12 @@ interface PlatformDefaultsModalProps {
   onClose: () => void;
   platformConfig: PlatformConfig;
   updatePlatformConfig: (cfg: Partial<PlatformConfig>) => void;
+  defaultProductProfitMargin?: number;
+  defaultComboProfitMargin?: number;
+  onUpdateDefaultMargins?: (margins: {
+    productMargin?: number;
+    comboMargin?: number;
+  }) => void;
 }
 
 const CAMPAIGN_IDS: Array<Exclude<Food99CampaignId, 'none'>> = ['off_30', 'off_40', 'off_50'];
@@ -59,6 +65,9 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
   onClose,
   platformConfig,
   updatePlatformConfig,
+  defaultProductProfitMargin = 20,
+  defaultComboProfitMargin = 15,
+  onUpdateDefaultMargins,
 }) => {
   useEffect(() => {
     if (!isOpen) return;
@@ -249,9 +258,109 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
           <div className="flex items-start gap-3 p-3.5 rounded-xl bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-800 text-xs text-gray-600 dark:text-gray-300">
             <Info size={16} className="text-brand-red shrink-0 mt-0.5" />
             <p className="leading-relaxed">
-              Alterações aqui atualizam automaticamente os produtos da loja ativa que herdam o padrão global. Produtos com taxa editada individualmente mantêm seu próprio valor até serem restaurados.
+              Alterações nas taxas de marketplace atualizam automaticamente os itens que herdam o padrão global da loja. Já as margens padrão valem exclusivamente para novos cadastros, sem sobrescrever produtos ou combos existentes.
             </p>
           </div>
+
+          {onUpdateDefaultMargins && (
+            <div
+              data-testid="global-default-margins-section"
+              className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-950/60 p-5 space-y-4"
+            >
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-gray-100 dark:border-gray-800">
+                <div>
+                  <div className="flex items-center gap-1.5">
+                    <h4 className="text-sm font-bold text-gray-900 dark:text-white">
+                      Margens Padrão de Novos Cadastros
+                    </h4>
+                    <ContextualHelp
+                      testId="global-modal-help-default-margins"
+                      title="Margens padrão iniciais"
+                      text="Define a meta de lucro inicial sugerida ao cadastrar um novo produto ou combo nesta loja. Itens já cadastrados preservam suas margens e preços praticados."
+                    />
+                  </div>
+                  <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
+                    Aplicadas somente a novos produtos e combos criados a partir de agora.
+                  </p>
+                </div>
+                <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/40 text-[10px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300 shrink-0">
+                  Não altera itens já cadastrados
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <div className="flex items-center gap-1 mb-1">
+                    <label
+                      htmlFor="global-default-product-margin-input"
+                      className="text-xs font-medium text-gray-600 dark:text-gray-400"
+                    >
+                      Margem padrão de Produtos novos (%)
+                    </label>
+                    <ContextualHelp
+                      testId="global-margin-help-product"
+                      title="Margem padrão de Produtos novos"
+                      text="Valor inicial preenchido ao criar um novo produto na Ficha Técnica (padrão inicial: 20%). Não altera produtos já existentes."
+                    />
+                  </div>
+                  <input
+                    id="global-default-product-margin-input"
+                    data-testid="global-default-product-margin"
+                    type="number"
+                    step="0.5"
+                    min="0"
+                    max="95"
+                    value={
+                      Number.isFinite(defaultProductProfitMargin)
+                        ? defaultProductProfitMargin
+                        : 20
+                    }
+                    onChange={(e) =>
+                      onUpdateDefaultMargins({
+                        productMargin: Math.min(95, parseNum(e.target.value)),
+                      })
+                    }
+                    className="w-full bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg px-3 py-2 text-sm font-bold tabular-nums text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-red/30 focus:border-brand-red transition-colors"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex items-center gap-1 mb-1">
+                    <label
+                      htmlFor="global-default-combo-margin-input"
+                      className="text-xs font-medium text-gray-600 dark:text-gray-400"
+                    >
+                      Margem padrão de Combos novos (%)
+                    </label>
+                    <ContextualHelp
+                      testId="global-margin-help-combo"
+                      title="Margem padrão de Combos novos"
+                      text="Valor inicial preenchido ao montar um novo combo na Precificação (padrão inicial: 15%). Não altera combos já existentes."
+                    />
+                  </div>
+                  <input
+                    id="global-default-combo-margin-input"
+                    data-testid="global-default-combo-margin"
+                    type="number"
+                    step="0.5"
+                    min="0"
+                    max="95"
+                    value={
+                      Number.isFinite(defaultComboProfitMargin)
+                        ? defaultComboProfitMargin
+                        : 15
+                    }
+                    onChange={(e) =>
+                      onUpdateDefaultMargins({
+                        comboMargin: Math.min(95, parseNum(e.target.value)),
+                      })
+                    }
+                    className="w-full bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg px-3 py-2 text-sm font-bold tabular-nums text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-red/30 focus:border-brand-red transition-colors"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {/* iFood */}

@@ -90,6 +90,7 @@ const SalesImport: React.FC = () => {
     products, 
     combos = [],
     getProductCMV, 
+    getComboCMV,
     calculateTotalCfiPercent,
     salesTransactions = [],
     addSalesTransaction,
@@ -141,29 +142,6 @@ const SalesImport: React.FC = () => {
   };
 
   const totalCfiPercent = calculateTotalCfiPercent();
-
-  const getComboCMV = React.useCallback((combo: any) => {
-    let cmvCombo = 0;
-    const itemCosts: number[] = [];
-    
-    (combo.items || []).forEach((item: any) => {
-        const prod = (products || []).find(p => p.id === item.productId);
-        if (prod) {
-            itemCosts.push(getProductCMV(prod) * item.quantity);
-        } else {
-            itemCosts.push(0);
-        }
-    });
-
-    if (combo.type === 'free_choice') {
-      const avgCost = itemCosts.length > 0 ? (itemCosts.reduce((acc, val) => acc + val, 0) / itemCosts.length) : 0;
-      const freeChoiceCount = combo.freeChoiceCount || 2;
-      cmvCombo = avgCost * freeChoiceCount;
-    } else {
-      cmvCombo = itemCosts.reduce((acc, val) => acc + val, 0);
-    }
-    return cmvCombo;
-  }, [products, getProductCMV]);
 
   const normalizeName = (name: string) => {
     return name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\w\s-]/gi, '').toLowerCase().trim();

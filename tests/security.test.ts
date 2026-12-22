@@ -299,10 +299,14 @@ test('Tenant isolation: salesDataService, AppContext, and BrendiRealtimeTab isol
   // salesDataService never writes to root sales_data
   assert.doesNotMatch(salesService, /doc\(db,\s*['"]sales_data['"]/);
 
+  const brendiOrdersService = readRepoFile('services/brendiOrdersService.ts');
+
   // Legacy root fallbacks always include where('userId', '==', ...)
   assert.match(salesService, /where\('userId',\s*'==',\s*userId\)/);
-  assert.match(appContext, /where\('userId',\s*'==',\s*activeUserId\)/);
-  assert.match(brendiTab, /where\('userId',\s*'==',\s*activeUserId\)/);
+  assert.match(brendiOrdersService, /where\('userId',\s*'==',\s*userId\)/);
+  assert.match(brendiOrdersService, /String\(rawDoc\.data\.userId\)\s*!==\s*userId/);
+  assert.doesNotMatch(appContext, /collection\(db,\s*['"]brendi_orders['"]\)/);
+  assert.doesNotMatch(brendiTab, /collection\(db,\s*['"]brendi_orders['"]\)/);
 });
 
 test('Legacy migration utility: supports idempotent dryRun & apply without deleting source docs or guessing orphan tenants', async () => {

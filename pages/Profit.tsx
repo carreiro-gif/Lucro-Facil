@@ -7,6 +7,9 @@ import { Product, Combo } from '../types';
 import { ExportReportButton } from '../components/ExportReportButton';
 import { exportProfitReport } from '../utils/pdfExport';
 import { CategorySalesRanking } from '../components/CategorySalesRanking';
+import { calculateStorePrice } from '../components/pricing/pricingCalc';
+import { resolveComboProfitMargin } from '../components/pricing/comboPricingAdapter';
+import { resolveProductCategory, resolveProductPracticedPrices } from '../services/catalogAdapter';
 
 const formatMoney = (value: number) => `R$ ${value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
@@ -25,6 +28,11 @@ const Profit: React.FC = () => {
     updateCombo,
     getSortedProducts,
     getProductCMV,
+    getComboCMV,
+    ingredients,
+    ingredientCategories,
+    getIngredientRealCost,
+    defaultComboProfitMargin,
     storeInfo
   } = useApp();
   const [showHelp, setShowHelp] = useState(false);
@@ -36,43 +44,16 @@ const Profit: React.FC = () => {
   const sortedCategories = useMemo(() => [...(menuCategories || [])].sort((a,b) => a.order - b.order), [menuCategories]);
   const sortedProducts = useMemo(() => getSortedProducts() || [], [getSortedProducts, products]);
 
-  const getComboCMV = (combo: Combo) => {
-    let cmvCombo = 0;
-    const itemCosts: number[] = [];
-    
-    combo.items.forEach(item => {
-        const prod = (products || []).find(p => p.id === item.productId);
-        if (prod) {
-            itemCosts.push(getProductCMV(prod) * item.quantity);
-        } else {
-            itemCosts.push(0);
-        }
-    });
-
-    if (combo.type === 'free_choice') {
-      const sortedCosts = [...itemCosts].sort((a, b) => b - a);
-      const freeChoiceCount = combo.freeChoiceCount || 2;
-      cmvCombo = sortedCosts.slice(0, freeChoiceCount).reduce((acc, val) => acc + val, 0);
-    } else {
-      cmvCombo = itemCosts.reduce((acc, val) => acc + val, 0);
-    }
-
-    cmvCombo += (combo.customPackagingCost || 0);
-    return cmvCombo;
-  };
-
   const getProductSuggestedPrice = (product: Product) => {
     const cmv = getProductCMV(product);
     const margin = product.pricing?.profitMargin !== undefined ? product.pricing.profitMargin : 20;
-    const totalDeductions = (totalCfiPercent + margin) / 100;
-    if (totalDeductions >= 1) return 0;
-    return cmv / (1 - totalDeductions);
+    return calculateStorePrice(cmv, totalCfiPercent, margin);
   };
 
   const getComboSuggestedPrice = (combo: Combo) => {
     const cmv = getComboCMV(combo);
-    const deductions = (totalCfiPercent + combo.profitMargin) / 100;
-    return deductions < 1 ? cmv / (1 - deductions) : 0;
+    const margin = resolveComboProfitMargin(combo, defaultComboProfitMargin);
+    return calculateStorePrice(cmv, totalCfiPercent, margin);
   };
 
   // Grouped by Category in exact order
@@ -84,7 +65,10 @@ const Profit: React.FC = () => {
     groups['Padrão'] = []; // For combos specifically
 
     (sortedProducts || []).forEach((p: Product) => {
-        const resolvedCategoryName = groups[p.category] ? p.category : (sortedCategories.find(c => c.id === p.category)?.name || 'Sem Categoria');
+        const resolvedCat = resolveProductCategory(p, sortedCategories);
+        const resolvedCategoryName = resolvedCat.isRegistered && groups[resolvedCat.categoryName]
+          ? resolvedCat.categoryName
+          : (groups[p.category] ? p.category : 'Sem Categoria');
         if (groups[resolvedCategoryName]) groups[resolvedCategoryName].push({ type: 'product', data: p });
         else groups['Sem Categoria'].push({ type: 'product', data: p });
     });
@@ -158,7 +142,11 @@ const Profit: React.FC = () => {
                   menuCategories: menuCategories || [],
                   products: sortedProducts,
                   combos: combos || [],
-                  getProductCMV
+                  getProductCMV,
+                  ingredients,
+                  ingredientCategories,
+                  getIngredientRealCost,
+                  defaultComboProfitMargin
                 });
               }}
             />
@@ -265,8 +253,11 @@ const Profit: React.FC = () => {
                                             // Handle calculation differently for Product vs Combo
                                             const cmv = isCombo ? getComboCMV(data as Combo) : getProductCMV(data as Product);
                                             const suggestedPrice = isCombo ? getComboSuggestedPrice(data as Combo) : getProductSuggestedPrice(data as Product);
-                                            const hasFixedPrice = !!(data.fixedPriceStore && data.fixedPriceStore > 0);
-                                            const pvAtual = hasFixedPrice ? data.fixedPriceStore : suggestedPrice;
+                                            const lojaPracticed = isCombo
+                                              ? (data.fixedPriceStore && data.fixedPriceStore > 0 ? data.fixedPriceStore : undefined)
+                                              : resolveProductPracticedPrices(data as Product).loja.practicedPrice;
+                                            const hasFixedPrice = !!(lojaPracticed && lojaPracticed > 0);
+                                            const pvAtual = hasFixedPrice ? lojaPracticed! : suggestedPrice;
                                             const deliveryCost = isCombo 
                                                 ? ((data as Combo).keetaDelivery || 0) 
                                                 : ((data as Product).pricing?.keeta?.delivery || 0);

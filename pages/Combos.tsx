@@ -4,14 +4,44 @@ import { useApp } from '../context/AppContext';
 /* Fixed: Added missing ChefHat import from lucide-react */
 import { 
   Plus, Trash, Edit2, Copy, ShoppingBag, X, AlertTriangle, HelpCircle, 
-  ChefHat, Package, ListChecks, TrendingUp, ArrowRight, ChevronUp, ChevronDown
+  ChefHat, Package, ListChecks, TrendingUp, ArrowRight, ChevronUp, ChevronDown,
+  Calculator, Settings
 } from 'lucide-react';
-import { Combo, ComboItem } from '../types';
-import { formatPercent } from '../constants';
+import { Combo, ComboItem, ComboPackagingDeductionMode } from '../types';
+import { ESSENTIAL_COMBO_CATEGORIES, formatMoney, formatPercent } from '../constants';
 import { IFoodLogo, Food99Logo, KeetaLogo } from '../components/PlatformLogos';
 import { ExportReportButton } from '../components/ExportReportButton';
 import { exportCombosReport } from '../utils/pdfExport';
 import { ContextualHelp } from '../components/pricing/ContextualHelp';
+import { ComboSimulatorModal } from '../components/pricing/ComboSimulatorModal';
+import { PricingChannelKey } from '../components/pricing/pricingCalc';
+import {
+  calculateComboCmvBreakdown,
+  calculateComboLegacyPrices,
+  resolveComboProfitMargin,
+} from '../components/pricing/comboPricingAdapter';
+
+import { PlatformDefaultsModal } from '../components/pricing/PlatformDefaultsModal';
+
+export interface CombosWorkspaceProps {
+  embeddedInPricing?: boolean;
+  onOpenGlobalConfig?: () => void;
+  initialComboEditId?: string | null;
+  onInitialComboEditConsumed?: () => void;
+}
+
+export const cloneComboItems = (items?: ComboItem[]): ComboItem[] =>
+  Array.isArray(items) ? items.map((item) => ({ ...item })) : [];
+
+export const findComboById = (
+  combos: Combo[] | undefined | null,
+  comboId?: string | null
+): Combo | null => {
+  if (!Array.isArray(combos) || typeof comboId !== 'string') return null;
+  const normalizedId = comboId.trim();
+  if (!normalizedId) return null;
+  return combos.find((combo) => combo.id === normalizedId) ?? null;
+};
 
 const categoryColors = [
   'blue', 'green', 'purple', 'orange', 'cyan', 'pink', 'rose', 'fuchsia', 'indigo', 'teal', 'emerald', 'amber'
@@ -47,25 +77,44 @@ const getColorClasses = (color: string) => {
   return map[color] || map.blue;
 };
 
-const Combos: React.FC = () => {
+export const CombosWorkspace: React.FC<CombosWorkspaceProps> = ({
+  embeddedInPricing = false,
+  onOpenGlobalConfig,
+  initialComboEditId = null,
+  onInitialComboEditConsumed,
+}) => {
   const { 
     combos, 
     products, 
+    ingredients,
+    ingredientCategories,
+    getIngredientRealCost,
     getProductCMV, 
+    getComboCMV,
+    cfi,
     calculateTotalCfiPercent, 
     platformConfig,
     addCombo,
     updateCombo,
     deleteCombo,
+    comboCategories = ['Padrão', 'Dados Importados'],
+    addComboCategory,
+    renameComboCategory,
+    deleteComboCategory,
+    reorderComboCategory,
+    defaultProductProfitMargin,
+    defaultComboProfitMargin,
+    updateDefaultMargins,
     updatePlatformConfig,
     storeInfo
   } = useApp();
 
-  const [activeSubTab, setActiveSubTab] = useState<'combos' | 'marketplace'>('combos');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [showHelp, setShowHelp] = useState(false);
-  const [showMarketplaceHelp, setShowMarketplaceHelp] = useState(false);
+  const [showStandaloneGlobalModal, setShowStandaloneGlobalModal] = useState(false);
+  const [simulatorComboId, setSimulatorComboId] = useState<string | null>(null);
+  const [simulatorInitialChannel, setSimulatorInitialChannel] = useState<PricingChannelKey>('loja');
 
   // Form State
   const [selectedComboType, setSelectedComboType] = useState<'fixed' | 'free_choice' | 'boosted' | null>(null);
@@ -73,23 +122,12 @@ const Combos: React.FC = () => {
   const [description, setDescription] = useState('');
   const [freeChoiceCount, setFreeChoiceCount] = useState<number>(2);
   const [fixedPriceStore, setFixedPriceStore] = useState<number>(0);
-  const [profitMargin, setProfitMargin] = useState(15); 
+  const [profitMargin, setProfitMargin] = useState(defaultComboProfitMargin ?? 15); 
   const [items, setItems] = useState<ComboItem[]>([]);
   const [category, setCategory] = useState('Padrão');
+  const [packagingDeductionMode, setPackagingDeductionMode] = useState<ComboPackagingDeductionMode>('keep_all');
 
-  // Categories & Filtering State
-  const [comboCategories, setComboCategories] = useState<string[]>(() => {
-    try {
-      const saved = localStorage.getItem('lucro_facil_combo_categories');
-      const cats = saved ? JSON.parse(saved) : ['Padrão', 'Dados Importados', 'Família', 'Casal', 'Promoções', 'Individuais'];
-      
-      const essential = ['Padrão', 'Dados Importados'];
-      const merged = Array.from(new Set([...essential, ...cats]));
-      return merged;
-    } catch (e) {
-      return ['Padrão', 'Dados Importados', 'Família', 'Casal', 'Promoções', 'Individuais'];
-    }
-  });
+  // Categories & Filtering State (fonte persistida por loja no GlobalState)
   const [newCategoryName, setNewCategoryName] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedViewCategory, setSelectedViewCategory] = useState<string>('Todos');
@@ -109,17 +147,7 @@ const Combos: React.FC = () => {
       return;
     }
 
-    // 1. Atualizar a categoria de todos os combos reais que usam o nome antigo
-    (combos || []).forEach(combo => {
-      if (combo.category === oldName) {
-        updateCombo(combo.id, { category: cleanedNewName });
-      }
-    });
-
-    // 2. Atualizar a lista de categorias em si
-    const updated = [...comboCategories];
-    updated[index] = cleanedNewName;
-    setComboCategories(updated);
+    renameComboCategory(oldName, cleanedNewName);
     
     // Se a visualização atual for a categoria antiga, move para a nova
     if (selectedViewCategory === oldName) {
@@ -131,22 +159,13 @@ const Combos: React.FC = () => {
 
   const handleDeleteCategory = (index: number) => {
     const categoryToDelete = comboCategories[index];
-    if (categoryToDelete === 'Padrão' || categoryToDelete === 'Dados Importados') {
+    if (ESSENTIAL_COMBO_CATEGORIES.includes(categoryToDelete)) {
       alert("As categorias 'Padrão' e 'Dados Importados' são necessárias para o sistema e não podem ser excluídas.");
       return;
     }
 
     if (window.confirm(`Tem certeza que deseja excluir a categoria "${categoryToDelete}"? Todos os combos nela serão movidos para a categoria "Padrão".`)) {
-      // 1. Atualizar a categoria de todos os combos que pertencem a ela para 'Padrão'
-      (combos || []).forEach(combo => {
-        if (combo.category === categoryToDelete) {
-          updateCombo(combo.id, { category: 'Padrão' });
-        }
-      });
-
-      // 2. Filtrar da lista de categorias
-      const updated = comboCategories.filter((_, idx) => idx !== index);
-      setComboCategories(updated);
+      deleteComboCategory(categoryToDelete);
       
       // Se a visualização atual for a categoria deletada, volta para 'Todos'
       if (selectedViewCategory === categoryToDelete) {
@@ -154,24 +173,6 @@ const Combos: React.FC = () => {
       }
     }
   };
-
-  useEffect(() => {
-    localStorage.setItem('lucro_facil_combo_categories', JSON.stringify(comboCategories));
-  }, [comboCategories]);
-
-  // Self-heal and sync category options from actual combos if they contain something new
-  useEffect(() => {
-    const existingCategories = (combos || []).map(c => c.category).filter((c): c is string => !!c);
-    if (existingCategories.length > 0) {
-      setComboCategories(prev => {
-        const unique = Array.from(new Set([...prev, ...existingCategories, 'Padrão', 'Dados Importados']));
-        if (unique.length !== prev.length) {
-          return unique;
-        }
-        return prev;
-      });
-    }
-  }, [combos]);
 
   // Marketplace State
   const [ifoodFee, setIfoodFee] = useState(0);
@@ -189,16 +190,7 @@ const Combos: React.FC = () => {
   const [ciVal, setCiVal] = useState(0);
 
   const handleMoveCategory = (categoryName: string, direction: -1 | 1) => {
-    const idx = comboCategories.indexOf(categoryName);
-    if (idx === -1) return;
-    const newIdx = idx + direction;
-    if (newIdx < 0 || newIdx >= comboCategories.length) return;
-    
-    const newCategories = [...comboCategories];
-    const temp = newCategories[idx];
-    newCategories[idx] = newCategories[newIdx];
-    newCategories[newIdx] = temp;
-    setComboCategories(newCategories);
+    reorderComboCategory(categoryName, direction);
   };
 
   const handleMoveComboOrder = (comboId: string, direction: -1 | 1, catCombos: Combo[]) => {
@@ -220,10 +212,16 @@ const Combos: React.FC = () => {
   };
   const [customPackagingCost, setCustomPackagingCost] = useState(0);
 
+  const handleCloseModal = () => {
+    setIsModalOpen(false);
+    setEditingId(null);
+    setSelectedComboType(null);
+  };
+
   // Body Scroll Lock & ESC Key
   useEffect(() => {
     const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isModalOpen) setIsModalOpen(false);
+      if (e.key === 'Escape' && isModalOpen) handleCloseModal();
     };
 
     if (isModalOpen) {
@@ -247,6 +245,11 @@ const Combos: React.FC = () => {
   const food99TotalFeeDefault = Math.round((platformConfig.food99.fee + platformConfig.food99.onlinePayment + platformConfig.food99.anticipation) * 100) / 100;
   const keetaTotalFeeDefault = Math.round((platformConfig.keeta.fee + platformConfig.keeta.onlinePayment + platformConfig.keeta.anticipation) * 100) / 100;
 
+  const handleOpenSimulator = (comboId: string, channel: PricingChannelKey = 'loja') => {
+    setSimulatorInitialChannel(channel);
+    setSimulatorComboId(comboId);
+  };
+
   const handleOpenModal = (combo?: Combo) => {
     if (combo) {
       setSelectedComboType(combo.type || 'fixed');
@@ -256,21 +259,22 @@ const Combos: React.FC = () => {
       setFreeChoiceCount(combo.freeChoiceCount || 2);
       setFixedPriceStore(combo.fixedPriceStore || 0);
       setCategory(combo.category || 'Padrão');
-      setProfitMargin(combo.profitMargin);
-      setItems(combo.items);
+      setProfitMargin(resolveComboProfitMargin(combo, defaultComboProfitMargin));
+      setItems(cloneComboItems(combo.items));
       setCustomPackagingCost(combo.customPackagingCost ?? 0);
+      setPackagingDeductionMode(combo.packagingDeductionMode ?? 'keep_all');
       
-      // Load saved values
-      setIfoodFee(combo.ifoodFee);
-      setIfoodDelivery(combo.ifoodDelivery);
-      setIfoodCoupon(combo.ifoodCoupon);
-      setFood99Fee(combo.food99Fee);
-      setFood99Delivery(combo.food99Delivery);
-      setFood99Coupon(combo.food99Coupon);
-      setKeetaFee(combo.keetaFee);
-      setKeetaDelivery(combo.keetaDelivery);
-      setKeetaCoupon(combo.keetaCoupon);
-      setCiVal(combo.ciValue);
+      // Load saved values (with safe fallbacks for legacy combos)
+      setIfoodFee(combo.ifoodFee ?? ifoodTotalFeeDefault);
+      setIfoodDelivery(combo.ifoodDelivery ?? platformConfig.ifood.delivery);
+      setIfoodCoupon(combo.ifoodCoupon ?? 0);
+      setFood99Fee(combo.food99Fee ?? food99TotalFeeDefault);
+      setFood99Delivery(combo.food99Delivery ?? platformConfig.food99.delivery);
+      setFood99Coupon(combo.food99Coupon ?? 0);
+      setKeetaFee(combo.keetaFee ?? keetaTotalFeeDefault);
+      setKeetaDelivery(combo.keetaDelivery ?? 0);
+      setKeetaCoupon(combo.keetaCoupon ?? 0);
+      setCiVal(combo.ciValue ?? platformConfig.ifood.ciValue);
     } else {
       setSelectedComboType(null);
       setEditingId(null);
@@ -279,9 +283,10 @@ const Combos: React.FC = () => {
       setFreeChoiceCount(2);
       setFixedPriceStore(0);
       setCategory('Padrão');
-      setProfitMargin(15);
+      setProfitMargin(defaultComboProfitMargin ?? 15);
       setItems([]);
       setCustomPackagingCost(0);
+      setPackagingDeductionMode('keep_all');
       
       // Load defaults
       setIfoodFee(ifoodTotalFeeDefault);
@@ -298,80 +303,112 @@ const Combos: React.FC = () => {
     setIsModalOpen(true);
   };
 
+  // Abre diretamente o editor oficial quando navegado a partir do Cardápio com um comboId
+  useEffect(() => {
+    const normalizedId = typeof initialComboEditId === 'string' ? initialComboEditId.trim() : '';
+    if (!normalizedId) return;
+
+    const targetCombo = findComboById(combos, normalizedId);
+    if (targetCombo) {
+      handleOpenModal(targetCombo);
+      onInitialComboEditConsumed?.();
+      return;
+    }
+
+    if (Array.isArray(combos) && combos.length > 0) {
+      onInitialComboEditConsumed?.();
+    }
+  }, [initialComboEditId, combos]);
+
   const addItem = () => {
     if (products.length > 0) {
-      setItems([...items, { productId: products[0].id, quantity: 1 }]);
+      setItems((prev) => [...prev, { productId: products[0].id, quantity: 1 }]);
     }
   };
 
   const updateItem = (index: number, field: keyof ComboItem, value: any) => {
-    const newItems = [...items];
-    // @ts-ignore
-    newItems[index][field] = value;
-    setItems(newItems);
+    setItems((prev) =>
+      prev.map((item, i) => (i === index ? { ...item, [field]: value } : item))
+    );
   };
 
   const removeItem = (index: number) => {
     setItems(items.filter((_, i) => i !== index));
   };
 
-  // Calculations Logic - NEW OFFICIAL FORMULA (Denominator)
+  // Calculations Logic - Centralized Adapter + Official Formula (Denominator)
   const calculateCombo = () => {
-    // 1. CMV Combo
-    let cmvCombo = 0;
-    let worstCaseCMV = 0, bestCaseCMV = 0, avgCMV = 0;
-
-    const getCosts = () => items.map(item => {
-      const prod = products.find(p => p.id === item.productId);
-      return prod ? getProductCMV(prod) * item.quantity : 0;
-    });
-
-    if (selectedComboType === 'free_choice') {
-      const costs = getCosts().sort((a, b) => b - a);
-      worstCaseCMV = costs.slice(0, freeChoiceCount).reduce((acc, val) => acc + val, 0);
-      bestCaseCMV = costs.slice(-freeChoiceCount).reduce((acc, val) => acc + val, 0);
-      
-      const sum = costs.reduce((acc, val) => acc + val, 0);
-      avgCMV = costs.length > 0 ? (sum / costs.length) * freeChoiceCount : 0;
-
-      cmvCombo = worstCaseCMV;
-    } else {
-      cmvCombo = getCosts().reduce((acc, val) => acc + val, 0);
-    }
-
-    cmvCombo += customPackagingCost;
-
-    // 2. PV Loja
-    const totalDeductions = (totalCfiPercent + profitMargin) / 100;
-    let pvLoja = 0;
-    if (totalDeductions < 1) {
-       pvLoja = cmvCombo / (1 - totalDeductions);
-    }
-
-    // Helper for Marketplace Formula: (PV_Loja + Del + CI + Coupon) / (1 - Fees)
-    const calcMarketplace = (base: number, feesPct: number, del: number, ci: number, cpn: number) => {
-        const denominator = 1 - (feesPct / 100);
-        if (denominator <= 0) return 0;
-        return (base + del + ci + cpn) / denominator;
+    const draftCombo: Combo = {
+      id: editingId || 'draft',
+      name: name || 'Novo Combo',
+      description,
+      category: category || 'Padrão',
+      type: selectedComboType || 'fixed',
+      items,
+      freeChoiceCount,
+      profitMargin,
+      ifoodFee,
+      food99Fee,
+      keetaFee,
+      ifoodDelivery,
+      food99Delivery,
+      keetaDelivery,
+      ifoodCoupon,
+      food99Coupon,
+      keetaCoupon,
+      ciValue: ciVal,
+      customPackagingCost,
+      fixedPriceStore,
+      packagingDeductionMode,
     };
 
-    // 3. PV iFood
-    const baseLojaPrice = fixedPriceStore > 0 ? fixedPriceStore : pvLoja;
-    const pvIfood = calcMarketplace(baseLojaPrice, ifoodFee, ifoodDelivery, 0, ifoodCoupon);
+    const cmvBreakdown = calculateComboCmvBreakdown({
+      combo: draftCombo,
+      products: products || [],
+      getProductCMV,
+      ingredients,
+      ingredientCategories,
+      getIngredientRealCost,
+      packagingDeductionMode,
+    });
 
-    // 4. PV CI
-    const pvCi = calcMarketplace(baseLojaPrice, ifoodFee, ifoodDelivery, ciVal, ifoodCoupon);
+    const cmvCombo = cmvBreakdown.cmvFinal;
+    const worstCaseCMV = cmvBreakdown.scenarios.itemsWorstCase;
+    const bestCaseCMV = cmvBreakdown.scenarios.itemsBestCase;
+    const avgCMV = cmvBreakdown.scenarios.itemsAverage;
 
-    // 5. PV 99Food
-    const pv99 = calcMarketplace(baseLojaPrice, food99Fee, food99Delivery, 0, food99Coupon);
+    const prices = calculateComboLegacyPrices({
+      cmv: cmvCombo,
+      totalCfiPercent,
+      profitMargin,
+      fixedPriceStore,
+      ifoodFee,
+      ifoodDelivery,
+      ifoodCoupon,
+      ciValue: ciVal,
+      food99Fee,
+      food99Delivery,
+      food99Coupon,
+      keetaFee,
+      keetaDelivery,
+      keetaCoupon,
+    });
 
-    // 6. PV Keeta
-    const pvKeeta = calcMarketplace(baseLojaPrice, keetaFee, keetaDelivery, 0, keetaCoupon);
-
-    return { cmvCombo, pvLoja, pvIfood, pvCi, pv99, pvKeeta, worstCaseCMV, bestCaseCMV, avgCMV };
+    return {
+      cmvCombo,
+      cmvBreakdown,
+      pvLoja: prices.pvLoja,
+      pvIfood: prices.pvIfood,
+      pvCi: prices.pvCi,
+      pv99: prices.pv99,
+      pvKeeta: prices.pvKeeta,
+      worstCaseCMV,
+      bestCaseCMV,
+      avgCMV,
+    };
   };
 
-  const { cmvCombo, pvLoja, pvIfood, pvCi, pv99, pvKeeta, worstCaseCMV, bestCaseCMV, avgCMV } = calculateCombo();
+  const { cmvCombo, cmvBreakdown, pvLoja, pvIfood, pvCi, pv99, pvKeeta, worstCaseCMV, bestCaseCMV, avgCMV } = calculateCombo();
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
@@ -384,7 +421,7 @@ const Combos: React.FC = () => {
       freeChoiceCount,
       fixedPriceStore,
       category: category || 'Padrão',
-      items,
+      items: cloneComboItems(items),
       profitMargin,
       ifoodFee, 
       food99Fee, 
@@ -396,7 +433,8 @@ const Combos: React.FC = () => {
       food99Coupon,
       keetaCoupon,
       ciValue: ciVal,
-      customPackagingCost
+      customPackagingCost,
+      packagingDeductionMode,
     };
 
     if (editingId) {
@@ -404,7 +442,7 @@ const Combos: React.FC = () => {
     } else {
       addCombo({ ...payload, id: Date.now().toString() });
     }
-    setIsModalOpen(false);
+    handleCloseModal();
   };
 
   const handleDuplicateCombo = (combo: Combo) => {
@@ -420,23 +458,63 @@ const Combos: React.FC = () => {
 
   return (
     <>
-      <div className="space-y-6 pb-20 animate-fade-in">
+      <div className={embeddedInPricing ? 'space-y-6' : 'space-y-6 pb-20 animate-fade-in'}>
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-3xl font-bold text-gray-900 dark:text-white uppercase">Combos</h2>
-              <button 
-                  onClick={() => setShowHelp(!showHelp)} 
-                  className="text-gray-400 hover:text-brand-red transition-colors"
-                  title="Ajuda"
-              >
-                  <HelpCircle size={20} />
-              </button>
-            </div>
-            <p className="text-gray-500 dark:text-gray-400">Crie estratégias de venda com precificação automática por canal.</p>
+            {embeddedInPricing ? (
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="text-lg font-bold text-gray-900 dark:text-white uppercase tracking-tight">
+                  Precificação de Combos
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setShowHelp(!showHelp)}
+                  className="text-gray-400 hover:text-brand-red transition-colors cursor-pointer"
+                  title="Ajuda e Dilema de Embalagem"
+                  aria-label="Ajuda da aba Combos"
+                >
+                  <HelpCircle size={18} />
+                </button>
+                <ContextualHelp
+                  testId="combos-help-unified"
+                  title="Combos na Precificação Unificada"
+                  text="Os combos usam o mesmo CFI da Empresa, as mesmas Taxas Globais e o simulador oficial dos 5 canais dos produtos individuais. Clique na calculadora de qualquer combo para simular ou ajustar margem e preço."
+                />
+              </div>
+            ) : (
+              <div className="flex items-center gap-2">
+                <h2 className="text-3xl font-bold text-gray-900 dark:text-white uppercase">Combos</h2>
+                <button 
+                    onClick={() => setShowHelp(!showHelp)} 
+                    className="text-gray-400 hover:text-brand-red transition-colors"
+                    title="Ajuda"
+                >
+                    <HelpCircle size={20} />
+                </button>
+              </div>
+            )}
+            <p className="text-gray-500 dark:text-gray-400 text-sm">
+              Crie combos fixos, escolha livre e turbinados com precificação automática e simulação nos 5 canais.
+            </p>
           </div>
           
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            {!embeddedInPricing && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (onOpenGlobalConfig) {
+                    onOpenGlobalConfig();
+                  } else {
+                    setShowStandaloneGlobalModal(true);
+                  }
+                }}
+                className="px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 hover:bg-gray-50 dark:hover:bg-gray-800 text-xs font-bold text-gray-700 dark:text-gray-200 flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-sm transition-colors cursor-pointer"
+              >
+                <Settings size={15} className="text-gray-500 dark:text-gray-400" />
+                <span>Taxas Globais</span>
+              </button>
+            )}
             <ExportReportButton
               onExportPDF={() => {
                 exportCombosReport({
@@ -444,13 +522,18 @@ const Combos: React.FC = () => {
                   combos: combos || [],
                   products: products || [],
                   totalCfiPercent: calculateTotalCfiPercent(),
-                  getProductCMV
+                  getProductCMV,
+                  ingredients,
+                  ingredientCategories,
+                  getIngredientRealCost,
+                  defaultComboProfitMargin
                 });
               }}
             />
             <button 
+              type="button"
               onClick={() => handleOpenModal()}
-              className="bg-brand-red hover:bg-red-700 text-white px-4 py-3 rounded-lg flex items-center gap-2 font-bold transition shadow-lg shadow-red-900/20"
+              className="bg-brand-red hover:bg-red-700 text-white px-4 py-3 rounded-lg flex items-center gap-2 font-bold transition shadow-lg shadow-red-900/20 cursor-pointer"
             >
               <Plus size={18} /> <span className="hidden sm:inline">NOVO COMBO</span>
             </button>
@@ -478,7 +561,7 @@ const Combos: React.FC = () => {
                   <code className="bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded font-mono font-bold text-slate-800 dark:text-slate-200">Preço Base = Custo / (1 - (CFI da Empresa % + Margem de Lucro %))</code>.
                 </p>
                 <p>
-                  Para marketplaces, o sistema acrescenta automaticamente as comissões e fretes para que a sua margem de lucro meta seja preservada intacta!
+                  Para marketplaces, o sistema acrescenta automaticamente as comissões e fretes configurados nas <strong>Taxas Globais</strong> para que a sua margem de lucro meta seja preservada intacta!
                 </p>
               </div>
 
@@ -502,36 +585,8 @@ const Combos: React.FC = () => {
           </div>
         )}
 
-        {/* Sub Tabs */}
-        <div className="flex items-center justify-between border-b border-gray-200 dark:border-gray-800 gap-4">
-          <div className="flex gap-8">
-            <button 
-                onClick={() => setActiveSubTab('combos')}
-                className={`pb-4 px-2 text-sm font-bold uppercase tracking-widest transition-all relative ${activeSubTab === 'combos' ? 'text-brand-red' : 'text-gray-400 hover:text-gray-600'}`}
-            >
-                Lista de Combos
-                {activeSubTab === 'combos' && <div className="absolute bottom-0 left-0 w-full h-1 bg-brand-red rounded-t-full"></div>}
-            </button>
-            <button 
-                onClick={() => setActiveSubTab('marketplace')}
-                className={`pb-4 px-2 text-sm font-bold uppercase tracking-widest transition-all relative ${activeSubTab === 'marketplace' ? 'text-brand-red' : 'text-gray-400 hover:text-gray-600'}`}
-            >
-                Configurações de Marketplace
-                {activeSubTab === 'marketplace' && <div className="absolute bottom-0 left-0 w-full h-1 bg-brand-red rounded-t-full"></div>}
-            </button>
-          </div>
-          <div className="pb-3">
-            <ContextualHelp
-              testId="combos-help-tabs"
-              title="Gestão de Combos e Apps"
-              text="Monte combos fixos, escolha livre ou turbinados na aba Lista de Combos e defina as taxas padrão dos aplicativos em Configurações de Marketplace."
-            />
-          </div>
-        </div>
-
         {/* Barra de Filtro e Busca com Visualização Organizada */}
-        {activeSubTab === 'combos' && (
-          <div className="flex flex-col lg:flex-row justify-between gap-4 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 p-5 rounded-2xl shadow-sm">
+        <div className="flex flex-col lg:flex-row justify-between gap-4 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 p-5 rounded-2xl shadow-sm">
             <div className="flex-1 flex flex-col sm:flex-row gap-4">
               {/* Pesquisa por Nome */}
               <div className="relative flex-1">
@@ -582,7 +637,7 @@ const Combos: React.FC = () => {
                     e.preventDefault();
                     const cleaned = newCategoryName.trim();
                     if (cleaned && !comboCategories.includes(cleaned)) {
-                      setComboCategories([...comboCategories, cleaned]);
+                      addComboCategory(cleaned);
                       setNewCategoryName('');
                     }
                   }
@@ -592,7 +647,7 @@ const Combos: React.FC = () => {
                 onClick={() => {
                   const cleaned = newCategoryName.trim();
                   if (cleaned && !comboCategories.includes(cleaned)) {
-                    setComboCategories([...comboCategories, cleaned]);
+                    addComboCategory(cleaned);
                     setNewCategoryName('');
                   }
                 }}
@@ -609,10 +664,8 @@ const Combos: React.FC = () => {
               </button>
             </div>
           </div>
-        )}
 
-        {activeSubTab === 'combos' ? (
-          <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl overflow-hidden shadow-xl">
+        <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl overflow-hidden shadow-xl">
             <div className="overflow-x-auto">
               <table className="w-full text-left">
                 <thead className="bg-gray-50 dark:bg-[#0f111a] text-gray-500 dark:text-gray-400 text-[10px] uppercase font-bold tracking-wider">
@@ -736,42 +789,37 @@ const Combos: React.FC = () => {
                             </td>
                           </tr>
                           {categoryCombos.map((combo, comboIdx) => {
-                            let cmv = 0;
-                            
-                            if (combo.type === 'free_choice') {
-                               const costs = (combo.items || []).map(i => {
-                                  const p = products.find(prod => prod.id === i.productId);
-                                  return p ? getProductCMV(p) * i.quantity : 0;
-                               }).sort((a,b) => b - a);
-                               cmv = costs.slice(0, combo.freeChoiceCount || 2).reduce((a,b) => a+b, 0);
-                            } else {
-                               (combo.items || []).forEach(i => {
-                                   const p = products.find(prod => prod.id === i.productId);
-                                   if(p) cmv += getProductCMV(p) * i.quantity;
-                               });
-                            }
-                            
-                            cmv += combo.customPackagingCost || 0;
-                            
-                            const deductions = (totalCfiPercent + combo.profitMargin) / 100;
-                            const pvLojaSuggested = deductions < 1 ? cmv / (1 - deductions) : 0;
+                            const cmv = getComboCMV(combo);
+                            const resolvedMargin = resolveComboProfitMargin(combo, defaultComboProfitMargin);
+                            const comboPrices = calculateComboLegacyPrices({
+                              cmv,
+                              totalCfiPercent,
+                              profitMargin: resolvedMargin,
+                              fixedPriceStore: combo.fixedPriceStore,
+                              ifoodFee: combo.ifoodFee,
+                              ifoodDelivery: combo.ifoodDelivery,
+                              ifoodCoupon: combo.ifoodCoupon,
+                              ciValue: combo.ciValue,
+                              food99Fee: combo.food99Fee,
+                              food99Delivery: combo.food99Delivery,
+                              food99Coupon: combo.food99Coupon,
+                              keetaFee: combo.keetaFee,
+                              keetaDelivery: combo.keetaDelivery,
+                              keetaCoupon: combo.keetaCoupon,
+                            });
+
+                            const pvLojaSuggested = comboPrices.pvLoja;
                             const hasFixedPrice = !!(combo.fixedPriceStore && combo.fixedPriceStore > 0);
-                            const pvLojaVal = hasFixedPrice ? combo.fixedPriceStore : pvLojaSuggested;
+                            const pvLojaVal = comboPrices.baseLojaPrice;
                             const roundedSuggestedCents = Math.round(pvLojaSuggested * 100);
                             const roundedStoreCents = Math.round((combo.fixedPriceStore || 0) * 100);
                             const isBelowSuggested = hasFixedPrice && roundedSuggestedCents > 0 && roundedStoreCents < roundedSuggestedCents;
                             const diffBelowSuggested = isBelowSuggested ? (roundedSuggestedCents - roundedStoreCents) / 100 : 0;
-                            
-                            const calcMarketplace = (base: number, feesPct: number, del: number, ci: number, cpn: number) => {
-                                const denominator = 1 - (feesPct / 100);
-                                if (denominator <= 0) return 0;
-                                return (base + del + ci + cpn) / denominator;
-                            };
 
-                            const pvIfoodVal = calcMarketplace(pvLojaVal, combo.ifoodFee, combo.ifoodDelivery, 0, combo.ifoodCoupon);
-                            const pvCiVal = calcMarketplace(pvLojaVal, combo.ifoodFee, combo.ifoodDelivery, combo.ciValue, combo.ifoodCoupon);
-                            const pv99Val = calcMarketplace(pvLojaVal, combo.food99Fee, combo.food99Delivery, 0, combo.food99Coupon);
-                            const pvKeetaVal = calcMarketplace(pvLojaVal, combo.keetaFee, combo.keetaDelivery, 0, combo.keetaCoupon);
+                            const pvIfoodVal = comboPrices.pvIfood;
+                            const pvCiVal = comboPrices.pvCi;
+                            const pv99Val = comboPrices.pv99;
+                            const pvKeetaVal = comboPrices.pvKeeta;
 
                             return (
                               <tr key={combo.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/50 transition group relative">
@@ -872,6 +920,14 @@ const Combos: React.FC = () => {
                                   <td className="px-6 py-4 text-right font-mono font-bold text-[#43A047]">R$ {pvKeetaVal.toFixed(2)}</td>
  
                                   <td className="px-6 py-4 flex justify-center gap-3">
+                                    <button
+                                      type="button"
+                                      onClick={() => handleOpenSimulator(combo.id, 'loja')}
+                                      className="text-purple-600 dark:text-purple-400 hover:text-purple-700 dark:hover:text-purple-300"
+                                      title="Simular precificação oficial nos 5 canais"
+                                    >
+                                      <Calculator size={16} />
+                                    </button>
                                     <button onClick={() => handleOpenModal(combo)} className="text-blue-500 dark:text-blue-400 hover:text-blue-600 dark:hover:text-blue-300" title="Editar"><Edit2 size={16} /></button>
                                     <button onClick={() => handleDuplicateCombo(combo)} className="text-green-500 dark:text-green-400 hover:text-green-600 dark:hover:text-green-300" title="Duplicar"><Copy size={16} /></button>
                                     <button onClick={() => deleteCombo(combo.id)} className="text-gray-400 hover:text-red-500" title="Excluir"><Trash size={16} /></button>
@@ -887,226 +943,13 @@ const Combos: React.FC = () => {
               </table>
             </div>
           </div>
-        ) : (
-          <div className="space-y-6 animate-fade-in">
-            {/* Marketplace Help Section */}
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
-                <h3 className="text-lg font-black text-gray-900 dark:text-white uppercase tracking-widest">Configurações Globais de Marketplace</h3>
-                <button 
-                  onClick={() => setShowMarketplaceHelp(!showMarketplaceHelp)}
-                  className="p-1 hover:bg-gray-100 dark:hover:bg-white/10 rounded-full transition-colors text-gray-400 hover:text-pink-500"
-                  title="Ajuda Marketplace"
-                >
-                  <HelpCircle size={18} />
-                </button>
-              </div>
-            </div>
-
-            {showMarketplaceHelp && (
-              <div className="bg-pink-50 dark:bg-pink-900/20 border border-pink-100 dark:border-pink-800/30 rounded-2xl p-6 mb-8 animate-in fade-in slide-in-from-top-4 duration-300">
-                <div className="flex items-start justify-between mb-4">
-                  <div className="flex items-center gap-2 text-pink-700 dark:text-pink-400">
-                    <HelpCircle size={20} />
-                    <h2 className="font-bold uppercase tracking-wider text-sm">Guia: Configurações de Marketplace</h2>
-                  </div>
-                  <button onClick={() => setShowMarketplaceHelp(false)} className="text-pink-400 hover:text-pink-600 transition-colors">
-                    <X size={20} />
-                  </button>
-                </div>
-                
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="space-y-2">
-                    <p className="text-xs font-bold text-pink-800 dark:text-pink-300 uppercase">O que são estas taxas?</p>
-                    <p className="text-xs text-pink-600/80 dark:text-pink-400/70 leading-relaxed">
-                      Estas são as taxas padrão cobradas pelas plataformas. Elas serão usadas como base para calcular o preço sugerido de todos os seus combos nos aplicativos.
-                    </p>
-                  </div>
-                  <div className="space-y-2">
-                    <p className="text-xs font-bold text-pink-800 dark:text-pink-300 uppercase">Comissão vs Pagamento Online</p>
-                    <p className="text-xs text-pink-600/80 dark:text-pink-400/70 leading-relaxed">
-                      A <strong>Comissão</strong> é o valor do plano (ex: 12% ou 23%). O <strong>Pagamento Online</strong> é a taxa extra para transações feitas pelo app (ex: 3.2%). O sistema soma ambas para garantir sua margem.
-                    </p>
-                  </div>
-                </div>
-                <div className="mt-4 pt-4 border-t border-pink-100 dark:border-pink-800/30 text-[10px] font-bold text-pink-500 uppercase">
-                  Dica: Mantenha estes valores atualizados conforme seu contrato com o iFood/99Food para evitar prejuízos.
-                </div>
-              </div>
-            )}
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              {/* iFood Global */}
-              <div className="bg-white dark:bg-gray-900 p-8 rounded-2xl border border-gray-200 dark:border-gray-800 shadow-xl space-y-6">
-                  <div className="flex items-center justify-between gap-3 mb-4">
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 bg-[#E53935]/10 rounded-lg flex items-center justify-center text-white">
-                            <IFoodLogo className="w-6 h-6 shrink-0" />
-                        </div>
-                        <h4 className="font-black text-gray-900 dark:text-white uppercase tracking-widest">iFood Global</h4>
-                      </div>
-                      <ContextualHelp
-                        testId="combos-help-global-ifood"
-                        title="Padrão Global iFood"
-                        text="Valores padrão carregados automaticamente ao criar novos combos para o canal iFood e iFood com CI."
-                      />
-                  </div>
-                  <div className="space-y-4">
-                      <div>
-                          <label className="text-[10px] text-gray-500 uppercase font-black mb-1 block">Comissão Base (%)</label>
-                          <input 
-                            type="number" 
-                            value={platformConfig.ifood.fee} 
-                            onChange={e => updatePlatformConfig({ ifood: { ...platformConfig.ifood, fee: parseFloat(e.target.value) } })}
-                            className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-3 rounded-lg text-gray-900 dark:text-white font-bold" 
-                          />
-                      </div>
-                      <div>
-                          <label className="text-[10px] text-gray-500 uppercase font-black mb-1 block">Pagamento Online (%)</label>
-                          <input 
-                            type="number" 
-                            value={platformConfig.ifood.onlinePayment} 
-                            onChange={e => updatePlatformConfig({ ifood: { ...platformConfig.ifood, onlinePayment: parseFloat(e.target.value) } })}
-                            className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-3 rounded-lg text-gray-900 dark:text-white font-bold" 
-                          />
-                      </div>
-                      <div>
-                          <div className="flex items-center justify-between gap-1 mb-1">
-                            <label className="text-[10px] text-gray-500 uppercase font-black block">Antecipação (%)</label>
-                            <ContextualHelp size="sm" testId="combos-help-global-ifood-anticipation" title="Taxa de Antecipação" text="Taxa cobrada pelo iFood para receber em 7 dias em vez de 30 dias (ex: 1,9% ou 2,0%)." />
-                          </div>
-                          <input 
-                            type="number" 
-                            value={platformConfig.ifood.anticipation} 
-                            onChange={e => updatePlatformConfig({ ifood: { ...platformConfig.ifood, anticipation: parseFloat(e.target.value) } })}
-                            className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-3 rounded-lg text-gray-900 dark:text-white font-bold" 
-                          />
-                      </div>
-                      <div>
-                          <label className="text-[10px] text-gray-500 uppercase font-black mb-1 block">Taxa de Entrega Padrão (R$)</label>
-                          <input 
-                            type="number" 
-                            value={platformConfig.ifood.delivery} 
-                            onChange={e => updatePlatformConfig({ ifood: { ...platformConfig.ifood, delivery: parseFloat(e.target.value) } })}
-                            className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-3 rounded-lg text-gray-900 dark:text-white font-bold" 
-                          />
-                      </div>
-                      <div>
-                          <div className="flex items-center justify-between gap-1 mb-1">
-                            <label className="text-[10px] text-gray-500 uppercase font-black block">Custo Fixo CI (R$)</label>
-                            <ContextualHelp size="sm" testId="combos-help-global-ifood-ci" title="Custo Fixo CI (Campanha Inteligente)" text="Valor médio por pedido reservado para Campanha Inteligente (CI) ao calcular a coluna PV CI." />
-                          </div>
-                          <input 
-                            type="number" 
-                            value={platformConfig.ifood.ciValue} 
-                            onChange={e => updatePlatformConfig({ ifood: { ...platformConfig.ifood, ciValue: parseFloat(e.target.value) } })}
-                            className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-3 rounded-lg text-gray-900 dark:text-white font-bold" 
-                          />
-                      </div>
-                  </div>
-              </div>
-
-              {/* 99Food Global */}
-              <div className="bg-white dark:bg-gray-900 p-8 rounded-2xl border border-gray-200 dark:border-gray-800 shadow-xl space-y-6">
-                  <div className="flex items-center justify-between gap-3 mb-4">
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 bg-[#FBC02D]/10 rounded-lg flex items-center justify-center text-white">
-                            <Food99Logo className="w-6 h-6 shrink-0" />
-                        </div>
-                        <h4 className="font-black text-gray-900 dark:text-white uppercase tracking-widest">99Food Global</h4>
-                      </div>
-                      <ContextualHelp
-                        testId="combos-help-global-99food"
-                        title="Padrão Global 99Food"
-                        text="Comissão, pagamento online e custo padrão de entrega da 99Food aplicados automaticamente em novos combos."
-                      />
-                  </div>
-                  <div className="space-y-4">
-                      <div>
-                          <label className="text-[10px] text-gray-500 uppercase font-black mb-1 block">Comissão Base (%)</label>
-                          <input 
-                            type="number" 
-                            value={platformConfig.food99.fee} 
-                            onChange={e => updatePlatformConfig({ food99: { ...platformConfig.food99, fee: parseFloat(e.target.value) } })}
-                            className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-3 rounded-lg text-gray-900 dark:text-white font-bold" 
-                          />
-                      </div>
-                      <div>
-                          <label className="text-[10px] text-gray-500 uppercase font-black mb-1 block">Pagamento Online (%)</label>
-                          <input 
-                            type="number" 
-                            value={platformConfig.food99.onlinePayment} 
-                            onChange={e => updatePlatformConfig({ food99: { ...platformConfig.food99, onlinePayment: parseFloat(e.target.value) } })}
-                            className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-3 rounded-lg text-gray-900 dark:text-white font-bold" 
-                          />
-                      </div>
-                      <div>
-                          <label className="text-[10px] text-gray-500 uppercase font-black mb-1 block">Taxa de Entrega Padrão (R$)</label>
-                          <input 
-                            type="number" 
-                            value={platformConfig.food99.delivery} 
-                            onChange={e => updatePlatformConfig({ food99: { ...platformConfig.food99, delivery: parseFloat(e.target.value) } })}
-                            className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-3 rounded-lg text-gray-900 dark:text-white font-bold" 
-                          />
-                      </div>
-                  </div>
-              </div>
-
-              {/* Keeta Global */}
-              <div className="bg-white dark:bg-gray-900 p-8 rounded-2xl border border-gray-200 dark:border-gray-800 shadow-xl space-y-6">
-                  <div className="flex items-center justify-between gap-3 mb-4">
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 bg-[#43A047]/10 rounded-lg flex items-center justify-center text-white">
-                            <KeetaLogo className="w-6 h-6 shrink-0" />
-                        </div>
-                        <h4 className="font-black text-gray-900 dark:text-white uppercase tracking-widest">KeeTa Global</h4>
-                      </div>
-                      <ContextualHelp
-                        testId="combos-help-global-keeta"
-                        title="Padrão Global Keeta"
-                        text="Comissão, taxa de pagamento online e entrega padrão da Keeta usados na precificação inicial de combos."
-                      />
-                  </div>
-                  <div className="space-y-4">
-                      <div>
-                          <label className="text-[10px] text-gray-500 uppercase font-black mb-1 block">Comissão Base (%)</label>
-                          <input 
-                            type="number" 
-                            value={platformConfig.keeta.fee} 
-                            onChange={e => updatePlatformConfig({ keeta: { ...platformConfig.keeta, fee: parseFloat(e.target.value) } })}
-                            className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-3 rounded-lg text-gray-900 dark:text-white font-bold" 
-                          />
-                      </div>
-                      <div>
-                          <label className="text-[10px] text-gray-500 uppercase font-black mb-1 block">Pagamento Online (%)</label>
-                          <input 
-                            type="number" 
-                            value={platformConfig.keeta.onlinePayment} 
-                            onChange={e => updatePlatformConfig({ keeta: { ...platformConfig.keeta, onlinePayment: parseFloat(e.target.value) } })}
-                            className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-3 rounded-lg text-gray-900 dark:text-white font-bold" 
-                          />
-                      </div>
-                      <div>
-                          <label className="text-[10px] text-gray-500 uppercase font-black mb-1 block">Taxa de Entrega Padrão (R$)</label>
-                          <input 
-                            type="number" 
-                            value={platformConfig.keeta.delivery} 
-                            onChange={e => updatePlatformConfig({ keeta: { ...platformConfig.keeta, delivery: parseFloat(e.target.value) } })}
-                            className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-3 rounded-lg text-gray-900 dark:text-white font-bold" 
-                          />
-                      </div>
-                  </div>
-              </div>
-          </div>
-        </div>
-        )}
       </div>
 
       {/* Editor Modal - GLOBAL LEVEL / TRUE FULL SCREEN */}
       {isModalOpen && (
         <div 
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in"
-          onClick={() => setIsModalOpen(false)}
+          onClick={handleCloseModal}
         >
            <div 
               className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 w-[90%] md:w-full md:max-w-[800px] max-h-[90vh] flex flex-col rounded-2xl shadow-2xl relative overflow-hidden animate-fade-in"
@@ -1121,9 +964,25 @@ const Combos: React.FC = () => {
                     </div>
                     {editingId ? 'Editar Combo' : 'Montar Novo Combo'}
                  </h3>
-                 <button onClick={() => setIsModalOpen(false)} className="text-gray-400 hover:text-gray-700 dark:hover:text-white transition-colors p-1 rounded-lg" aria-label="Fechar modal">
-                    <X size={20}/>
-                 </button>
+                 <div className="flex items-center gap-2">
+                   {editingId && (
+                     <button
+                       type="button"
+                       onClick={() => {
+                         const targetId = editingId;
+                         handleCloseModal();
+                         handleOpenSimulator(targetId, 'loja');
+                       }}
+                       className="px-3 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                     >
+                       <Calculator size={14} />
+                       <span>Simulador Oficial (5 Canais)</span>
+                     </button>
+                   )}
+                   <button onClick={handleCloseModal} className="text-gray-400 hover:text-gray-700 dark:hover:text-white transition-colors p-1 rounded-lg" aria-label="Fechar modal">
+                      <X size={20}/>
+                   </button>
+                 </div>
               </div>
 
               {!selectedComboType ? (
@@ -1283,6 +1142,61 @@ const Combos: React.FC = () => {
                         </div>
                         <input type="number" step="0.05" value={customPackagingCost || ''} onChange={e => setCustomPackagingCost(parseFloat(e.target.value) || 0)} className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-white rounded-xl p-5 text-xl focus:ring-2 focus:ring-brand-red outline-none font-bold text-center" placeholder="0,00" />
                     </div>
+                 </div>
+
+                 {/* Regra de Embalagens Individuais dos Itens */}
+                 <div className="bg-slate-50 dark:bg-gray-800/40 border border-gray-200 dark:border-gray-700 rounded-2xl p-4 space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <Package size={16} className="text-slate-600 dark:text-slate-300" />
+                        <span className="text-xs font-black uppercase tracking-wider text-gray-700 dark:text-gray-200">
+                          Embalagens individuais dos itens no combo
+                        </span>
+                        <ContextualHelp
+                          size="sm"
+                          testId="combos-help-packaging-mode"
+                          title="Tratamento de embalagens"
+                          text="Define se as embalagens individuais das fichas técnicas permanecem no CMV (conservador) ou se embalagens identificadas devem ser deduzidas quando o combo vai em caixa única."
+                        />
+                      </div>
+                      <span className="text-xs font-bold text-slate-600 dark:text-slate-300 tabular-nums">
+                        Insumos: {formatMoney(cmvBreakdown.ingredientsCost)} · Emb. itens: {formatMoney(cmvBreakdown.appliedIndividualPackagingCost)}
+                        {cmvBreakdown.excludedIndividualPackagingCost > 0
+                          ? ` (deduzido ${formatMoney(cmvBreakdown.excludedIndividualPackagingCost)})`
+                          : ''}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => setPackagingDeductionMode('keep_all')}
+                        className={`p-3 rounded-xl border text-left text-xs transition-all cursor-pointer ${
+                          packagingDeductionMode === 'keep_all'
+                            ? 'border-brand-red bg-red-50/70 dark:bg-red-950/30 text-brand-red font-bold'
+                            : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-600 dark:text-gray-300'
+                        }`}
+                      >
+                        Manter embalagens dos itens (padrão conservador)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPackagingDeductionMode('exclude_item_packaging')}
+                        className={`p-3 rounded-xl border text-left text-xs transition-all cursor-pointer ${
+                          packagingDeductionMode === 'exclude_item_packaging'
+                            ? 'border-brand-red bg-red-50/70 dark:bg-red-950/30 text-brand-red font-bold'
+                            : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-600 dark:text-gray-300'
+                        }`}
+                      >
+                        Deduzir embalagens individuais identificadas
+                      </button>
+                    </div>
+                    {cmvBreakdown.limitations.length > 0 && (
+                      <div className="text-[11px] text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 rounded-xl p-2.5 space-y-0.5">
+                        {cmvBreakdown.limitations.map((msg, idx) => (
+                          <p key={idx}>• {msg}</p>
+                        ))}
+                      </div>
+                    )}
                  </div>
 
                  <div className="grid grid-cols-2 md:grid-cols-5 gap-6">
@@ -1621,7 +1535,7 @@ const Combos: React.FC = () => {
               {/* Rodapé Fixado */}
               {selectedComboType && (
               <div className="sticky bottom-0 z-10 flex items-center justify-end gap-3 p-4 sm:p-5 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 shrink-0 shadow-sm">
-                 <button onClick={() => setIsModalOpen(false)} className="px-5 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 font-bold text-xs uppercase transition">Descartar</button>
+                 <button onClick={handleCloseModal} className="px-5 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 font-bold text-xs uppercase transition">Descartar</button>
                  <button onClick={handleSave} className="px-6 py-2.5 rounded-xl bg-brand-red hover:bg-red-700 text-white font-bold text-xs uppercase shadow-lg shadow-red-900/20 transition">Salvar Combo e Preços</button>
               </div>
               )}
@@ -1754,8 +1668,44 @@ const Combos: React.FC = () => {
           </div>
         </div>
       )}
+      {/* Modal Simulador Oficial de Combo nos 5 Canais */}
+      {simulatorComboId && (() => {
+        const targetCombo = (combos || []).find(c => c.id === simulatorComboId);
+        if (!targetCombo) return null;
+        return (
+          <ComboSimulatorModal
+            isOpen={true}
+            onClose={() => setSimulatorComboId(null)}
+            combo={targetCombo}
+            products={products || []}
+            ingredients={ingredients}
+            ingredientCategories={ingredientCategories}
+            getIngredientRealCost={getIngredientRealCost}
+            getProductCMV={getProductCMV}
+            cfiConfig={cfi}
+            totalCfiPercent={totalCfiPercent}
+            platformConfig={platformConfig}
+            defaultComboProfitMargin={defaultComboProfitMargin}
+            initialChannel={simulatorInitialChannel}
+            onSaveComboPatch={(id, patch) => updateCombo(id, patch)}
+          />
+        );
+      })()}
+      {!embeddedInPricing && !onOpenGlobalConfig && (
+        <PlatformDefaultsModal
+          isOpen={showStandaloneGlobalModal}
+          onClose={() => setShowStandaloneGlobalModal(false)}
+          platformConfig={platformConfig}
+          updatePlatformConfig={updatePlatformConfig}
+          defaultProductProfitMargin={defaultProductProfitMargin}
+          defaultComboProfitMargin={defaultComboProfitMargin}
+          onUpdateDefaultMargins={updateDefaultMargins}
+        />
+      )}
     </>
   );
 };
+
+const Combos: React.FC<CombosWorkspaceProps> = (props) => <CombosWorkspace {...props} />;
 
 export default Combos;

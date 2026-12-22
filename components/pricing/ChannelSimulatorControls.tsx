@@ -32,9 +32,11 @@ import { IfoodHitsConsultantPanel } from './IfoodHitsConsultantPanel';
 import { Food99ConsultantPanel } from './Food99ConsultantPanel';
 import { KeetaConsultantPanel } from './KeetaConsultantPanel';
 import { ContextualHelp } from './ContextualHelp';
+import { BidirectionalMarginSlider } from './BidirectionalMarginSlider';
 
 interface ChannelSimulatorControlsProps {
   channel: PricingChannelKey;
+  productId?: string;
   snapshot: ProductPricingSnapshot;
   platformConfig?: PlatformConfig;
   options: ChannelSimOptions;
@@ -52,6 +54,7 @@ interface ChannelSimulatorControlsProps {
 
 export const ChannelSimulatorControls: React.FC<ChannelSimulatorControlsProps> = ({
   channel,
+  productId,
   snapshot,
   platformConfig,
   options,
@@ -446,8 +449,25 @@ export const ChannelSimulatorControls: React.FC<ChannelSimulatorControlsProps> =
         )}
       </div>
 
-      {/* 1. PREÇO SIMULADO VS PREÇO PRATICADO SALVO (APENAS MODO CONVENCIONAL) */}
-      {!isHitsActive && (
+      {/* 1. CONTROLE BIDIRECIONAL NA VENDA DIRETA OU PREÇO SIMULADO CONVENCIONAL */}
+      {!isHitsActive && channel === 'loja' ? (
+        <BidirectionalMarginSlider
+          channel="loja"
+          productId={productId}
+          simulation={simulation}
+          theme={theme}
+          targetMarginPct={targetMarginPct}
+          hasCustomSimulatedPrice={hasCustomSimulatedPrice}
+          marginBasis="sale_price"
+          onChangeSimulatedPrice={(nextPrice) =>
+            onUpdateOptions((prev) => ({
+              ...prev,
+              simulatedProductPrice: nextPrice,
+            }))
+          }
+          onSavePracticedStorePrice={onSavePracticedStorePrice}
+        />
+      ) : !isHitsActive ? (
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
         {/* Preço simulado */}
         <div className="lg:col-span-7 space-y-2.5">
@@ -635,7 +655,7 @@ export const ChannelSimulatorControls: React.FC<ChannelSimulatorControlsProps> =
           </div>
         </div>
       </div>
-      )}
+      ) : null}
 
       {/* 2. MODALIDADE DE ENTREGA */}
       <div className="space-y-2.5 pt-4 border-t border-slate-100 dark:border-slate-800">
@@ -1125,8 +1145,8 @@ export const ChannelSimulatorControls: React.FC<ChannelSimulatorControlsProps> =
         )}
       </div>
 
-      {/* 5. SIMULAÇÃO POR LUCRO DESEJADO (R$ E % — MODO CONVENCIONAL) */}
-      {!isHitsActive && (
+      {/* 5. SIMULAÇÃO POR LUCRO DESEJADO (R$ E % — CANAIS CONVENCIONAIS EXCETO LOJA COM SLIDER BIDIRECIONAL) */}
+      {!isHitsActive && channel !== 'loja' && (
       <div
         data-testid="desired-profit-controls"
         className="space-y-3 pt-4 border-t border-slate-100 dark:border-slate-800"

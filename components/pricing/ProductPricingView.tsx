@@ -49,6 +49,14 @@ import { ChannelSimulatorControls } from './ChannelSimulatorControls';
 import { ChannelResultPanel, MainIndicatorsPanel } from './ChannelResultPanel';
 import { FinancialSummaryExtract } from './FinancialSummaryExtract';
 import { ContextualHelp } from './ContextualHelp';
+import {
+  getProductCatalogIntegrity,
+  ResolvedCatalogProduct,
+  resolveCatalogPhoto,
+  resolveProductCategory,
+  resolveProductCost,
+  resolveProductPracticedPrices,
+} from '../../services/catalogAdapter';
 
 interface ProductPricingViewProps {
   products: Product[];
@@ -59,6 +67,7 @@ interface ProductPricingViewProps {
   cfiBreakdown: CfiBreakdown;
   platformConfig: PlatformConfig;
   getProductCMV: (prod: Product) => number;
+  resolveCatalogProductItem?: (prod: Product) => ResolvedCatalogProduct;
   getIngredientRealCost: (ing: Ingredient) => number;
   onUpdatePricing: (productId: string, key: string, value: number) => void;
   onResetChannelPricing: (productId: string, channel: 'ifood' | 'food99' | 'keeta') => void;
@@ -86,6 +95,7 @@ export const ProductPricingView: React.FC<ProductPricingViewProps> = ({
   cfiBreakdown,
   platformConfig,
   getProductCMV,
+  resolveCatalogProductItem,
   getIngredientRealCost,
   onUpdatePricing,
   onResetChannelPricing,
@@ -110,17 +120,37 @@ export const ProductPricingView: React.FC<ProductPricingViewProps> = ({
     [menuCategories]
   );
 
-  const resolveCategoryName = (product: Product): string => {
-    const byName = sortedCategories.find((c) => c.name === product.category);
-    if (byName) return byName.name;
-    const byId = sortedCategories.find((c) => c.id === product.category);
-    if (byId) return byId.name;
-    return product.category && product.category.trim() ? product.category : 'Sem Categoria';
-  };
-
   const enrichedProducts = useMemo(() => {
     return products.map((product) => {
-      const cmv = getProductCMV(product);
+      const resolved = resolveCatalogProductItem ? resolveCatalogProductItem(product) : null;
+      const cmv = resolved
+        ? resolved.cost.hasValidCost
+          ? resolved.cost.unitCmv
+          : 0
+        : getProductCMV(product);
+
+      const category = resolved
+        ? resolved.category
+        : resolveProductCategory(product, sortedCategories);
+      const photo = resolved ? resolved.photo : resolveCatalogPhoto(product);
+      const practicedPrices = resolved
+        ? resolved.practicedPrices
+        : resolveProductPracticedPrices(product);
+      const integrity = resolved
+        ? resolved.integrity
+        : getProductCatalogIntegrity({
+            product,
+            cost: resolveProductCost(product, ingredients, {
+              calculator: {
+                calculateProductCmv: () => cmv,
+                engineLabel: 'ProductPricingView.getProductCMV',
+              },
+            }),
+            category,
+            practicedPrices,
+            photo,
+          });
+
       const snapshot = computeProductPricingSnapshot(
         product,
         cmv,
@@ -128,17 +158,25 @@ export const ProductPricingView: React.FC<ProductPricingViewProps> = ({
         platformConfig
       );
       const health = getProductFinancialHealth(snapshot);
-      const categoryName = resolveCategoryName(product);
-      const photoUrl = (product as any).image || (product as any).photo || '';
       return {
         product,
-        categoryName,
-        photoUrl,
+        categoryName: category.categoryName,
+        photoUrl: photo.photoUrl || '',
+        practicedPrices,
+        integrity,
         snapshot,
         health,
       };
     });
-  }, [products, getProductCMV, cfiBreakdown.totalCfiCost, platformConfig, sortedCategories]);
+  }, [
+    products,
+    ingredients,
+    getProductCMV,
+    resolveCatalogProductItem,
+    cfiBreakdown.totalCfiCost,
+    platformConfig,
+    sortedCategories,
+  ]);
 
   const availableCategories = useMemo(() => {
     const names = sortedCategories.map((c) => c.name);
@@ -571,7 +609,7 @@ export const ProductPricingView: React.FC<ProductPricingViewProps> = ({
   // =========================================================================
   // MODO 2: TELA DE ANÁLISE DO PRODUTO (HIERARQUIA LIMPA EM 6 ETAPAS)
   // =========================================================================
-  const { product, categoryName, photoUrl, snapshot, health } = selectedEntry;
+  const { product, categoryName, photoUrl, practicedPrices, integrity, snapshot, health } = selectedEntry;
   const theme = CHANNEL_THEMES[activeChannel];
 
   const hasChannelOverride = (ch: 'ifood' | 'food99' | 'keeta') => {
@@ -622,26 +660,40 @@ export const ProductPricingView: React.FC<ProductPricingViewProps> = ({
                 </span>
                 <span aria-hidden="true">·</span>
                 <span>
-                  {activeChannel === 'food99' && (product.pricing?.food99?.practicedPrice ?? 0) > 0 ? (
+                  {activeChannel === 'ifood' && activeSimOptions.promoType === 'ifood_hits' && practicedPrices.ifoodHits.isConfigured && practicedPrices.ifoodHits.practicedPrice !== null ? (
+                    <>
+                      Praticado iFood Hits:{' '}
+                      <strong className="text-slate-800 dark:text-slate-200">
+                        {formatMoney(practicedPrices.ifoodHits.practicedPrice)}
+                      </strong>
+                    </>
+                  ) : activeChannel === 'ifood' && practicedPrices.ifood.isConfigured && practicedPrices.ifood.practicedPrice !== null ? (
+                    <>
+                      Praticado iFood:{' '}
+                      <strong className="text-slate-800 dark:text-slate-200">
+                        {formatMoney(practicedPrices.ifood.practicedPrice)}
+                      </strong>
+                    </>
+                  ) : activeChannel === 'food99' && practicedPrices.food99.isConfigured && practicedPrices.food99.practicedPrice !== null ? (
                     <>
                       Praticado 99Food:{' '}
                       <strong className="text-slate-800 dark:text-slate-200">
-                        {formatMoney(product.pricing!.food99!.practicedPrice!)}
+                        {formatMoney(practicedPrices.food99.practicedPrice)}
                       </strong>
                     </>
-                  ) : activeChannel === 'keeta' && (product.pricing?.keeta?.practicedPrice ?? 0) > 0 ? (
+                  ) : activeChannel === 'keeta' && practicedPrices.keeta.isConfigured && practicedPrices.keeta.practicedPrice !== null ? (
                     <>
                       Praticado Keeta:{' '}
                       <strong className="text-slate-800 dark:text-slate-200">
-                        {formatMoney(product.pricing!.keeta!.practicedPrice!)}
+                        {formatMoney(practicedPrices.keeta.practicedPrice)}
                       </strong>
                     </>
                   ) : (
                     <>
                       Praticado salvo:{' '}
                       <strong className="text-slate-800 dark:text-slate-200">
-                        {snapshot.practicedPrice > 0
-                          ? formatMoney(snapshot.practicedPrice)
+                        {practicedPrices.loja.isConfigured && practicedPrices.loja.practicedPrice !== null
+                          ? formatMoney(practicedPrices.loja.practicedPrice)
                           : 'Não definido'}
                       </strong>
                     </>
@@ -691,6 +743,7 @@ export const ProductPricingView: React.FC<ProductPricingViewProps> = ({
       <div className="space-y-4">
         <ChannelSimulatorControls
           channel={activeChannel}
+          productId={product.id}
           snapshot={snapshot}
           platformConfig={platformConfig}
           options={activeSimOptions}
@@ -969,8 +1022,17 @@ export const ProductPricingView: React.FC<ProductPricingViewProps> = ({
           <div className="border-t border-slate-200 dark:border-slate-800">
             {!selectedComposition || selectedComposition.items.length === 0 ? (
               <div className="p-6 text-center text-xs text-slate-500 dark:text-slate-400">
-                Este produto ainda não possui insumos vinculados na aba{' '}
-                <strong>Ficha Técnica</strong>.
+                {integrity.hasValidDirectCost || product.catalogMode === 'simple_resale' ? (
+                  <span>
+                    Produto de <strong>revenda direta</strong> (sem ficha técnica de insumos) · Custo unitário direto:{' '}
+                    <strong className="text-slate-700 dark:text-slate-200">{formatMoney(snapshot.cmv)}</strong>.
+                  </span>
+                ) : (
+                  <>
+                    Este produto ainda não possui insumos vinculados na aba{' '}
+                    <strong>Ficha Técnica</strong>.
+                  </>
+                )}
               </div>
             ) : (
               <>

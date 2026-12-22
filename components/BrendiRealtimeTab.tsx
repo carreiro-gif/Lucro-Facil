@@ -27,15 +27,14 @@ import {
   Play,
   CheckCircle2
 } from 'lucide-react';
-import { collection, onSnapshot, query, where, orderBy, limit, doc, setDoc, getDoc } from 'firebase/firestore';
+import { doc, setDoc, getDoc } from 'firebase/firestore';
 import { db } from '../firebase';
 import { useAuth } from '../context/AuthContext';
 import { useApp } from '../context/AppContext';
-import { Product, Combo, SalesTransaction, BrendiOrder, BrendiOrderItem, BrendiChannelFees, SalesDataRecord } from '../types';
+import { Product, Combo, SalesTransaction, BrendiOrder, BrendiChannelFees, SalesDataRecord } from '../types';
 import { formatMoney, formatPercent } from '../constants';
 import { BrendiLogo, IFoodLogo, Food99Logo, KeetaLogo } from './PlatformLogos';
 import { 
-  DEFAULT_BRENDI_CHANNEL_FEES, 
   getSuggestedChannelFees, 
   getSavedChannelFees, 
   saveChannelFeesToStorage, 
@@ -47,6 +46,24 @@ import {
   getSalesDataForMonth, 
   deleteSalesDataByMonth 
 } from '../services/salesDataService';
+import {
+  isConfirmedCancelledOrder,
+  isDeliveredOrConcludedOrder,
+  resolveOperationalStatus,
+  resolvePaymentDisplayInfo,
+} from '../services/brendiOrdersService';
+import {
+  formatSaoPauloMonthLabel,
+  formatSaoPauloTimeAndShortDate,
+  getCurrentSaoPauloDateKey,
+  getCurrentSaoPauloMonthKey,
+  getSaoPauloDateKey,
+  isOrderInSaoPauloMonth,
+  isTimestampWithinSaoPauloDateRange,
+  parseBrendiTimestamp,
+  shiftDateKey,
+  shiftMonthKey,
+} from '../utils/brendiDate';
 
 interface BrendiRealtimeTabProps {
   products: Product[];
@@ -87,9 +104,22 @@ export const BrendiRealtimeTab: React.FC<BrendiRealtimeTabProps> = ({
   const activeUserId = emulatedUser ? emulatedUser.userId : (user ? user.uid : null);
   const activeEmail = emulatedUser ? emulatedUser.email : user?.email;
 
-  const { platformConfig, monthlyRevenue, updateMonthlyRevenueFromIntegration, brendiOrders = [] } = useApp();
+  const {
+    platformConfig,
+    monthlyRevenue,
+    updateMonthlyRevenueFromIntegration,
+    brendiOrders = [],
+    brendiOrdersByMonth = {},
+    brendiMonthsMeta = {},
+    activeBrendiMonthKey,
+    ensureBrendiMonthLoaded,
+    loadMoreBrendiOrdersForMonth,
+    refreshBrendiMonth,
+    fetchBrendiOrdersForRange,
+    isBrendiSyncing,
+  } = useApp();
 
-  const currentMonthKey = new Date().toISOString().slice(0, 7);
+  const currentMonthKey = activeBrendiMonthKey || getCurrentSaoPauloMonthKey();
   const [internalMonth, setInternalMonth] = useState<string>(externalSelectedMonth || currentMonthKey);
 
   const monthToProcess = externalSelectedMonth || internalMonth;
@@ -152,18 +182,18 @@ export const BrendiRealtimeTab: React.FC<BrendiRealtimeTabProps> = ({
     return () => window.removeEventListener('brendi-channel-fees-updated', handleFeesUpdated);
   }, [activeUserId]);
 
-  const [orders, setOrders] = useState<BrendiOrder[]>([]);
-  const [loading, setLoading] = useState(true);
   const [hasConfiguredBrendi, setHasConfiguredBrendi] = useState<boolean | null>(null);
   const [checkingConfig, setCheckingConfig] = useState(true);
   const [copiedWebhook, setCopiedWebhook] = useState(false);
   const [showUnmatchedModal, setShowUnmatchedModal] = useState(false);
   const [showProcessModal, setShowProcessModal] = useState(false);
 
-  // Period filtering for processing
-  const todayStr = new Date().toISOString().split('T')[0];
+  // Period filtering (America/Sao_Paulo)
+  const todayStr = getCurrentSaoPauloDateKey();
   const [startDate, setStartDate] = useState(todayStr);
   const [endDate, setEndDate] = useState(todayStr);
+  const [isLoadingRange, setIsLoadingRange] = useState(false);
+  const [rangeLoadFeedback, setRangeLoadFeedback] = useState<string | null>(null);
   const [processStatusLog, setProcessStatusLog] = useState<string | null>(null);
 
   // Check if current user has Brendi credentials configured
@@ -209,108 +239,65 @@ export const BrendiRealtimeTab: React.FC<BrendiRealtimeTabProps> = ({
     };
   }, [activeUserId, activeEmail]);
 
-  // Filter channel for display
+  // Filter & pagination controls for display
   const [selectedChannelFilter, setSelectedChannelFilter] = useState<string>('all');
+  const [selectedStatusFilter, setSelectedStatusFilter] = useState<string>('all');
   const [orderSearchTerm, setOrderSearchTerm] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const ORDERS_PER_PAGE = 50;
 
-  // 1. Real-time Firestore listener for brendi_orders
+  // 1. Garante carregamento paginado do mês selecionado via cache centralizado do AppContext
   useEffect(() => {
-    if (!activeUserId) {
-      setLoading(false);
-      return;
+    if (!activeUserId || !monthToProcess) return;
+    ensureBrendiMonthLoaded(monthToProcess);
+  }, [activeUserId, monthToProcess, ensureBrendiMonthLoaded]);
+
+  const activeMonthMeta = brendiMonthsMeta[monthToProcess];
+  const orders = useMemo(() => {
+    if (brendiOrdersByMonth[monthToProcess]) {
+      return brendiOrdersByMonth[monthToProcess];
     }
+    return brendiOrders.filter((o) => isOrderInSaoPauloMonth(o, monthToProcess));
+  }, [brendiOrdersByMonth, brendiOrders, monthToProcess]);
 
-    setLoading(true);
+  const loading =
+    Boolean(activeUserId) &&
+    (activeMonthMeta?.status === 'loading' || (isBrendiSyncing && orders.length === 0));
 
-    // Primary: user subcollection users/{activeUserId}/brendi_orders
-    const ordersColRef = collection(db, 'users', activeUserId, 'brendi_orders');
-    const q = query(ordersColRef, orderBy('createdAt', 'desc'), limit(150));
-    let unsubRoot: (() => void) | null = null;
+  useEffect(() => {
+    if (orders.length > 0 && hasConfiguredBrendi === false) {
+      setHasConfiguredBrendi(true);
+    }
+  }, [orders.length, hasConfiguredBrendi]);
 
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      const list: BrendiOrder[] = [];
-      snapshot.forEach(docSnap => {
-        const d = docSnap.data() as any;
-        list.push({
-          id: docSnap.id,
-          orderId: d.orderId || docSnap.id,
-          createdAt: d.createdAt || new Date().toISOString(),
-          channel: d.channel || 'Brendi Balcão',
-          merchantId: d.merchantId,
-          items: Array.isArray(d.items) ? d.items : [],
-          total: Number(d.total || 0),
-          status: d.status || 'CONCLUDED',
-          customerName: d.customerName,
-          customerPhone: d.customerPhone,
-          deliveryType: d.deliveryType,
-          userId: d.userId,
-          processed: d.processed || false
-        });
-      });
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [monthToProcess, selectedChannelFilter, selectedStatusFilter, orderSearchTerm]);
 
-      // If empty in subcollection, check legacy root orders strictly scoped to activeUserId
-      if (list.length === 0) {
-        setOrders([]);
-        if (!unsubRoot) {
-          try {
-            const rootRef = collection(db, 'brendi_orders');
-            const rootQ = query(rootRef, where('userId', '==', activeUserId), limit(50));
-            unsubRoot = onSnapshot(rootQ, (rootSnap) => {
-              if (!rootSnap.empty) {
-                const rootList: BrendiOrder[] = [];
-                rootSnap.forEach(rd => {
-                  const rdata = rd.data() as any;
-                  rootList.push({
-                    id: rd.id,
-                    orderId: rdata.orderId || rd.id,
-                    createdAt: rdata.createdAt || new Date().toISOString(),
-                    channel: rdata.channel || 'Brendi Balcão',
-                    merchantId: rdata.merchantId,
-                    items: Array.isArray(rdata.items) ? rdata.items : [],
-                    total: Number(rdata.total || 0),
-                    status: rdata.status || 'CONCLUDED',
-                    customerName: rdata.customerName,
-                    customerPhone: rdata.customerPhone,
-                    deliveryType: rdata.deliveryType,
-                    userId: rdata.userId,
-                    processed: rdata.processed || false
-                  });
-                });
-                rootList.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
-                setOrders(rootList);
-                setHasConfiguredBrendi(true);
-              }
-            }, (rootErr) => {
-              console.warn('[BRENDI-REALTIME] Legacy root snapshot warning:', rootErr);
-            });
-          } catch (e) {
-            // Ignore
-          }
-        }
-      } else {
-        if (unsubRoot) {
-          unsubRoot();
-          unsubRoot = null;
-        }
-        setOrders(list);
-        setHasConfiguredBrendi(true);
-      }
-
-      setLoading(false);
-    }, (error) => {
-      console.warn('[BRENDI-REALTIME] Snapshot error:', error);
-      setLoading(false);
-    });
-
-    return () => {
-      unsubscribe();
-      if (unsubRoot) unsubRoot();
+  const operationalCounts = useMemo(() => {
+    const counts = {
+      total: orders.length,
+      delivered: 0,
+      inProgress: 0,
+      cancellationRequested: 0,
+      cancelled: 0,
+      unknown: 0,
     };
-  }, [activeUserId]);
+    orders.forEach((o) => {
+      const cat = resolveOperationalStatus(o).category;
+      if (cat === 'delivered') counts.delivered++;
+      else if (cat === 'cancelled') counts.cancelled++;
+      else if (cat === 'cancellation_requested') counts.cancellationRequested++;
+      else if (cat === 'in_progress') counts.inProgress++;
+      else counts.unknown++;
+    });
+    return counts;
+  }, [orders]);
 
   // 2. Integration Status: Active (green) if order received in last 30 minutes, otherwise red
   const statusInfo = useMemo(() => {
-    if (orders.length === 0) {
+    const sourceList = brendiOrders.length > 0 ? brendiOrders : orders;
+    if (sourceList.length === 0) {
       return {
         isActive: false,
         message: 'Aguardando primeiro pedido da Brendi',
@@ -319,10 +306,18 @@ export const BrendiRealtimeTab: React.FC<BrendiRealtimeTabProps> = ({
       };
     }
 
-    const latestOrder = orders[0];
-    const latestTime = new Date(latestOrder.createdAt).getTime();
+    const latestOrder = sourceList[0];
+    const latestDate = parseBrendiTimestamp(latestOrder.createdAt);
+    if (!latestDate) {
+      return {
+        isActive: false,
+        message: 'Último pedido sem data válida',
+        subtext: 'O registro mais recente não possui createdAt válido para calcular o tempo decorrido.',
+        lastOrderMinutesAgo: null
+      };
+    }
     const now = Date.now();
-    const diffMinutes = Math.floor((now - latestTime) / (1000 * 60));
+    const diffMinutes = Math.floor((now - latestDate.getTime()) / (1000 * 60));
 
     if (diffMinutes <= 30 && diffMinutes >= 0) {
       return {
@@ -339,15 +334,15 @@ export const BrendiRealtimeTab: React.FC<BrendiRealtimeTabProps> = ({
         lastOrderMinutesAgo: diffMinutes
       };
     }
-  }, [orders]);
+  }, [brendiOrders, orders]);
 
-  // 3. Today's Summary & Financial breakdown
+  // 3. Today's Summary & Financial breakdown (America/Sao_Paulo, exclui apenas cancelamentos confirmados)
   const todaySummary = useMemo(() => {
-    const today = new Date().toISOString().slice(0, 10);
-    const todayOrders = orders.filter(o => {
-      const orderDate = (o.createdAt || '').slice(0, 10);
-      const isCancelled = o.status === 'CANCELLED' || o.status === 'CANCELLATION_REQUESTED';
-      return orderDate === today && !isCancelled;
+    const today = getCurrentSaoPauloDateKey();
+    const sourceList = brendiOrdersByMonth[today.slice(0, 7)] || orders;
+    const todayOrders = sourceList.filter(o => {
+      const orderDate = getSaoPauloDateKey(o.createdAt);
+      return orderDate === today && !isConfirmedCancelledOrder(o);
     });
 
     const totalOrdersCount = todayOrders.length;
@@ -431,7 +426,7 @@ export const BrendiRealtimeTab: React.FC<BrendiRealtimeTabProps> = ({
       netProfitPercent,
       channels
     };
-  }, [orders, channelFees, products, combos, getProductCMV, getComboCMV, totalCfiPercent]);
+  }, [brendiOrdersByMonth, orders, channelFees, products, combos, getProductCMV, getComboCMV, totalCfiPercent]);
 
   // 4. Unmatched products check (Fuzzy matching with Ficha Técnica / Combos)
   const unmatchedAnalysis = useMemo(() => {
@@ -458,7 +453,7 @@ export const BrendiRealtimeTab: React.FC<BrendiRealtimeTabProps> = ({
     }>();
 
     orders.forEach(o => {
-      if (o.status === 'CANCELLED' || o.status === 'CANCELLATION_REQUESTED') return;
+      if (isConfirmedCancelledOrder(o)) return;
       (o.items || []).forEach(item => {
         const rawName = (item.name || 'Produto').trim();
         const norm = normalizeName(rawName);
@@ -531,7 +526,7 @@ export const BrendiRealtimeTab: React.FC<BrendiRealtimeTabProps> = ({
     setTimeout(() => setCopiedWebhook(false), 2500);
   };
 
-  // 6. Filtered orders list for display
+  // 6. Filtered & paginated orders list for display
   const displayedOrders = useMemo(() => {
     return orders.filter(o => {
       if (selectedChannelFilter !== 'all') {
@@ -541,6 +536,11 @@ export const BrendiRealtimeTab: React.FC<BrendiRealtimeTabProps> = ({
         if (selectedChannelFilter === 'ifood' && channelKey !== 'ifood') return false;
         if (selectedChannelFilter === 'food99' && channelKey !== 'food99') return false;
         if (selectedChannelFilter === 'keeta' && channelKey !== 'keeta') return false;
+      }
+
+      if (selectedStatusFilter !== 'all') {
+        const cat = resolveOperationalStatus(o).category;
+        if (cat !== selectedStatusFilter) return false;
       }
 
       if (orderSearchTerm.trim()) {
@@ -553,17 +553,36 @@ export const BrendiRealtimeTab: React.FC<BrendiRealtimeTabProps> = ({
 
       return true;
     });
-  }, [orders, selectedChannelFilter, orderSearchTerm]);
+  }, [orders, selectedChannelFilter, selectedStatusFilter, orderSearchTerm]);
 
-  // 7. Process Orders for Selected Period
-  const handleProcessPeriodOrders = () => {
+  const totalPages = Math.max(1, Math.ceil(displayedOrders.length / ORDERS_PER_PAGE));
+  const safeCurrentPage = Math.min(currentPage, totalPages);
+  const paginatedOrders = useMemo(() => {
+    const startIdx = (safeCurrentPage - 1) * ORDERS_PER_PAGE;
+    return displayedOrders.slice(startIdx, startIdx + ORDERS_PER_PAGE);
+  }, [displayedOrders, safeCurrentPage]);
+
+  // 7. Process Orders for Selected Period (com consulta paginada sob demanda em America/Sao_Paulo)
+  const handleProcessPeriodOrders = async () => {
     if (!startDate || !endDate) return;
 
-    // Filter orders between startDate and endDate
-    const periodOrders = orders.filter(o => {
-      const oDate = (o.createdAt || '').slice(0, 10);
-      const isCancelled = o.status === 'CANCELLED' || o.status === 'CANCELLATION_REQUESTED';
-      return oDate >= startDate && oDate <= endDate && !isCancelled;
+    setIsLoadingRange(true);
+    setRangeLoadFeedback(null);
+    let rangeOrders: BrendiOrder[] = [];
+    try {
+      const rangeResult = await fetchBrendiOrdersForRange(startDate, endDate);
+      if (rangeResult.error) {
+        setRangeLoadFeedback(`Aviso: leitura incompleta (${rangeResult.error}).`);
+      } else if (rangeResult.reachedSafetyLimit) {
+        setRangeLoadFeedback('Aviso: limite de 5.000 registros atingido neste intervalo.');
+      }
+      rangeOrders = rangeResult.orders;
+    } finally {
+      setIsLoadingRange(false);
+    }
+
+    const periodOrders = rangeOrders.filter(o => {
+      return isTimestampWithinSaoPauloDateRange(o.createdAt, startDate, endDate) && !isConfirmedCancelledOrder(o);
     });
 
     if (periodOrders.length === 0) {
@@ -584,7 +603,7 @@ export const BrendiRealtimeTab: React.FC<BrendiRealtimeTabProps> = ({
 
     periodOrders.forEach(o => {
       totalProcessedOrders++;
-      const orderDate = (o.createdAt || '').slice(0, 10) || todayStr;
+      const orderDate = getSaoPauloDateKey(o.createdAt) || todayStr;
       const { channelKey } = identifyOrderChannel(o);
       
       let mappedChannel: 'ifood' | 'food99' | 'keeta' | 'store' = 'store';
@@ -680,13 +699,10 @@ export const BrendiRealtimeTab: React.FC<BrendiRealtimeTabProps> = ({
       setShowConfirmRecalculateModal(false);
       setIsProcessingMonth(true);
 
-      // 2. Buscar todos os pedidos da coleção brendi_orders com status igual a CONCLUDED, FINALIZADO ou DELIVERED que pertençam ao mês e ano selecionados
-      const validStatuses = ['CONCLUDED', 'FINALIZADO', 'DELIVERED'];
+      // 2. Buscar todos os pedidos carregados do mês em America/Sao_Paulo com status operacional entregue/concluído
       const monthOrders = orders.filter(o => {
-        const oMonth = (o.createdAt || '').slice(0, 7);
-        if (oMonth !== targetMonth) return false;
-        const st = (o.status || '').toUpperCase().trim();
-        return validStatuses.includes(st);
+        if (!isOrderInSaoPauloMonth(o, targetMonth)) return false;
+        return isDeliveredOrConcludedOrder(o);
       });
 
       if (monthOrders.length === 0) {
@@ -709,7 +725,7 @@ export const BrendiRealtimeTab: React.FC<BrendiRealtimeTabProps> = ({
       let totalFees = 0;
 
       monthOrders.forEach(o => {
-        const orderDate = (o.createdAt || '').slice(0, 10) || `${targetMonth}-01`;
+        const orderDate = getSaoPauloDateKey(o.createdAt) || `${targetMonth}-01`;
         const { channelKey } = identifyOrderChannel(o);
         
         let mappedChannel: 'ifood' | 'food99' | 'keeta' | 'store' = 'store';
@@ -1040,12 +1056,7 @@ export const BrendiRealtimeTab: React.FC<BrendiRealtimeTabProps> = ({
             <div className="flex items-center bg-slate-950/80 border border-purple-400/40 rounded-xl px-2 py-1.5 shadow-inner">
               <button
                 type="button"
-                onClick={() => {
-                  const [y, m] = monthToProcess.split('-').map(Number);
-                  const prev = new Date(y, m - 2, 1);
-                  const newM = `${prev.getFullYear()}-${String(prev.getMonth() + 1).padStart(2, '0')}`;
-                  setMonthToProcess(newM);
-                }}
+                onClick={() => setMonthToProcess(shiftMonthKey(monthToProcess, -1))}
                 className="p-1 text-purple-300 hover:text-white transition"
                 title="Mês anterior"
               >
@@ -1059,18 +1070,24 @@ export const BrendiRealtimeTab: React.FC<BrendiRealtimeTabProps> = ({
               />
               <button
                 type="button"
-                onClick={() => {
-                  const [y, m] = monthToProcess.split('-').map(Number);
-                  const next = new Date(y, m, 1);
-                  const newM = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}`;
-                  setMonthToProcess(newM);
-                }}
+                onClick={() => setMonthToProcess(shiftMonthKey(monthToProcess, 1))}
                 className="p-1 text-purple-300 hover:text-white transition"
                 title="Próximo mês"
               >
                 <ChevronRight size={16} />
               </button>
             </div>
+
+            <button
+              type="button"
+              onClick={() => refreshBrendiMonth(monthToProcess)}
+              disabled={activeMonthMeta?.status === 'loading'}
+              className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl font-bold text-xs bg-purple-950/70 hover:bg-purple-800/70 text-purple-100 border border-purple-400/40 transition disabled:opacity-50"
+              title="Recarregar histórico completo deste mês"
+            >
+              <RefreshCw size={14} className={activeMonthMeta?.status === 'loading' ? 'animate-spin' : ''} />
+              <span>Atualizar Mês</span>
+            </button>
 
             <button
               id="btn-processar-pedidos-mes"
@@ -1093,39 +1110,72 @@ export const BrendiRealtimeTab: React.FC<BrendiRealtimeTabProps> = ({
           </div>
         </div>
 
-        {/* Informação sobre os pedidos elegíveis deste mês */}
+        {/* Informação sobre os pedidos elegíveis e completude do histórico deste mês */}
         <div className="mt-3 pt-3 border-t border-purple-500/30 flex flex-wrap items-center justify-between gap-2 text-xs text-purple-200">
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <span>
-              Mês selecionado: <strong className="text-white font-bold">{monthToProcess}</strong>
+              Mês selecionado: <strong className="text-white font-bold capitalize">{formatSaoPauloMonthLabel(monthToProcess)}</strong>
             </span>
             <span>
-              Pedidos concluídos disponíveis: <strong className="text-white font-bold">
-                {orders.filter(o => {
-                  const oMonth = (o.createdAt || '').slice(0, 7);
-                  if (oMonth !== monthToProcess) return false;
-                  const st = (o.status || '').toUpperCase().trim();
-                  return ['CONCLUDED', 'FINALIZADO', 'DELIVERED'].includes(st);
-                }).length}
-              </strong>
+              Entregues/concluídos: <strong className="text-white font-bold">{operationalCounts.delivered}</strong>
             </span>
             <span>
-              Total bruto em pedidos: <strong className="text-emerald-300 font-bold">
-                {formatMoney(
-                  orders.filter(o => {
-                    const oMonth = (o.createdAt || '').slice(0, 7);
-                    if (oMonth !== monthToProcess) return false;
-                    const st = (o.status || '').toUpperCase().trim();
-                    return ['CONCLUDED', 'FINALIZADO', 'DELIVERED'].includes(st);
-                  }).reduce((acc, o) => acc + (Number(o.total) || 0), 0)
-                )}
-              </strong>
+              Total registrado no mês: <strong className="text-white font-bold">{operationalCounts.total}</strong>
             </span>
+            {activeMonthMeta?.status === 'complete' && (
+              <span className="text-emerald-300 font-semibold">
+                Histórico completo ({activeMonthMeta.pagesFetched} {activeMonthMeta.pagesFetched === 1 ? 'página' : 'páginas'})
+              </span>
+            )}
+            {activeMonthMeta?.isRealtimeAttached && monthToProcess === currentMonthKey && (
+              <span className="text-emerald-300 font-semibold">• Tempo real ativo</span>
+            )}
           </div>
           <span className="text-[11px] text-purple-300/80">
-            *Atualiza instantaneamente Faturamento, CMV e o DRE de Lucro Real
+            *Valores financeiros de pagamento do webhook ainda não validados nesta etapa
           </span>
         </div>
+
+        {activeMonthMeta?.reachedSafetyLimit && activeMonthMeta.hasMore && (
+          <div className="mt-3 p-3 rounded-xl bg-amber-500/20 border border-amber-400/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-amber-100">
+            <div className="flex items-start gap-2">
+              <AlertTriangle size={16} className="text-amber-300 shrink-0 mt-0.5" />
+              <span>
+                Limite operacional de segurança atingido ({activeMonthMeta.rawFetchedCount} registros lidos em {activeMonthMeta.pagesFetched} páginas). O histórico deste mês <strong>ainda não está completo</strong>.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => loadMoreBrendiOrdersForMonth(monthToProcess)}
+              disabled={activeMonthMeta.status === 'loading'}
+              className="px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-black uppercase text-[11px] shrink-0 disabled:opacity-50"
+            >
+              Carregar mais registros
+            </button>
+          </div>
+        )}
+
+        {activeMonthMeta?.status === 'error' && activeMonthMeta.error && (
+          <div className="mt-3 p-3 rounded-xl bg-red-500/20 border border-red-400/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-red-100">
+            <div className="flex items-start gap-2">
+              <AlertTriangle size={16} className="text-red-300 shrink-0 mt-0.5" />
+              <span>
+                Erro ao consultar histórico de {monthToProcess}: {activeMonthMeta.error}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                activeMonthMeta.nextCursor
+                  ? loadMoreBrendiOrdersForMonth(monthToProcess)
+                  : refreshBrendiMonth(monthToProcess)
+              }
+              className="px-3 py-1.5 rounded-lg bg-red-400 hover:bg-red-300 text-slate-950 font-black uppercase text-[11px] shrink-0"
+            >
+              {activeMonthMeta.nextCursor ? 'Retomar leitura' : 'Tentar novamente'}
+            </button>
+          </div>
+        )}
       </div>
 
       {/* 2. Today's Summary Metric Cards */}
@@ -1243,14 +1293,45 @@ export const BrendiRealtimeTab: React.FC<BrendiRealtimeTabProps> = ({
           <div>
             <h3 className="font-extrabold text-base text-gray-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
               <ShoppingBag className="h-5 w-5 text-brand-red" />
-              Pedidos Recebidos da Brendi em Tempo Real
+              Pedidos Brendi • {monthToProcess}
             </h3>
             <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-              Transmitidos via OpenDelivery da Abrasel com cálculo detalhado de taxas e lucro real.
+              Horários em America/Sao_Paulo • Status operacional separado da situação de pagamento (ainda não validada).
             </p>
+            <div className="flex flex-wrap items-center gap-2 mt-2 text-[11px] font-bold">
+              <span className="px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300">
+                Entregues/Concluídos: {operationalCounts.delivered}
+              </span>
+              <span className="px-2 py-0.5 rounded bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300">
+                Em andamento: {operationalCounts.inProgress}
+              </span>
+              <span className="px-2 py-0.5 rounded bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300">
+                Cancel. solicitado: {operationalCounts.cancellationRequested}
+              </span>
+              <span className="px-2 py-0.5 rounded bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300">
+                Cancelados: {operationalCounts.cancelled}
+              </span>
+              <span className="px-2 py-0.5 rounded bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300">
+                Desconhecidos: {operationalCounts.unknown}
+              </span>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {/* Operational status filter */}
+            <select
+              value={selectedStatusFilter}
+              onChange={(e) => setSelectedStatusFilter(e.target.value)}
+              className="bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-200 text-xs rounded-lg px-2.5 py-1.5 font-bold outline-none"
+            >
+              <option value="all">Todos os Status</option>
+              <option value="delivered">Entregues / Concluídos</option>
+              <option value="in_progress">Em andamento</option>
+              <option value="cancellation_requested">Cancelamento solicitado</option>
+              <option value="cancelled">Cancelados confirmados</option>
+              <option value="unknown">Desconhecidos</option>
+            </select>
+
             {/* Channel filter */}
             <select
               value={selectedChannelFilter}
@@ -1327,17 +1408,15 @@ export const BrendiRealtimeTab: React.FC<BrendiRealtimeTabProps> = ({
                   <th className="pb-2.5 text-right">Valor Líquido</th>
                   <th className="pb-2.5 text-right">CMV Insumos</th>
                   <th className="pb-2.5 text-right">Lucro Real</th>
-                  <th className="pb-2.5 text-center">Status</th>
+                  <th className="pb-2.5 text-center">Status Operacional / Pagamento</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-gray-800/60">
-                {displayedOrders.map(order => {
-                  const dateObj = new Date(order.createdAt);
-                  const timeFormatted = isNaN(dateObj.getTime())
-                    ? order.createdAt
-                    : dateObj.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + ' (' + dateObj.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ')';
-
-                  const isCancelled = order.status === 'CANCELLED' || order.status === 'CANCELLATION_REQUESTED';
+                {paginatedOrders.map(order => {
+                  const timeFormatted = formatSaoPauloTimeAndShortDate(order.createdAt);
+                  const operational = resolveOperationalStatus(order);
+                  const paymentInfo = resolvePaymentDisplayInfo(order);
+                  const isCancelled = operational.category === 'cancelled';
 
                   const fin = calculateBrendiOrderFinancials({
                     order,
@@ -1444,16 +1523,26 @@ export const BrendiRealtimeTab: React.FC<BrendiRealtimeTabProps> = ({
                         </span>
                       </td>
 
-                      {/* Status */}
+                      {/* Status Operacional e Situação de Pagamento (independentes) */}
                       <td className="py-3 text-center">
-                        <span className={`px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider ${
-                          isCancelled
+                        <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider ${
+                          operational.category === 'cancelled'
                             ? 'bg-red-100 dark:bg-red-950/50 text-red-700 dark:text-red-300'
-                            : order.status === 'CONCLUDED' || order.status === 'DELIVERED'
+                            : operational.category === 'cancellation_requested'
+                            ? 'bg-amber-100 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300'
+                            : operational.category === 'delivered'
                             ? 'bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300'
-                            : 'bg-blue-100 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300'
+                            : operational.category === 'in_progress'
+                            ? 'bg-blue-100 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300'
+                            : 'bg-gray-200 dark:bg-gray-800 text-gray-700 dark:text-gray-300'
                         }`}>
-                          {order.status}
+                          {operational.label}
+                        </span>
+                        <span
+                          className="block text-[9px] text-gray-500 dark:text-gray-400 mt-1"
+                          title={paymentInfo.note}
+                        >
+                          {paymentInfo.label}
                         </span>
                       </td>
                     </tr>
@@ -1461,6 +1550,36 @@ export const BrendiRealtimeTab: React.FC<BrendiRealtimeTabProps> = ({
                 })}
               </tbody>
             </table>
+
+            {/* Paginação da tabela */}
+            <div className="mt-4 pt-3 border-t border-gray-200 dark:border-gray-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-gray-500 dark:text-gray-400">
+              <span>
+                Exibindo <strong className="text-gray-900 dark:text-white">{(safeCurrentPage - 1) * ORDERS_PER_PAGE + 1}</strong>–
+                <strong className="text-gray-900 dark:text-white">{Math.min(safeCurrentPage * ORDERS_PER_PAGE, displayedOrders.length)}</strong> de{' '}
+                <strong className="text-gray-900 dark:text-white">{displayedOrders.length}</strong> pedidos filtrados
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={safeCurrentPage <= 1}
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  className="px-2.5 py-1 rounded-lg border border-gray-300 dark:border-gray-700 font-bold text-gray-700 dark:text-gray-200 disabled:opacity-40 flex items-center gap-1"
+                >
+                  <ChevronLeft size={14} /> Anterior
+                </button>
+                <span className="font-mono font-bold text-gray-700 dark:text-gray-200">
+                  {safeCurrentPage} / {totalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={safeCurrentPage >= totalPages}
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  className="px-2.5 py-1 rounded-lg border border-gray-300 dark:border-gray-700 font-bold text-gray-700 dark:text-gray-200 disabled:opacity-40 flex items-center gap-1"
+                >
+                  Próxima <ChevronRight size={14} />
+                </button>
+              </div>
+            </div>
           </div>
         )}
       </div>
@@ -1518,9 +1637,7 @@ export const BrendiRealtimeTab: React.FC<BrendiRealtimeTabProps> = ({
               </button>
               <button
                 onClick={() => {
-                  const d = new Date();
-                  d.setDate(d.getDate() - 7);
-                  setStartDate(d.toISOString().slice(0, 10));
+                  setStartDate(shiftDateKey(todayStr, -7));
                   setEndDate(todayStr);
                 }}
                 className="px-2.5 py-1 text-[10px] font-bold bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 rounded hover:bg-gray-200"
@@ -1538,6 +1655,12 @@ export const BrendiRealtimeTab: React.FC<BrendiRealtimeTabProps> = ({
                 Mês Atual
               </button>
             </div>
+
+            {rangeLoadFeedback && (
+              <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 text-xs font-bold leading-relaxed border border-amber-200 dark:border-amber-900">
+                {rangeLoadFeedback}
+              </div>
+            )}
 
             {processStatusLog && (
               <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300 text-xs font-bold leading-relaxed border border-emerald-200 dark:border-emerald-900">
@@ -1561,10 +1684,15 @@ export const BrendiRealtimeTab: React.FC<BrendiRealtimeTabProps> = ({
               </button>
               <button
                 onClick={handleProcessPeriodOrders}
-                className="flex-1 py-2.5 bg-brand-red hover:bg-red-700 text-white font-black text-xs uppercase tracking-wider rounded-xl transition shadow-md flex items-center justify-center gap-1.5"
+                disabled={isLoadingRange}
+                className="flex-1 py-2.5 bg-brand-red hover:bg-red-700 text-white font-black text-xs uppercase tracking-wider rounded-xl transition shadow-md flex items-center justify-center gap-1.5 disabled:opacity-50"
               >
-                <CheckCircle className="h-4 w-4" />
-                Processar e Alimentar Vendas
+                {isLoadingRange ? (
+                  <RefreshCw className="h-4 w-4 animate-spin" />
+                ) : (
+                  <CheckCircle className="h-4 w-4" />
+                )}
+                {isLoadingRange ? 'Consultando período...' : 'Processar e Alimentar Vendas'}
               </button>
             </div>
           </div>

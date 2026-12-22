@@ -1,13 +1,157 @@
 
-import React, { createContext, useContext, useState, ReactNode, useEffect, useRef, useCallback } from 'react';
-import { GlobalState, Ingredient, Product, Expense, MonthlyData, CfiConfig, PlatformConfig, Category, IngredientCategory, Supplier, FixedCostMode, Combo, StoreInfo, MenuCategory, PurchaseEntry, SupplierMapping, SalesTransaction, Collaborator, CollaboratorPayment, CollaboratorMeal, PaymentMethod, PaymentFrequency, AccountReceivable, CustomReceivableOrigin, AccountReceivablePayment, ReceivablePaymentMethod, ReceivableStatus, BrendiOrder, CategoryRankingItem, RealtimeMonthMetrics, UserIntegrationBrendi, VariableCost, OfficialFinancialMetrics } from '../types';
-import { EMPTY_STATE, INITIAL_INGREDIENT_CATEGORIES } from '../constants';
+import React, { createContext, useContext, useState, ReactNode, useEffect, useRef, useCallback, useMemo } from 'react';
+import { GlobalState, Ingredient, Product, Expense, MonthlyData, CfiConfig, PlatformConfig, Category, IngredientCategory, Supplier, FixedCostMode, Combo, ComboPackagingDeductionMode, StoreInfo, MenuCategory, PurchaseEntry, SupplierMapping, SalesTransaction, Collaborator, CollaboratorPayment, CollaboratorMeal, PaymentMethod, PaymentFrequency, AccountReceivable, CustomReceivableOrigin, AccountReceivablePayment, ReceivablePaymentMethod, ReceivableStatus, BrendiOrder, CategoryRankingItem, RealtimeMonthMetrics, UserIntegrationBrendi, VariableCost, OfficialFinancialMetrics } from '../types';
+import { DEFAULT_COMBO_PROFIT_MARGIN, DEFAULT_PRODUCT_PROFIT_MARGIN, EMPTY_STATE, ESSENTIAL_COMBO_CATEGORIES, INITIAL_INGREDIENT_CATEGORIES } from '../constants';
 import { useAuth } from './AuthContext';
-import { collection, query, where, orderBy, limit, onSnapshot, doc } from 'firebase/firestore';
+import { onSnapshot, doc } from 'firebase/firestore';
 import { db } from '../firebase';
 import { BrendiConsolidatedReport, isCorruptedBrendiImportTransaction } from '../utils/brendiReportParser';
 import { getExpenseEffectiveMonth, isJuridicaExpense } from '../utils/expenseUtils';
 import { calculateRealSalesPeriodCmv } from '../services/realSalesCmvService';
+import { calculateComboCmv, calculateComboCmvBreakdown, ComboCmvBreakdown } from '../components/pricing/comboPricingAdapter';
+import { readLegacyComboCategoriesFromStorage, resolveComboCategories, sanitizeDefaultMargin } from '../utils/stateSanitizer';
+import {
+  resolveCatalogProduct,
+  resolveProductCategory,
+  resolveProductCost,
+  ResolvedCatalogProduct,
+  ResolvedProductCost,
+} from '../services/catalogAdapter';
+import {
+  BrendiCursor,
+  BrendiMonthCacheMeta,
+  BrendiRangeQueryResult,
+  createEmptyMonthMeta,
+  fetchBrendiOrdersByDateRange,
+  fetchBrendiOrdersForMonth,
+  flattenBrendiOrdersByMonth,
+  mergeBrendiOrdersByMonth,
+  subscribeBrendiMonthRealtime,
+} from '../services/brendiOrdersService';
+import {
+  getCurrentSaoPauloMonthKey,
+  getMonthDateBounds,
+  isValidDateKey,
+  isValidMonthKey,
+} from '../utils/brendiDate';
+
+export function computeContextIngredientRealCost(
+  ing: Ingredient,
+  allIngredients: Ingredient[],
+  visited = new Set<string>()
+): number {
+  if (!ing.packageQuantity || ing.packageQuantity <= 0) return 0;
+
+  if (visited.has(ing.id)) return 0;
+  visited.add(ing.id);
+
+  let basePrice = ing.price;
+  if (ing.isSubRecipe && ing.ingredients) {
+    basePrice = ing.ingredients.reduce((total, item) => {
+      const subIng = allIngredients.find(i => i.id === item.ingredientId);
+      if (!subIng) return total;
+      const realPrice = computeContextIngredientRealCost(subIng, allIngredients, new Set(visited));
+      return total + (realPrice * item.quantity);
+    }, 0);
+  }
+
+  const realQty = ing.packageQuantity * (1 - (ing.lossPercent / 100));
+  if (realQty <= 0) return 0;
+  return basePrice / realQty;
+}
+
+export function createCatalogContextResolvers(params: {
+  products: Product[];
+  ingredients: Ingredient[];
+  menuCategories: MenuCategory[];
+}) {
+  const safeProducts = params.products || [];
+  const safeIngredients = params.ingredients || [];
+  const safeMenuCategories = params.menuCategories || [];
+
+  const calculateNormalizedContextProductCmv = (
+    normalizedProd: Product,
+    normalizedIngredients: Ingredient[]
+  ): number => {
+    return (normalizedProd.ingredients || []).reduce((total, item) => {
+      const ing = normalizedIngredients.find(i => i.id === item.ingredientId);
+      if (!ing) return total;
+      const realPrice = computeContextIngredientRealCost(ing, normalizedIngredients);
+      return total + (realPrice * item.quantity);
+    }, 0);
+  };
+
+  const contextCalculator = {
+    calculateProductCmv: calculateNormalizedContextProductCmv,
+    engineLabel: 'AppContext.getIngredientRealCost',
+  };
+
+  const resolveProductCostInfo = (prod: Product): ResolvedProductCost => {
+    return resolveProductCost(prod, safeIngredients, {
+      calculator: contextCalculator,
+    });
+  };
+
+  const resolveCatalogProductItem = (prod: Product): ResolvedCatalogProduct => {
+    return resolveCatalogProduct({
+      product: prod,
+      ingredients: safeIngredients,
+      menuCategories: safeMenuCategories,
+      calculator: contextCalculator,
+    });
+  };
+
+  const getProductCMV = (prod: Product): number => {
+    const resolved = resolveProductCostInfo(prod);
+    return resolved.hasValidCost ? resolved.unitCmv : 0;
+  };
+
+  const getSortedProducts = (): Product[] => {
+    const catOrderById: Record<string, number> = {};
+    const catOrderByName: Record<string, number> = {};
+    safeMenuCategories.forEach(c => {
+      catOrderById[c.id] = c.order;
+      catOrderByName[c.name] = c.order;
+    });
+
+    return [...safeProducts].sort((a, b) => {
+      const catA = resolveProductCategory(a, safeMenuCategories);
+      const catB = resolveProductCategory(b, safeMenuCategories);
+      const orderA = (catA.categoryId ? catOrderById[catA.categoryId] : undefined) ?? catOrderByName[catA.categoryName] ?? 999;
+      const orderB = (catB.categoryId ? catOrderById[catB.categoryId] : undefined) ?? catOrderByName[catB.categoryName] ?? 999;
+      if (orderA !== orderB) return orderA - orderB;
+      return a.order - b.order;
+    });
+  };
+
+  const getCmvAvgPercent = (): number => {
+    let totalPct = 0;
+    let count = 0;
+
+    safeProducts.forEach(p => {
+      const resolvedCost = resolveProductCostInfo(p);
+      const cost = resolvedCost.hasValidCost ? resolvedCost.unitCmv : 0;
+      const price = p.fixedPriceStore || 0;
+      if (resolvedCost.hasValidCost && cost > 0 && price > 0) {
+        totalPct += (cost / price) * 100;
+        count++;
+      }
+    });
+
+    if (count > 0) {
+      return totalPct / count;
+    }
+    return 35;
+  };
+
+  return {
+    resolveProductCostInfo,
+    resolveCatalogProductItem,
+    getProductCMV,
+    getSortedProducts,
+    getCmvAvgPercent,
+  };
+}
 
 interface AppContextType extends GlobalState {
   addIngredient: (ing: Ingredient) => void;
@@ -32,6 +176,12 @@ interface AppContextType extends GlobalState {
   addCombo: (combo: Combo) => void;
   updateCombo: (id: string, combo: Partial<Combo>) => void;
   deleteCombo: (id: string) => void;
+  setComboCategories: (categories: string[]) => void;
+  addComboCategory: (name: string) => void;
+  renameComboCategory: (oldName: string, newName: string) => void;
+  deleteComboCategory: (name: string) => void;
+  reorderComboCategory: (name: string, direction: -1 | 1) => void;
+  updateDefaultMargins: (margins: { productMargin?: number; comboMargin?: number }) => void;
   
   addExpense: (exp: Expense) => void;
   updateExpense: (id: string, exp: Partial<Expense>) => void;
@@ -121,6 +271,8 @@ interface AppContextType extends GlobalState {
   
   getIngredientRealCost: (ing: Ingredient) => number;
   getProductCMV: (prod: Product) => number;
+  resolveProductCostInfo: (prod: Product) => ResolvedProductCost;
+  resolveCatalogProductItem: (prod: Product) => ResolvedCatalogProduct;
   calculateFixedCostPercent: (currentMonth?: string) => number;
   calculateTotalCfiPercent: () => number;
   getSortedProducts: () => Product[];
@@ -128,8 +280,23 @@ interface AppContextType extends GlobalState {
   calculateBreakEven: (month: string) => number;
   getOfficialFinancialMetrics: (monthKey?: string) => OfficialFinancialMetrics;
   brendiOrders: BrendiOrder[];
+  brendiOrdersByMonth: Record<string, BrendiOrder[]>;
+  brendiMonthsMeta: Record<string, BrendiMonthCacheMeta>;
+  activeBrendiMonthKey: string;
+  ensureBrendiMonthLoaded: (
+    monthKey: string,
+    options?: { force?: boolean; maxPages?: number }
+  ) => Promise<BrendiRangeQueryResult>;
+  loadMoreBrendiOrdersForMonth: (monthKey: string) => Promise<BrendiRangeQueryResult>;
+  refreshBrendiMonth: (monthKey: string) => Promise<BrendiRangeQueryResult>;
+  fetchBrendiOrdersForRange: (
+    startDateKey: string,
+    endDateKey: string,
+    options?: { cursor?: BrendiCursor | null; maxPages?: number }
+  ) => Promise<BrendiRangeQueryResult>;
   isBrendiSyncing: boolean;
-  getComboCMV: (combo: Combo) => number;
+  getComboCMV: (combo: Combo, options?: { packagingDeductionMode?: ComboPackagingDeductionMode }) => number;
+  getComboCmvBreakdown: (combo: Combo, packagingDeductionMode?: ComboPackagingDeductionMode) => ComboCmvBreakdown;
   getRealtimeMonthMetrics: (monthKey?: string) => RealtimeMonthMetrics;
   getCategoryRanking: (monthKey?: string) => CategoryRankingItem[];
 }
@@ -156,6 +323,21 @@ export const AppProvider: React.FC<{
             })),
             menuCategories: initialData.menuCategories || [],
             combos: initialData.combos || [],
+            comboCategories: resolveComboCategories({
+              stateCategories: initialData.comboCategories,
+              combos: initialData.combos || [],
+              legacyLocalStorageCategories: Array.isArray(initialData.comboCategories)
+                ? undefined
+                : readLegacyComboCategoriesFromStorage(),
+            }),
+            defaultProductProfitMargin: sanitizeDefaultMargin(
+              initialData.defaultProductProfitMargin,
+              DEFAULT_PRODUCT_PROFIT_MARGIN
+            ),
+            defaultComboProfitMargin: sanitizeDefaultMargin(
+              initialData.defaultComboProfitMargin,
+              DEFAULT_COMBO_PROFIT_MARGIN
+            ),
             expenses: initialData.expenses || [],
             monthlyRevenue: initialData.monthlyRevenue || [],
             categories: initialData.categories || [],
@@ -197,168 +379,420 @@ export const AppProvider: React.FC<{
             }
         };
     }
-    return EMPTY_STATE;
+    return {
+      ...EMPTY_STATE,
+      comboCategories: resolveComboCategories({
+        combos: EMPTY_STATE.combos,
+        legacyLocalStorageCategories: readLegacyComboCategoriesFromStorage(),
+      }),
+    };
   });
 
   const { user, emulatedUser } = useAuth();
   const activeUserId = emulatedUser ? emulatedUser.userId : (user ? user.uid : null);
 
-  const [brendiOrders, setBrendiOrders] = useState<BrendiOrder[]>([]);
+  const activeBrendiMonthKey = useMemo(() => getCurrentSaoPauloMonthKey(), []);
+  const [brendiOrdersByMonth, setBrendiOrdersByMonth] = useState<Record<string, BrendiOrder[]>>({});
+  const [brendiMonthsMeta, setBrendiMonthsMeta] = useState<Record<string, BrendiMonthCacheMeta>>({});
   const [isBrendiSyncing, setIsBrendiSyncing] = useState<boolean>(false);
 
-  const syncRealtimeRevenueAndOrders = (orderList: BrendiOrder[]) => {
-    if (!orderList || orderList.length === 0) return;
+  const brendiScopeRef = useRef<string>('');
+  const brendiOrdersByMonthRef = useRef<Record<string, BrendiOrder[]>>({});
+  const brendiMonthsMetaRef = useRef<Record<string, BrendiMonthCacheMeta>>({});
+  const brendiInFlightRef = useRef<Map<string, Promise<BrendiRangeQueryResult>>>(new Map());
 
-    const monthlyMap: Record<string, { revenue: number; count: number }> = {};
-    orderList.forEach(o => {
-      if ((o as any)?.isTestOrder || String(o.id || '').startsWith('brendi_test_')) return;
-      const isCancelled = o.status === 'CANCELLED' || o.status === 'CANCELLATION_REQUESTED';
-      if (isCancelled) return;
-      const m = (o.createdAt || '').slice(0, 7);
-      if (!m) return;
+  const brendiOrders = useMemo(
+    () => flattenBrendiOrdersByMonth(brendiOrdersByMonth),
+    [brendiOrdersByMonth]
+  );
 
-      if (!monthlyMap[m]) {
-        monthlyMap[m] = { revenue: 0, count: 0 };
+  const updateBrendiMonthOrdersState = useCallback(
+    (incomingOrders: BrendiOrder[]) => {
+      if (!incomingOrders || incomingOrders.length === 0) return;
+      const merged = mergeBrendiOrdersByMonth(brendiOrdersByMonthRef.current, incomingOrders);
+      brendiOrdersByMonthRef.current = merged;
+      setBrendiOrdersByMonth(merged);
+    },
+    []
+  );
+
+  const updateBrendiMonthMetaState = useCallback(
+    (monthKey: string, updater: (prev: BrendiMonthCacheMeta) => BrendiMonthCacheMeta) => {
+      const prevMeta = brendiMonthsMetaRef.current[monthKey] || createEmptyMonthMeta(monthKey);
+      const nextMeta = updater(prevMeta);
+      const nextMap = {
+        ...brendiMonthsMetaRef.current,
+        [monthKey]: nextMeta,
+      };
+      brendiMonthsMetaRef.current = nextMap;
+      setBrendiMonthsMeta(nextMap);
+    },
+    []
+  );
+
+  const ensureBrendiMonthLoaded = useCallback(
+    async (
+      monthKey: string,
+      options?: { force?: boolean; maxPages?: number }
+    ): Promise<BrendiRangeQueryResult> => {
+      const normalizedMonth = String(monthKey || '').trim();
+      const loadedAt = new Date().toISOString();
+
+      if (!isValidMonthKey(normalizedMonth)) {
+        return {
+          orders: [],
+          rawFetchedCount: 0,
+          pagesFetched: 0,
+          hasMore: false,
+          reachedSafetyLimit: false,
+          isComplete: false,
+          nextCursor: null,
+          source: 'empty',
+          error: `Mês inválido: "${normalizedMonth}".`,
+          monthKey: normalizedMonth,
+          startDateKey: '',
+          endDateKey: '',
+          loadedAt,
+        };
       }
-      monthlyMap[m].revenue += Number(o.total || 0);
-      monthlyMap[m].count += 1;
-    });
 
-    // Update localStorage orders map for Ticket Médio in BreakEven & Dashboard
-    try {
-      const savedOrders = JSON.parse(localStorage.getItem('lucro_facil_be_monthly_orders_v1') || '{}');
-      let changed = false;
-      Object.entries(monthlyMap).forEach(([m, data]) => {
-        if (!savedOrders[m] || Number(savedOrders[m]) < data.count) {
-          savedOrders[m] = data.count;
-          changed = true;
-        }
-      });
-      if (changed) {
-        localStorage.setItem('lucro_facil_be_monthly_orders_v1', JSON.stringify(savedOrders));
+      const { startDateKey, endDateKey } = getMonthDateBounds(normalizedMonth);
+
+      if (!activeUserId) {
+        return {
+          orders: [],
+          rawFetchedCount: 0,
+          pagesFetched: 0,
+          hasMore: false,
+          reachedSafetyLimit: false,
+          isComplete: false,
+          nextCursor: null,
+          source: 'empty',
+          error: 'Usuário/loja não autenticado.',
+          monthKey: normalizedMonth,
+          startDateKey,
+          endDateKey,
+          loadedAt,
+        };
       }
-    } catch (e) {}
 
-    // Synchronize state.monthlyRevenue if Brendi revenue is present AND month is not locked manually
-    setState(prev => {
-      let stateChanged = false;
-      const revList = [...(prev.monthlyRevenue || [])];
+      const scopeAtStart = `${activeUserId}::${storeId || ''}`;
+      const existingMeta = brendiMonthsMetaRef.current[normalizedMonth];
+      const existingOrders = brendiOrdersByMonthRef.current[normalizedMonth] || [];
 
-      Object.entries(monthlyMap).forEach(([m, data]) => {
-        const idx = revList.findIndex(r => r.month === m);
-        if (idx >= 0) {
-          // If the user manually edited this month in Billing, DO NOT overwrite it!
-          if (!revList[idx].isManual && (revList[idx].revenue < data.revenue || revList[idx].revenue > 100000)) {
-            revList[idx] = { ...revList[idx], revenue: data.revenue, source: 'integration' };
-            stateChanged = true;
+      if (!options?.force && existingMeta?.status === 'complete') {
+        return {
+          orders: existingOrders,
+          rawFetchedCount: existingMeta.rawFetchedCount,
+          pagesFetched: existingMeta.pagesFetched,
+          hasMore: existingMeta.hasMore,
+          reachedSafetyLimit: existingMeta.reachedSafetyLimit,
+          isComplete: existingMeta.isComplete,
+          nextCursor: existingMeta.nextCursor,
+          source: existingMeta.source,
+          error: existingMeta.error,
+          monthKey: normalizedMonth,
+          startDateKey,
+          endDateKey,
+          loadedAt: existingMeta.loadedAt || loadedAt,
+        };
+      }
+
+      const flightKey = `${scopeAtStart}::${normalizedMonth}`;
+      const inFlight = brendiInFlightRef.current.get(flightKey);
+      if (inFlight && !options?.force) {
+        return inFlight;
+      }
+
+      updateBrendiMonthMetaState(normalizedMonth, (prev) => ({
+        ...prev,
+        status: 'loading',
+        error: null,
+      }));
+
+      const promise = (async () => {
+        try {
+          const result = await fetchBrendiOrdersForMonth({
+            userId: activeUserId,
+            monthKey: normalizedMonth,
+            maxPages: options?.maxPages,
+            existingOrders: options?.force ? [] : existingOrders,
+          });
+
+          if (brendiScopeRef.current !== scopeAtStart) {
+            return result;
           }
-        } else if (data.revenue > 0) {
-          revList.push({ month: m, revenue: data.revenue, isManual: false, source: 'integration' });
-          stateChanged = true;
+
+          if (result.orders.length > 0) {
+            updateBrendiMonthOrdersState(result.orders);
+          } else if (options?.force && !result.error) {
+            const nextMap = { ...brendiOrdersByMonthRef.current };
+            if (!nextMap[normalizedMonth]) {
+              nextMap[normalizedMonth] = [];
+              brendiOrdersByMonthRef.current = nextMap;
+              setBrendiOrdersByMonth(nextMap);
+            }
+          }
+
+          const finalOrdersCount =
+            (brendiOrdersByMonthRef.current[normalizedMonth] || result.orders).length;
+
+          updateBrendiMonthMetaState(normalizedMonth, (prev) => ({
+            ...prev,
+            monthKey: normalizedMonth,
+            status: result.error
+              ? 'error'
+              : result.reachedSafetyLimit
+              ? 'partial_limit'
+              : 'complete',
+            pagesFetched: result.pagesFetched,
+            rawFetchedCount: result.rawFetchedCount,
+            orderCount: finalOrdersCount,
+            hasMore: result.hasMore,
+            reachedSafetyLimit: result.reachedSafetyLimit,
+            isComplete: result.isComplete,
+            nextCursor: result.nextCursor,
+            error: result.error,
+            source: result.source,
+            loadedAt: result.loadedAt,
+          }));
+
+          return result;
+        } finally {
+          if (brendiInFlightRef.current.get(flightKey) === promise) {
+            brendiInFlightRef.current.delete(flightKey);
+          }
         }
+      })();
+
+      brendiInFlightRef.current.set(flightKey, promise);
+      return promise;
+    },
+    [activeUserId, storeId, updateBrendiMonthMetaState, updateBrendiMonthOrdersState]
+  );
+
+  const loadMoreBrendiOrdersForMonth = useCallback(
+    async (monthKey: string): Promise<BrendiRangeQueryResult> => {
+      const normalizedMonth = String(monthKey || '').trim();
+      const loadedAt = new Date().toISOString();
+
+      if (!isValidMonthKey(normalizedMonth) || !activeUserId) {
+        return {
+          orders: [],
+          rawFetchedCount: 0,
+          pagesFetched: 0,
+          hasMore: false,
+          reachedSafetyLimit: false,
+          isComplete: false,
+          nextCursor: null,
+          source: 'empty',
+          error: !activeUserId
+            ? 'Usuário/loja não autenticado.'
+            : `Mês inválido: "${normalizedMonth}".`,
+          monthKey: normalizedMonth,
+          startDateKey: '',
+          endDateKey: '',
+          loadedAt,
+        };
+      }
+
+      const { startDateKey, endDateKey } = getMonthDateBounds(normalizedMonth);
+      const prevMeta = brendiMonthsMetaRef.current[normalizedMonth];
+      const existingOrders = brendiOrdersByMonthRef.current[normalizedMonth] || [];
+
+      if (!prevMeta?.nextCursor) {
+        return {
+          orders: existingOrders,
+          rawFetchedCount: prevMeta?.rawFetchedCount || 0,
+          pagesFetched: prevMeta?.pagesFetched || 0,
+          hasMore: false,
+          reachedSafetyLimit: false,
+          isComplete: Boolean(prevMeta?.isComplete),
+          nextCursor: null,
+          source: prevMeta?.source || 'empty',
+          error: null,
+          monthKey: normalizedMonth,
+          startDateKey,
+          endDateKey,
+          loadedAt: prevMeta?.loadedAt || loadedAt,
+        };
+      }
+
+      const scopeAtStart = `${activeUserId}::${storeId || ''}`;
+      updateBrendiMonthMetaState(normalizedMonth, (prev) => ({
+        ...prev,
+        status: 'loading',
+        error: null,
+      }));
+
+      const result = await fetchBrendiOrdersForMonth({
+        userId: activeUserId,
+        monthKey: normalizedMonth,
+        cursor: prevMeta.nextCursor,
+        existingOrders,
       });
 
-      if (stateChanged) {
-        return { ...prev, monthlyRevenue: revList };
+      if (brendiScopeRef.current !== scopeAtStart) {
+        return result;
       }
-      return prev;
-    });
-  };
 
-  // Real-time listener for Brendi Orders from Firestore
+      if (result.orders.length > 0) {
+        updateBrendiMonthOrdersState(result.orders);
+      }
+
+      const accumulatedPages = (prevMeta.pagesFetched || 0) + result.pagesFetched;
+      const accumulatedRaw = (prevMeta.rawFetchedCount || 0) + result.rawFetchedCount;
+      const finalOrdersCount =
+        (brendiOrdersByMonthRef.current[normalizedMonth] || result.orders).length;
+
+      updateBrendiMonthMetaState(normalizedMonth, (prev) => ({
+        ...prev,
+        monthKey: normalizedMonth,
+        status: result.error
+          ? 'error'
+          : result.reachedSafetyLimit
+          ? 'partial_limit'
+          : 'complete',
+        pagesFetched: accumulatedPages,
+        rawFetchedCount: accumulatedRaw,
+        orderCount: finalOrdersCount,
+        hasMore: result.hasMore,
+        reachedSafetyLimit: result.reachedSafetyLimit,
+        isComplete: result.isComplete,
+        nextCursor: result.nextCursor,
+        error: result.error,
+        source: result.source !== 'empty' ? result.source : prev.source,
+        loadedAt: result.loadedAt,
+      }));
+
+      return {
+        ...result,
+        pagesFetched: accumulatedPages,
+        rawFetchedCount: accumulatedRaw,
+      };
+    },
+    [activeUserId, storeId, updateBrendiMonthMetaState, updateBrendiMonthOrdersState]
+  );
+
+  const refreshBrendiMonth = useCallback(
+    (monthKey: string) => ensureBrendiMonthLoaded(monthKey, { force: true }),
+    [ensureBrendiMonthLoaded]
+  );
+
+  const fetchBrendiOrdersForRange = useCallback(
+    async (
+      startDateKey: string,
+      endDateKey: string,
+      options?: { cursor?: BrendiCursor | null; maxPages?: number }
+    ): Promise<BrendiRangeQueryResult> => {
+      const loadedAt = new Date().toISOString();
+      if (!activeUserId || !isValidDateKey(startDateKey) || !isValidDateKey(endDateKey)) {
+        return {
+          orders: [],
+          rawFetchedCount: 0,
+          pagesFetched: 0,
+          hasMore: false,
+          reachedSafetyLimit: false,
+          isComplete: false,
+          nextCursor: null,
+          source: 'empty',
+          error: !activeUserId
+            ? 'Usuário/loja não autenticado.'
+            : `Intervalo inválido: ${startDateKey} até ${endDateKey}.`,
+          startDateKey,
+          endDateKey,
+          loadedAt,
+        };
+      }
+
+      const scopeAtStart = `${activeUserId}::${storeId || ''}`;
+      const result = await fetchBrendiOrdersByDateRange({
+        userId: activeUserId,
+        startDateKey,
+        endDateKey,
+        cursor: options?.cursor ?? null,
+        maxPages: options?.maxPages,
+      });
+
+      if (brendiScopeRef.current !== scopeAtStart) {
+        return result;
+      }
+
+      if (result.orders.length > 0) {
+        updateBrendiMonthOrdersState(result.orders);
+      }
+
+      return result;
+    },
+    [activeUserId, storeId, updateBrendiMonthOrdersState]
+  );
+
+  // Limpa cache ao trocar usuário/loja, executa backfill paginado completo do mês ativo
+  // e mantém listener em tempo real focado apenas na janela do mês atual.
+  // Entrega B: NÃO atualiza monthlyRevenue automaticamente nesta etapa.
   useEffect(() => {
+    const nextScope = `${activeUserId || ''}::${storeId || ''}`;
+    brendiScopeRef.current = nextScope;
+    brendiInFlightRef.current.clear();
+    brendiOrdersByMonthRef.current = {};
+    brendiMonthsMetaRef.current = {};
+    setBrendiOrdersByMonth({});
+    setBrendiMonthsMeta({});
+
     if (!activeUserId) {
-      setBrendiOrders([]);
       setIsBrendiSyncing(false);
       return;
     }
 
+    let cancelled = false;
     setIsBrendiSyncing(true);
-    const ordersColRef = collection(db, 'users', activeUserId, 'brendi_orders');
-    const q = query(ordersColRef, orderBy('createdAt', 'desc'), limit(500));
-    let unsubRoot: (() => void) | null = null;
 
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      const list: BrendiOrder[] = [];
-      snapshot.forEach(docSnap => {
-        const d = docSnap.data() as any;
-        list.push({
-          id: docSnap.id,
-          orderId: d.orderId || docSnap.id,
-          createdAt: d.createdAt || new Date().toISOString(),
-          channel: d.channel || 'Brendi Balcão',
-          merchantId: d.merchantId,
-          items: Array.isArray(d.items) ? d.items : [],
-          total: Number(d.total || 0),
-          status: d.status || 'CONCLUDED',
-          customerName: d.customerName,
-          customerPhone: d.customerPhone,
-          deliveryType: d.deliveryType,
-          userId: d.userId,
-          processed: d.processed || false
-        });
-      });
-
-      if (list.length === 0) {
-        // Fallback to root collection strictly scoped to activeUserId if user subcollection is not yet populated
-        if (!unsubRoot) {
-          try {
-            const rootRef = collection(db, 'brendi_orders');
-            const rootQ = query(rootRef, where('userId', '==', activeUserId), limit(100));
-            unsubRoot = onSnapshot(rootQ, (rootSnap) => {
-              if (!rootSnap.empty) {
-                const rootList: BrendiOrder[] = [];
-                rootSnap.forEach(rd => {
-                  const rdata = rd.data() as any;
-                  rootList.push({
-                    id: rd.id,
-                    orderId: rdata.orderId || rd.id,
-                    createdAt: rdata.createdAt || new Date().toISOString(),
-                    channel: rdata.channel || 'Brendi Balcão',
-                    merchantId: rdata.merchantId,
-                    items: Array.isArray(rdata.items) ? rdata.items : [],
-                    total: Number(rdata.total || 0),
-                    status: rdata.status || 'CONCLUDED',
-                    customerName: rdata.customerName,
-                    customerPhone: rdata.customerPhone,
-                    deliveryType: rdata.deliveryType,
-                    userId: rdata.userId,
-                    processed: rdata.processed || false
-                  });
-                });
-                rootList.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
-                setBrendiOrders(rootList);
-                syncRealtimeRevenueAndOrders(rootList);
-              } else {
-                setBrendiOrders([]);
-              }
-            }, (rootErr) => {
-              console.warn('[AppContext] Legacy root brendi_orders fallback warning:', rootErr);
-              setBrendiOrders([]);
-            });
-          } catch (e) {
-            setBrendiOrders([]);
-          }
-        }
-      } else {
-        if (unsubRoot) {
-          unsubRoot();
-          unsubRoot = null;
-        }
-        setBrendiOrders(list);
-        syncRealtimeRevenueAndOrders(list);
+    ensureBrendiMonthLoaded(activeBrendiMonthKey, { force: true }).finally(() => {
+      if (!cancelled && brendiScopeRef.current === nextScope) {
+        setIsBrendiSyncing(false);
       }
-      setIsBrendiSyncing(false);
-    }, (error) => {
-      console.warn('[AppContext] Real-time brendi_orders listener warning:', error);
-      setIsBrendiSyncing(false);
+    });
+
+    const unsubscribe = subscribeBrendiMonthRealtime({
+      userId: activeUserId,
+      monthKey: activeBrendiMonthKey,
+      onOrders: (liveOrders, meta) => {
+        if (cancelled || brendiScopeRef.current !== nextScope) return;
+        if (liveOrders.length > 0) {
+          updateBrendiMonthOrdersState(liveOrders);
+        }
+        const count = (brendiOrdersByMonthRef.current[activeBrendiMonthKey] || liveOrders).length;
+        updateBrendiMonthMetaState(activeBrendiMonthKey, (prev) => ({
+          ...prev,
+          monthKey: activeBrendiMonthKey,
+          orderCount: count,
+          isRealtimeAttached: true,
+          source: prev.source === 'empty' && meta.source !== 'empty' ? meta.source : prev.source,
+        }));
+      },
+      onError: (error) => {
+        console.warn('[AppContext] Real-time brendi_orders listener warning:', error);
+        if (cancelled || brendiScopeRef.current !== nextScope) return;
+        updateBrendiMonthMetaState(activeBrendiMonthKey, (prev) => ({
+          ...prev,
+          isRealtimeAttached: false,
+          error: prev.error || error.message,
+        }));
+      },
     });
 
     return () => {
+      cancelled = true;
       unsubscribe();
-      if (unsubRoot) unsubRoot();
     };
-  }, [activeUserId]);
+  }, [
+    activeUserId,
+    storeId,
+    activeBrendiMonthKey,
+    ensureBrendiMonthLoaded,
+    updateBrendiMonthOrdersState,
+    updateBrendiMonthMetaState,
+  ]);
 
   const [userIntegrationBrendi, setUserIntegrationBrendi] = useState<UserIntegrationBrendi | null>(null);
 
@@ -531,10 +965,22 @@ export const AppProvider: React.FC<{
   const addProduct = (prod: Product) => setState(s => {
       const sameCat = s.products.filter(p => p.category === prod.category);
       const maxOrder = sameCat.length > 0 ? Math.max(...sameCat.map(p => p.order)) : -1;
+      const defaultMargin = sanitizeDefaultMargin(
+        s.defaultProductProfitMargin,
+        DEFAULT_PRODUCT_PROFIT_MARGIN
+      );
+      const copiedPricing = prod.pricing ? JSON.parse(JSON.stringify(prod.pricing)) : undefined;
+      const cleanPricing = copiedPricing
+        ? {
+            ...copiedPricing,
+            profitMargin:
+              copiedPricing.profitMargin !== undefined ? copiedPricing.profitMargin : defaultMargin,
+          }
+        : { profitMargin: defaultMargin };
       const cleanProd: Product = {
         ...prod,
         ingredients: (prod.ingredients || []).map(i => ({ ...i })),
-        pricing: prod.pricing ? JSON.parse(JSON.stringify(prod.pricing)) : undefined,
+        pricing: cleanPricing,
         order: maxOrder + 1
       };
       return { ...s, products: [...s.products, cleanProd] };
@@ -583,8 +1029,9 @@ export const AppProvider: React.FC<{
       const product = s.products.find(p => p.id === id);
       if (!product) return s;
       
+      const targetCatKey = resolveProductCategory(product, s.menuCategories || []).categoryName;
       const sameCat = s.products
-        .filter(p => p.category === product.category)
+        .filter(p => resolveProductCategory(p, s.menuCategories || []).categoryName === targetCatKey)
         .sort((a, b) => a.order - b.order);
       
       const idx = sameCat.findIndex(p => p.id === id);
@@ -610,17 +1057,19 @@ export const AppProvider: React.FC<{
       return { ...s, menuCategories: [...s.menuCategories, { id: Date.now().toString(), name, order: maxOrder + 1 }] };
   });
 
-  const updateMenuCategory = (id: string, name: string) => setState(s => ({
-    ...s,
-    menuCategories: s.menuCategories.map(c => c.id === id ? { ...c, name } : c),
-    products: s.products.map(p => {
-      const oldCat = s.menuCategories.find(cat => cat.id === id);
-      if (oldCat && p.category === oldCat.name) {
-        return { ...p, category: name };
-      }
-      return p;
-    })
-  }));
+  const updateMenuCategory = (id: string, name: string) => setState(s => {
+    const oldCat = s.menuCategories.find(cat => cat.id === id);
+    return {
+      ...s,
+      menuCategories: s.menuCategories.map(c => c.id === id ? { ...c, name } : c),
+      products: s.products.map(p => {
+        if (oldCat && (p.category === oldCat.name || p.categoryId === id)) {
+          return { ...p, category: name };
+        }
+        return p;
+      })
+    };
+  });
 
   const deleteMenuCategory = (id: string) => setState(s => {
     const categoryToDelete = s.menuCategories.find(c => c.id === id);
@@ -630,7 +1079,14 @@ export const AppProvider: React.FC<{
       ...s,
       menuCategories: s.menuCategories.filter(c => c.id !== id),
       // Move produtos que usavam essa categoria para "Sem Categoria"
-      products: s.products.map(p => p.category === catName ? { ...p, category: "Sem Categoria" } : p)
+      products: s.products.map(p => {
+        if (p.category === catName || p.categoryId === id) {
+          const nextProd: Product = { ...p, category: "Sem Categoria" };
+          delete nextProd.categoryId;
+          return nextProd;
+        }
+        return p;
+      })
     };
   });
 
@@ -654,11 +1110,158 @@ export const AppProvider: React.FC<{
     });
   };
 
-  const addCombo = (combo: Combo) => setState(s => ({ ...s, combos: [...s.combos, combo] }));
+  const addCombo = (combo: Combo) => setState(s => {
+    const defaultMargin = sanitizeDefaultMargin(
+      s.defaultComboProfitMargin,
+      DEFAULT_COMBO_PROFIT_MARGIN
+    );
+    const cleanCombo: Combo = {
+      ...combo,
+      profitMargin:
+        combo.profitMargin !== undefined && Number.isFinite(combo.profitMargin)
+          ? combo.profitMargin
+          : defaultMargin,
+      category: combo.category?.trim() || 'Padrão',
+    };
+    const nextCombos = [...s.combos, cleanCombo];
+    return {
+      ...s,
+      combos: nextCombos,
+      comboCategories: resolveComboCategories({
+        stateCategories: s.comboCategories,
+        combos: nextCombos,
+      }),
+    };
+  });
   const updateCombo = (id: string, data: Partial<Combo>) => {
-    setState(s => ({ ...s, combos: s.combos.map(c => c.id === id ? { ...c, ...data } : c) }));
+    setState(s => {
+      const nextCombos = s.combos.map(c => (c.id === id ? { ...c, ...data } : c));
+      return {
+        ...s,
+        combos: nextCombos,
+        comboCategories: resolveComboCategories({
+          stateCategories: s.comboCategories,
+          combos: nextCombos,
+        }),
+      };
+    });
   };
   const deleteCombo = (id: string) => setState(s => ({ ...s, combos: s.combos.filter(c => c.id !== id) }));
+
+  const setComboCategories = (categories: string[]) => {
+    setState(s => ({
+      ...s,
+      comboCategories: resolveComboCategories({
+        stateCategories: categories,
+        combos: s.combos,
+      }),
+    }));
+  };
+
+  const addComboCategory = (name: string) => {
+    const cleaned = name.trim();
+    if (!cleaned) return;
+    setState(s => {
+      const current = resolveComboCategories({
+        stateCategories: s.comboCategories,
+        combos: s.combos,
+      });
+      if (current.includes(cleaned)) return s;
+      return {
+        ...s,
+        comboCategories: [...current, cleaned],
+      };
+    });
+  };
+
+  const renameComboCategory = (oldName: string, newName: string) => {
+    const cleaned = newName.trim();
+    if (!cleaned || cleaned === oldName) return;
+    setState(s => {
+      const current = resolveComboCategories({
+        stateCategories: s.comboCategories,
+        combos: s.combos,
+      });
+      if (current.includes(cleaned)) return s;
+      const updatedCategories = current.map(c => (c === oldName ? cleaned : c));
+      const updatedCombos = (s.combos || []).map(c =>
+        c.category === oldName ? { ...c, category: cleaned } : c
+      );
+      return {
+        ...s,
+        combos: updatedCombos,
+        comboCategories: resolveComboCategories({
+          stateCategories: updatedCategories,
+          combos: updatedCombos,
+        }),
+      };
+    });
+  };
+
+  const deleteComboCategory = (name: string) => {
+    if (ESSENTIAL_COMBO_CATEGORIES.includes(name)) return;
+    setState(s => {
+      const current = resolveComboCategories({
+        stateCategories: s.comboCategories,
+        combos: s.combos,
+      });
+      const updatedCombos = (s.combos || []).map(c =>
+        c.category === name ? { ...c, category: 'Padrão' } : c
+      );
+      const filteredCategories = current.filter(c => c !== name);
+      return {
+        ...s,
+        combos: updatedCombos,
+        comboCategories: resolveComboCategories({
+          stateCategories: filteredCategories,
+          combos: updatedCombos,
+        }),
+      };
+    });
+  };
+
+  const reorderComboCategory = (name: string, direction: -1 | 1) => {
+    setState(s => {
+      const current = resolveComboCategories({
+        stateCategories: s.comboCategories,
+        combos: s.combos,
+      });
+      const idx = current.indexOf(name);
+      if (idx === -1) return s;
+      const newIdx = idx + direction;
+      if (newIdx < 0 || newIdx >= current.length) return s;
+      const next = [...current];
+      const temp = next[idx];
+      next[idx] = next[newIdx];
+      next[newIdx] = temp;
+      return {
+        ...s,
+        comboCategories: next,
+      };
+    });
+  };
+
+  const updateDefaultMargins = (margins: { productMargin?: number; comboMargin?: number }) => {
+    setState(s => ({
+      ...s,
+      ...(margins.productMargin !== undefined
+        ? {
+            defaultProductProfitMargin: sanitizeDefaultMargin(
+              margins.productMargin,
+              DEFAULT_PRODUCT_PROFIT_MARGIN
+            ),
+          }
+        : {}),
+      ...(margins.comboMargin !== undefined
+        ? {
+            defaultComboProfitMargin: sanitizeDefaultMargin(
+              margins.comboMargin,
+              DEFAULT_COMBO_PROFIT_MARGIN
+            ),
+          }
+        : {}),
+    }));
+  };
 
   const addExpense = (exp: Expense) => setState(s => ({ 
     ...s, 
@@ -1428,33 +2031,25 @@ export const AppProvider: React.FC<{
   // --- CALCULATIONS ---
   
   const getIngredientRealCost = (ing: Ingredient, visited = new Set<string>()): number => {
-    if (!ing.packageQuantity || ing.packageQuantity <= 0) return 0;
-    
-    if (visited.has(ing.id)) return 0; // Prevent circular dependencies
-    visited.add(ing.id);
+    return computeContextIngredientRealCost(ing, state.ingredients || [], visited);
+  };
 
-    let basePrice = ing.price;
-    if (ing.isSubRecipe && ing.ingredients) {
-      basePrice = ing.ingredients.reduce((total, item) => {
-        const subIng = state.ingredients.find(i => i.id === item.ingredientId);
-        if (!subIng) return total;
-        const realPrice = getIngredientRealCost(subIng, new Set(visited));
-        return total + (realPrice * item.quantity);
-      }, 0);
-    }
+  const catalogResolvers = createCatalogContextResolvers({
+    products: state.products || [],
+    ingredients: state.ingredients || [],
+    menuCategories: state.menuCategories || [],
+  });
 
-    const realQty = ing.packageQuantity * (1 - (ing.lossPercent / 100));
-    if (realQty <= 0) return 0;
-    return basePrice / realQty;
+  const resolveProductCostInfo = (prod: Product): ResolvedProductCost => {
+    return catalogResolvers.resolveProductCostInfo(prod);
+  };
+
+  const resolveCatalogProductItem = (prod: Product): ResolvedCatalogProduct => {
+    return catalogResolvers.resolveCatalogProductItem(prod);
   };
 
   const getProductCMV = (prod: Product) => {
-    return (prod.ingredients || []).reduce((total, item) => {
-      const ing = state.ingredients.find(i => i.id === item.ingredientId);
-      if (!ing) return total;
-      const realPrice = getIngredientRealCost(ing);
-      return total + (realPrice * item.quantity);
-    }, 0);
+    return catalogResolvers.getProductCMV(prod);
   };
 
   const calculateFixedCostPercent = (currentMonth?: string) => {
@@ -1515,35 +2110,11 @@ export const AppProvider: React.FC<{
   };
 
   const getSortedProducts = () => {
-      const catOrderMap: Record<string, number> = {};
-      (state.menuCategories || []).forEach(c => catOrderMap[c.name] = c.order);
-
-      return [...(state.products || [])].sort((a, b) => {
-          const orderA = catOrderMap[a.category] ?? 999;
-          const orderB = catOrderMap[b.category] ?? 999;
-          if (orderA !== orderB) return orderA - orderB;
-          return a.order - b.order;
-      });
+    return catalogResolvers.getSortedProducts();
   };
 
   const getCmvAvgPercent = (): number => {
-    let totalPct = 0;
-    let count = 0;
-
-    const safeProducts = state.products || [];
-    safeProducts.forEach(p => {
-      const cost = getProductCMV(p);
-      const price = p.fixedPriceStore || 0;
-      if (p.ingredients && p.ingredients.length > 0 && cost > 0 && price > 0) {
-        totalPct += (cost / price) * 100;
-        count++;
-      }
-    });
-
-    if (count > 0) {
-      return totalPct / count;
-    }
-    return 35; // Default fallback to 35% if no valid complete data exists
+    return catalogResolvers.getCmvAvgPercent();
   };
 
   const getOfficialFinancialMetrics = (monthKey?: string): OfficialFinancialMetrics => {
@@ -1692,29 +2263,34 @@ export const AppProvider: React.FC<{
     return getOfficialFinancialMetrics(month).breakEvenValue;
   };
 
-  const getComboCMV = (combo: Combo): number => {
-    let cmvCombo = 0;
-    const itemCosts: number[] = [];
-    
-    (combo.items || []).forEach(item => {
-      const prod = (state.products || []).find(p => p.id === item.productId);
-      if (prod) {
-        itemCosts.push(getProductCMV(prod) * item.quantity);
-      } else {
-        itemCosts.push(0);
-      }
+  const getComboCmvBreakdown = (
+    combo: Combo,
+    packagingDeductionMode?: ComboPackagingDeductionMode
+  ): ComboCmvBreakdown => {
+    return calculateComboCmvBreakdown({
+      combo,
+      products: state.products || [],
+      getProductCMV,
+      ingredients: state.ingredients || [],
+      ingredientCategories: state.ingredientCategories || [],
+      getIngredientRealCost,
+      packagingDeductionMode,
     });
+  };
 
-    if (combo.type === 'free_choice') {
-      const sortedCosts = [...itemCosts].sort((a, b) => b - a);
-      const freeChoiceCount = combo.freeChoiceCount || 2;
-      cmvCombo = sortedCosts.slice(0, freeChoiceCount).reduce((acc, val) => acc + val, 0);
-    } else {
-      cmvCombo = itemCosts.reduce((acc, val) => acc + val, 0);
-    }
-
-    cmvCombo += (combo.customPackagingCost || 0);
-    return cmvCombo;
+  const getComboCMV = (
+    combo: Combo,
+    options?: { packagingDeductionMode?: ComboPackagingDeductionMode }
+  ): number => {
+    return calculateComboCmv({
+      combo,
+      products: state.products || [],
+      getProductCMV,
+      ingredients: state.ingredients || [],
+      ingredientCategories: state.ingredientCategories || [],
+      getIngredientRealCost,
+      packagingDeductionMode: options?.packagingDeductionMode,
+    });
   };
 
   const getRealtimeMonthMetrics = (monthKey?: string): RealtimeMonthMetrics => {
@@ -1776,7 +2352,8 @@ export const AppProvider: React.FC<{
         const lineTotal = Number(it.totalPrice) || ((Number(it.unitPrice) || 0) * qty);
         itemsSoldRevenue += lineTotal;
 
-        const prod = productMap.get(rawName);
+        const rawId = (it as any).productId ? String((it as any).productId) : '';
+        const prod = (rawId ? productMap.get(rawId) : undefined) || productMap.get(rawName);
         const combo = comboMap.get(rawName);
 
         if (prod) {
@@ -1804,7 +2381,7 @@ export const AppProvider: React.FC<{
       const lineTotal = Number(t.total) || ((Number(t.price) || 0) * qty);
       itemsSoldRevenue += lineTotal;
 
-      const prod = productMap.get(rawName);
+      const prod = (t.productId ? productMap.get(t.productId) : undefined) || productMap.get(rawName);
       const combo = comboMap.get(rawName);
 
       if (prod) {
@@ -1957,10 +2534,11 @@ export const AppProvider: React.FC<{
       if (prod) {
         id = prod.id;
         name = prod.name;
-        category = prod.category || 'Hambúrgueres';
+        category = resolveProductCategory(prod, state.menuCategories || []).categoryName || prod.category || 'Hambúrgueres';
         itemType = 'product';
-        unitCmv = getProductCMV(prod);
-        hasFichaTecnica = Boolean(prod.ingredients && prod.ingredients.length > 0 && unitCmv > 0);
+        const costInfo = resolveProductCostInfo(prod);
+        unitCmv = costInfo.hasValidCost ? costInfo.unitCmv : 0;
+        hasFichaTecnica = costInfo.hasValidCost;
       } else if (combo) {
         id = combo.id;
         name = combo.name;
@@ -2399,6 +2977,8 @@ export const AppProvider: React.FC<{
       addProduct, updateProduct, bulkUpdateProductsPricing, deleteProduct, reorderProduct,
       addMenuCategory, updateMenuCategory, deleteMenuCategory, reorderMenuCategory,
       addCombo, updateCombo, deleteCombo,
+      setComboCategories, addComboCategory, renameComboCategory, deleteComboCategory, reorderComboCategory,
+      updateDefaultMargins,
       addExpense, updateExpense, updateExpenseAndFutureInstallments, deleteExpense, addExpenseWithInstallments,
       addCategory, deleteCategory,
       addSupplier, deleteSupplier,
@@ -2417,14 +2997,22 @@ export const AppProvider: React.FC<{
       addCustomReceivableOrigin, updateCustomReceivableOrigin, toggleCustomReceivableOriginStatus, deleteCustomReceivableOrigin,
       addVariableCost, updateVariableCost, deleteVariableCost, addVariableCostsBatch, importDeliveryFeesFromCollaborators,
       setFixedCostMode, resetSystem, updateResetPassword,
-      getIngredientRealCost, getProductCMV, calculateFixedCostPercent, calculateTotalCfiPercent,
+      getIngredientRealCost, getProductCMV, resolveProductCostInfo, resolveCatalogProductItem, calculateFixedCostPercent, calculateTotalCfiPercent,
       getSortedProducts,
       getCmvAvgPercent,
       calculateBreakEven,
       getOfficialFinancialMetrics,
       brendiOrders,
+      brendiOrdersByMonth,
+      brendiMonthsMeta,
+      activeBrendiMonthKey,
+      ensureBrendiMonthLoaded,
+      loadMoreBrendiOrdersForMonth,
+      refreshBrendiMonth,
+      fetchBrendiOrdersForRange,
       isBrendiSyncing,
       getComboCMV,
+      getComboCmvBreakdown,
       getRealtimeMonthMetrics,
       getCategoryRanking
     }}>

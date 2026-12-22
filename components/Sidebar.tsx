@@ -12,7 +12,6 @@ import {
   UtensilsCrossed, 
   ScrollText, 
   Calculator, 
-  ShoppingBag, 
   Tags,
   LogOut,
   Settings,
@@ -38,9 +37,11 @@ import {
   Users,
   Coins,
   Plug,
-  TrendingDown
+  TrendingDown,
+  BookOpen
 } from 'lucide-react';
 import { BACKGROUND_PALETTE } from '../constants';
+import { migrateSavedMenuSections } from './pricing/pricingNavigation';
 
 interface SidebarProps {
   activeTab: string;
@@ -66,7 +67,7 @@ const DEFAULT_MENU_SECTIONS = [
   },
   {
     title: 'CARDÁPIO E PRECIFICAÇÃO',
-    ids: ['pricing', 'products', 'ingredients', 'combos', 'categories', 'smart-offers', 'buffet-simulator']
+    ids: ['catalog-central', 'ingredients', 'pricing', 'categories', 'smart-offers', 'buffet-simulator']
   },
   {
     title: 'FINANCEIRO E RESULTADOS',
@@ -112,11 +113,6 @@ const getSectionShortLabel = (title: string): string => {
   return SECTION_SHORT_LABELS[title] || (title.length > 5 ? `${title.slice(0, 4)}.` : title);
 };
 
-const getDefaultSection = (id: string): string => {
-  const defaultSec = DEFAULT_MENU_SECTIONS.find(sec => sec.ids.includes(id));
-  return defaultSec ? defaultSec.title : 'SUPORTE';
-};
-
 const MENU_ITEM_MAP: Record<string, { label: string; icon: React.ComponentType<{ size?: number; className?: string }>; adminOnly?: boolean }> = {
   dashboard: { label: 'Dashboard', icon: LayoutDashboard },
   billing: { label: 'Faturamento', icon: DollarSign },
@@ -131,8 +127,7 @@ const MENU_ITEM_MAP: Record<string, { label: string; icon: React.ComponentType<{
   dna: { label: 'CFI da Empresa', icon: Dna },
   'purchase-entry': { label: 'Entrada de Compras', icon: FileText },
   ingredients: { label: 'Insumos / Sub-receitas', icon: Beef },
-  products: { label: 'Ficha Técnica (CMV)', icon: UtensilsCrossed },
-  combos: { label: 'Combos', icon: ShoppingBag },
+  'catalog-central': { label: 'Cardápio', icon: BookOpen },
   'shopping-list': { label: 'Lista de Compras', icon: ShoppingCart },
   integrations: { label: 'Integrações', icon: Plug },
   'buffet-simulator': { label: 'Buffet & À Vontade', icon: UtensilsCrossed },
@@ -147,52 +142,7 @@ const MENU_ITEM_MAP: Record<string, { label: string; icon: React.ComponentType<{
 };
 
 const validateMenuSections = (sections: any[]): { title: string; ids: string[] }[] => {
-  if (!Array.isArray(sections) || sections.length === 0) return DEFAULT_MENU_SECTIONS;
-
-  const allValidIds = Object.keys(MENU_ITEM_MAP);
-  const foundIds = new Set<string>();
-  const seenTitles = new Set<string>();
-
-  const validated = sections.map(sec => {
-    if (!sec || typeof sec !== 'object' || !sec.title || !Array.isArray(sec.ids)) {
-      return null;
-    }
-    const normalizedTitle = String(sec.title).trim().toUpperCase();
-    if (!normalizedTitle || seenTitles.has(normalizedTitle)) {
-      return null;
-    }
-    seenTitles.add(normalizedTitle);
-
-    const cleanIds = sec.ids.filter((id: any) => {
-      if (typeof id === 'string' && allValidIds.includes(id) && !foundIds.has(id)) {
-        foundIds.add(id);
-        return true;
-      }
-      return false;
-    });
-    return {
-      title: normalizedTitle,
-      ids: cleanIds
-    };
-  }).filter(Boolean) as { title: string; ids: string[] }[];
-
-  if (validated.length === 0) return DEFAULT_MENU_SECTIONS;
-
-  // Incorpora eventuais itens novos/ausentes sem sobrescrever títulos ou ordem já salvos pelo usuário
-  allValidIds.forEach(id => {
-    if (!foundIds.has(id)) {
-      const defSectionTitle = getDefaultSection(id);
-      const targetSec = validated.find(v => v.title === defSectionTitle);
-      if (targetSec) {
-        targetSec.ids.push(id);
-      } else {
-        validated.push({ title: defSectionTitle, ids: [id] });
-      }
-      foundIds.add(id);
-    }
-  });
-
-  return validated;
+  return migrateSavedMenuSections(sections, Object.keys(MENU_ITEM_MAP), DEFAULT_MENU_SECTIONS);
 };
 
 const Sidebar: React.FC<SidebarProps> = ({ 

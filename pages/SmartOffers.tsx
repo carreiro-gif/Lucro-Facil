@@ -8,9 +8,11 @@ const formatMoney = (val: number) => `R$ ${val.toFixed(2).replace('.', ',')}`;
 const SmartOffers: React.FC = () => {
   const { 
     products, 
+    menuCategories,
     cfi,
     updateProduct, 
     getProductCMV, 
+    resolveProductCostInfo,
     calculateTotalCfiPercent,
     ingredients,
     addProduct,
@@ -79,16 +81,17 @@ const SmartOffers: React.FC = () => {
   const potentialAnchors = useMemo(() => {
     return products.filter(p => {
       if (p.isAnchor) return false;
-      const cmvCost = getProductCMV(p);
+      const resolvedCost = resolveProductCostInfo(p);
+      const cmvCost = resolvedCost.hasValidCost ? resolvedCost.unitCmv : 0;
       const salePrice = p.fixedPriceStore || 0;
-      if (salePrice <= 0 || cmvCost <= 0) return false;
+      if (!resolvedCost.hasValidCost || salePrice <= 0 || cmvCost <= 0) return false;
       
       const cmvPercent = (cmvCost / salePrice) * 100;
       const margin = getProductMargin(p);
       
       return cmvPercent < 30 && margin >= (currentRegua + 10);
     });
-  }, [products, currentRegua, getProductCMV]);
+  }, [products, currentRegua, resolveProductCostInfo]);
 
   const visiblePotentialAnchors = potentialAnchors.filter(p => !dismissedAnchors.has(p.id));
 
@@ -125,10 +128,13 @@ const SmartOffers: React.FC = () => {
       return;
     }
     const newId = Date.now().toString();
+    const matchedCategory = (menuCategories || []).find(c => c.name === 'Geral');
     const newProd: Product = {
       id: newId,
       name: newAnchorName,
       category: 'Geral', // Default category
+      ...(matchedCategory ? { categoryId: matchedCategory.id } : {}),
+      catalogMode: 'with_ficha',
       order: 999,
       isAnchor: true,
       ingredients: newAnchorIngredients.filter(i => i.ingredientId && i.quantity > 0),

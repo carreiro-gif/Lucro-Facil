@@ -6,7 +6,9 @@ import {
   HelpCircle,
   Info,
   LayoutGrid,
+  Package,
   Settings,
+  ShoppingBag,
   Sparkles,
   Table2,
   X,
@@ -23,6 +25,16 @@ import {
 import { ProductPricingView } from '../components/pricing/ProductPricingView';
 import { PlatformDefaultsModal } from '../components/pricing/PlatformDefaultsModal';
 import { ContextualHelp } from '../components/pricing/ContextualHelp';
+import { PricingSectionKey } from '../components/pricing/pricingNavigation';
+import { CombosWorkspace } from './Combos';
+import { resolveProductCategory } from '../services/catalogAdapter';
+
+export interface PricingPageProps {
+  activeSection?: PricingSectionKey;
+  onSectionChange?: (section: PricingSectionKey) => void;
+  initialComboEditId?: string | null;
+  onInitialComboEditConsumed?: () => void;
+}
 
 const ThHelp: React.FC<{
   label: React.ReactNode;
@@ -320,7 +332,12 @@ const bulkColumnsList = [
   { key: 'keeta.coupon', label: 'Keeta - Cupom (R$)', unit: 'R$' },
 ];
 
-const Pricing: React.FC = () => {
+const Pricing: React.FC<PricingPageProps> = ({
+  activeSection,
+  onSectionChange,
+  initialComboEditId,
+  onInitialComboEditConsumed,
+}) => {
   const {
     cfi,
     products,
@@ -332,11 +349,24 @@ const Pricing: React.FC = () => {
     updateProduct,
     bulkUpdateProductsPricing,
     updatePlatformConfig,
+    defaultProductProfitMargin,
+    defaultComboProfitMargin,
+    updateDefaultMargins,
     getSortedProducts,
     getProductCMV,
+    resolveCatalogProductItem,
     getIngredientRealCost,
     storeInfo,
   } = useApp();
+
+  const [internalSection, setInternalSection] = useState<PricingSectionKey>('products');
+  const currentSection: PricingSectionKey = activeSection ?? internalSection;
+  const handleSelectSection = (nextSection: PricingSectionKey) => {
+    setInternalSection(nextSection);
+    if (onSectionChange) {
+      onSectionChange(nextSection);
+    }
+  };
 
   const [viewMode, setViewMode] = useState<'product' | 'table'>('product');
   const [showGlobalConfigModal, setShowGlobalConfigModal] = useState(false);
@@ -374,9 +404,13 @@ const Pricing: React.FC = () => {
     groups['Sem Categoria'] = [];
 
     (sortedProducts || []).forEach((p) => {
-      const resolvedCategoryName = groups[p.category]
-        ? p.category
-        : sortedCategories.find((c) => c.id === p.category)?.name || 'Sem Categoria';
+      const resolvedCat = resolveProductCategory(p, sortedCategories);
+      const resolvedCategoryName =
+        resolvedCat.isRegistered && groups[resolvedCat.categoryName]
+          ? resolvedCat.categoryName
+          : groups[p.category]
+          ? p.category
+          : 'Sem Categoria';
 
       if (groups[resolvedCategoryName]) groups[resolvedCategoryName].push(p);
       else groups['Sem Categoria'].push(p);
@@ -422,11 +456,11 @@ const Pricing: React.FC = () => {
 
     const newPricing = { ...(product.pricing || {}) };
     if (key.includes('.')) {
-      const [parent, child] = key.split('.') as ['ifood' | 'food99' | 'keeta', string];
+      const [parent, child] = key.split('.') as ['ifood' | 'ifoodHits' | 'food99' | 'keeta', string];
       newPricing[parent] = {
         ...(newPricing[parent] || {}),
         [child]: safeValue,
-      };
+      } as any;
     } else if (key === 'profitMargin') {
       newPricing.profitMargin = safeValue;
     }
@@ -441,7 +475,9 @@ const Pricing: React.FC = () => {
     const product = sortedProducts.find((p) => p.id === productId);
     if (!product) return;
     const newPricing = { ...(product.pricing || {}) };
-    if (channel === 'food99' && newPricing.food99?.practicedPrice !== undefined) {
+    if (channel === 'ifood' && newPricing.ifood?.practicedPrice !== undefined) {
+      newPricing.ifood = { practicedPrice: newPricing.ifood.practicedPrice };
+    } else if (channel === 'food99' && newPricing.food99?.practicedPrice !== undefined) {
       newPricing.food99 = { practicedPrice: newPricing.food99.practicedPrice };
     } else if (channel === 'keeta' && newPricing.keeta?.practicedPrice !== undefined) {
       newPricing.keeta = { practicedPrice: newPricing.keeta.practicedPrice };
@@ -726,45 +762,48 @@ const Pricing: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          {/* View Mode Switcher */}
-          <div
-            className="inline-flex items-center p-1 rounded-xl bg-gray-100 dark:bg-gray-900 border border-gray-200 dark:border-gray-800"
-            role="tablist"
-            aria-label="Modo de visualização da precificação"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={viewMode === 'product'}
-              onClick={() => setViewMode('product')}
-              className={`px-3.5 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all cursor-pointer ${
-                viewMode === 'product'
-                  ? 'bg-white dark:bg-gray-800 text-gray-900 dark:text-white shadow-sm'
-                  : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
-              }`}
+          {/* View Mode Switcher (Produtos) */}
+          {currentSection === 'products' && (
+            <div
+              className="inline-flex items-center p-1 rounded-xl bg-gray-100 dark:bg-gray-900 border border-gray-200 dark:border-gray-800"
+              role="tablist"
+              aria-label="Modo de visualização da precificação"
             >
-              <LayoutGrid size={15} className={viewMode === 'product' ? 'text-brand-red' : ''} />
-              <span>Visão por Produto</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={viewMode === 'table'}
-              onClick={() => setViewMode('table')}
-              className={`px-3.5 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all cursor-pointer ${
-                viewMode === 'table'
-                  ? 'bg-white dark:bg-gray-800 text-gray-900 dark:text-white shadow-sm'
-                  : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
-              }`}
-            >
-              <Table2 size={15} className={viewMode === 'table' ? 'text-brand-red' : ''} />
-              <span>Visão em Tabela</span>
-            </button>
-          </div>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={viewMode === 'product'}
+                onClick={() => setViewMode('product')}
+                className={`px-3.5 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+                  viewMode === 'product'
+                    ? 'bg-white dark:bg-gray-800 text-gray-900 dark:text-white shadow-sm'
+                    : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
+                }`}
+              >
+                <LayoutGrid size={15} className={viewMode === 'product' ? 'text-brand-red' : ''} />
+                <span>Visão por Produto</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={viewMode === 'table'}
+                onClick={() => setViewMode('table')}
+                className={`px-3.5 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+                  viewMode === 'table'
+                    ? 'bg-white dark:bg-gray-800 text-gray-900 dark:text-white shadow-sm'
+                    : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
+                }`}
+              >
+                <Table2 size={15} className={viewMode === 'table' ? 'text-brand-red' : ''} />
+                <span>Visão em Tabela</span>
+              </button>
+            </div>
+          )}
 
           <div className="inline-flex items-center gap-1">
             <button
               type="button"
+              data-testid="pricing-open-global-config"
               onClick={() => setShowGlobalConfigModal(true)}
               className="px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 hover:bg-gray-50 dark:hover:bg-gray-800 text-xs font-bold text-gray-700 dark:text-gray-200 flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-sm transition-colors cursor-pointer"
             >
@@ -773,23 +812,25 @@ const Pricing: React.FC = () => {
             </button>
             <ContextualHelp
               testId="pricing-page-help-global-config"
-              title="Taxas Globais dos Marketplaces"
-              text="Abre as configurações padrão de iFood, 99Food e Keeta desta loja, incluindo faixas de distância, campanhas e bases de taxa."
+              title="Taxas Globais e Margens Padrão"
+              text="Abre as configurações padrão de iFood, 99Food e Keeta desta loja, além das margens padrão de lucro para novos produtos (20%) e novos combos (15%)."
             />
           </div>
 
-          <ExportReportButton
-            onExportPDF={() => {
-              exportPricingReport({
-                storeName: storeInfo?.name || 'Minha Loja',
-                cfiTotal: totalCfiCost,
-                menuCategories: menuCategories || [],
-                products: sortedProducts,
-                platformConfig,
-                getProductCMV,
-              });
-            }}
-          />
+          {currentSection === 'products' && (
+            <ExportReportButton
+              onExportPDF={() => {
+                exportPricingReport({
+                  storeName: storeInfo?.name || 'Minha Loja',
+                  cfiTotal: totalCfiCost,
+                  menuCategories: menuCategories || [],
+                  products: sortedProducts,
+                  platformConfig,
+                  getProductCMV,
+                });
+              }}
+            />
+          )}
 
           <button
             type="button"
@@ -820,6 +861,61 @@ const Pricing: React.FC = () => {
         </div>
       </div>
 
+      {/* Navegação Interna Unificada: Produtos | Combos */}
+      <div className="flex items-center justify-between border-b border-gray-200 dark:border-gray-800 gap-4">
+        <div
+          className="flex items-center gap-6"
+          role="tablist"
+          aria-label="Áreas da Precificação"
+        >
+          <button
+            type="button"
+            role="tab"
+            data-testid="pricing-tab-products"
+            aria-selected={currentSection === 'products'}
+            onClick={() => handleSelectSection('products')}
+            className={`pb-3.5 px-1.5 text-sm font-bold uppercase tracking-wider flex items-center gap-2 transition-all relative cursor-pointer ${
+              currentSection === 'products'
+                ? 'text-brand-red'
+                : 'text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200'
+            }`}
+          >
+            <Package size={16} />
+            <span>Produtos</span>
+            {currentSection === 'products' && (
+              <div className="absolute bottom-0 left-0 w-full h-1 bg-brand-red rounded-t-full" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            data-testid="pricing-tab-combos"
+            aria-selected={currentSection === 'combos'}
+            onClick={() => handleSelectSection('combos')}
+            className={`pb-3.5 px-1.5 text-sm font-bold uppercase tracking-wider flex items-center gap-2 transition-all relative cursor-pointer ${
+              currentSection === 'combos'
+                ? 'text-brand-red'
+                : 'text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200'
+            }`}
+          >
+            <ShoppingBag size={16} />
+            <span>Combos</span>
+            {currentSection === 'combos' && (
+              <div className="absolute bottom-0 left-0 w-full h-1 bg-brand-red rounded-t-full" />
+            )}
+          </button>
+        </div>
+
+        <div className="pb-2.5 flex items-center gap-2">
+          <ContextualHelp
+            testId="pricing-help-sections"
+            title="Precificação Unificada: Produtos e Combos"
+            text="Alterne entre Produtos individuais e Combos na mesma tela. Ambos usam o mesmo CFI da Empresa, Taxas Globais e simuladores dos 5 canais."
+          />
+        </div>
+      </div>
+
       {showHelp && (
         <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-500/30 p-4 rounded-xl relative animate-fade-in shadow-sm">
           <button
@@ -834,13 +930,13 @@ const Pricing: React.FC = () => {
             Como usar esta tela?
           </h4>
           <p className="text-sm text-blue-800 dark:text-blue-200 leading-relaxed">
-            Na <strong>Visão por Produto</strong>, você analisa um item por vez com foco na composição de custos, extrato financeiro por canal e ficha técnica. Na <strong>Visão em Tabela</strong>, você compara todo o cardápio lado a lado e pode aplicar ajustes em lote. As duas visões compartilham os mesmos dados em tempo real.
+            Em <strong>Produtos</strong>, você alterna entre a <strong>Visão por Produto</strong> e a <strong>Visão em Tabela</strong> (incluindo ajustes em lote). Em <strong>Combos</strong>, você monta combinações fixas, escolha livre ou turbinadas e abre o simulador oficial dos 5 canais. Em <strong>Taxas Globais</strong>, centraliza as taxas dos aplicativos e as margens padrão para novos cadastros.
           </p>
         </div>
       )}
 
-      {/* VIEW 1: VISÃO POR PRODUTO (DEFAULT) */}
-      {viewMode === 'product' && (
+      {/* VIEW 1: PRODUTOS — VISÃO POR PRODUTO (DEFAULT) */}
+      {currentSection === 'products' && viewMode === 'product' && (
         <ProductPricingView
           products={sortedProducts}
           menuCategories={menuCategories || []}
@@ -850,6 +946,7 @@ const Pricing: React.FC = () => {
           cfiBreakdown={cfiBreakdown}
           platformConfig={platformConfig}
           getProductCMV={getProductCMV}
+          resolveCatalogProductItem={resolveCatalogProductItem}
           getIngredientRealCost={getIngredientRealCost}
           onUpdatePricing={handleUpdatePricing}
           onResetChannelPricing={handleResetChannelPricing}
@@ -867,8 +964,8 @@ const Pricing: React.FC = () => {
         />
       )}
 
-      {/* VIEW 2: VISÃO EM TABELA (ORIGINAL PRESERVED) */}
-      {viewMode === 'table' && (
+      {/* VIEW 2: PRODUTOS — VISÃO EM TABELA (ORIGINAL PRESERVED) */}
+      {currentSection === 'products' && viewMode === 'table' && (
         <div className="space-y-6">
           {/* CARD DE AJUSTE MASSIVO DE COLUNAS */}
           <div className="bg-gradient-to-r from-purple-900/5 via-brand-red-[2%] to-purple-900/5 dark:from-purple-950/10 dark:via-red-950/5 dark:to-purple-950/10 border border-purple-200/40 dark:border-purple-800/20 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
@@ -1007,12 +1104,25 @@ const Pricing: React.FC = () => {
         </div>
       )}
 
-      {/* MODAL DE CONFIGURAÇÃO GLOBAL DOS MARKETPLACES */}
+      {/* VIEW 3: COMBOS UNIFICADOS NA PRECIFICAÇÃO */}
+      {currentSection === 'combos' && (
+        <CombosWorkspace
+          embeddedInPricing
+          onOpenGlobalConfig={() => setShowGlobalConfigModal(true)}
+          initialComboEditId={initialComboEditId}
+          onInitialComboEditConsumed={onInitialComboEditConsumed}
+        />
+      )}
+
+      {/* MODAL DE CONFIGURAÇÃO GLOBAL DOS MARKETPLACES E MARGENS PADRÃO */}
       <PlatformDefaultsModal
         isOpen={showGlobalConfigModal}
         onClose={() => setShowGlobalConfigModal(false)}
         platformConfig={platformConfig}
         updatePlatformConfig={updatePlatformConfig}
+        defaultProductProfitMargin={defaultProductProfitMargin}
+        defaultComboProfitMargin={defaultComboProfitMargin}
+        onUpdateDefaultMargins={updateDefaultMargins}
       />
 
       {/* MODAL DE CONFIRMAÇÃO DE AJUSTE MASSIVO */}
