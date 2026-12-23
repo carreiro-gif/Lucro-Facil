@@ -882,10 +882,10 @@ export const CombosWorkspace: React.FC<CombosWorkspaceProps> = ({
                                     )}
                                   </td>
                                   <td className="px-6 py-4 text-center text-gray-500 dark:text-gray-400">{formatPercent(combo.profitMargin)}</td>
-                                  <td className="px-6 py-4 text-right font-mono text-gray-600 dark:text-gray-300">R$ {cmv.toFixed(2)}</td>
+                                  <td className="px-6 py-4 text-right font-mono text-gray-600 dark:text-gray-300">{formatMoney(cmv)}</td>
                                   <td className="px-6 py-4 text-right font-mono">
                                     <div className="flex flex-col items-end">
-                                      <span className="font-bold text-emerald-700 dark:text-emerald-400">R$ {pvLojaSuggested.toFixed(2)}</span>
+                                      <span className="font-bold text-emerald-700 dark:text-emerald-400">{formatMoney(pvLojaSuggested)}</span>
                                       <span className="text-[9px] text-gray-400 dark:text-gray-500 font-medium uppercase tracking-wider select-none">
                                         Meta {formatPercent(combo.profitMargin)}
                                       </span>
@@ -894,16 +894,16 @@ export const CombosWorkspace: React.FC<CombosWorkspaceProps> = ({
                                   <td className="px-6 py-4 text-right font-mono">
                                     <div className="flex flex-col items-end">
                                       <span className={`font-bold ${isBelowSuggested ? 'text-amber-600 dark:text-amber-400' : 'text-gray-900 dark:text-white'}`}>
-                                        R$ {pvLojaVal.toFixed(2)}
+                                        {formatMoney(pvLojaVal)}
                                       </span>
                                       {hasFixedPrice ? (
                                         isBelowSuggested ? (
                                           <span
                                             className="inline-flex items-center gap-1 text-[9px] text-amber-600 dark:text-amber-400 font-bold uppercase tracking-wider select-none"
-                                            title={`Preço definitivo está R$ ${diffBelowSuggested.toFixed(2)} abaixo do preço sugerido (R$ ${pvLojaSuggested.toFixed(2)})`}
+                                            title={`Preço definitivo está ${formatMoney(diffBelowSuggested)} abaixo do preço sugerido (${formatMoney(pvLojaSuggested)})`}
                                           >
                                             <AlertTriangle size={10} className="shrink-0" />
-                                            <span>-R$ {diffBelowSuggested.toFixed(2)}</span>
+                                            <span>-{formatMoney(diffBelowSuggested)}</span>
                                           </span>
                                         ) : (
                                           <span className="text-[9px] text-emerald-600 dark:text-emerald-400 font-bold uppercase tracking-wider select-none">Definitivo</span>
@@ -914,10 +914,10 @@ export const CombosWorkspace: React.FC<CombosWorkspaceProps> = ({
                                     </div>
                                   </td>
                                   
-                                  <td className="px-6 py-4 text-right font-mono font-bold text-[#E53935]">R$ {pvIfoodVal.toFixed(2)}</td>
-                                  <td className="px-6 py-4 text-right font-mono font-bold text-[#B71C1C]">R$ {pvCiVal.toFixed(2)}</td>
-                                  <td className="px-6 py-4 text-right font-mono font-bold text-[#FBC02D]">R$ {pv99Val.toFixed(2)}</td>
-                                  <td className="px-6 py-4 text-right font-mono font-bold text-[#43A047]">R$ {pvKeetaVal.toFixed(2)}</td>
+                                  <td className="px-6 py-4 text-right font-mono font-bold text-[#E53935]">{formatMoney(pvIfoodVal)}</td>
+                                  <td className="px-6 py-4 text-right font-mono font-bold text-[#B71C1C]">{formatMoney(pvCiVal)}</td>
+                                  <td className="px-6 py-4 text-right font-mono font-bold text-[#FBC02D]">{formatMoney(pv99Val)}</td>
+                                  <td className="px-6 py-4 text-right font-mono font-bold text-[#43A047]">{formatMoney(pvKeetaVal)}</td>
  
                                   <td className="px-6 py-4 flex justify-center gap-3">
                                     <button
@@ -1207,11 +1207,11 @@ export const CombosWorkspace: React.FC<CombosWorkspaceProps> = ({
                           </span>
                           <ContextualHelp size="sm" testId="combos-help-kpi-cmv" title="Custo do Combo (CMV)" text="Soma do CMV dos itens escolhidos mais embalagem extra. Na Escolha Livre, usa os itens mais caros para blindar sua margem." />
                         </div>
-                        <span className="text-2xl font-black text-brand-red mb-1">R$ {cmvCombo.toFixed(2)}</span>
+                        <span className="text-2xl font-black text-brand-red mb-1">{formatMoney(cmvCombo)}</span>
                         {selectedComboType === 'free_choice' && (
                           <div className="flex justify-between items-center text-[9px] uppercase font-bold text-gray-400 dark:text-gray-500 border-t border-gray-200 dark:border-gray-700/50 pt-1 mt-1">
-                             <span>Melhor: R$ {bestCaseCMV.toFixed(2)}</span>
-                             <span>Média: R$ {avgCMV.toFixed(2)}</span>
+                             <span>Melhor: {formatMoney(bestCaseCMV)}</span>
+                             <span>Média: {formatMoney(avgCMV)}</span>
                           </div>
                         )}
                         <span className="text-[10px] font-bold text-gray-400">
@@ -1225,7 +1225,7 @@ export const CombosWorkspace: React.FC<CombosWorkspaceProps> = ({
                           <ContextualHelp size="sm" testId="combos-help-kpi-min" title="Ponto de Equilíbrio do Combo" text="Menor preço possível na loja apenas para empatar CMV e CFI da Empresa sem prejuízo." />
                         </div>
                         <span className="text-2xl font-black text-gray-700 dark:text-gray-300">
-                          R$ {(totalCfiPercent < 100 ? (cmvCombo / (1 - (totalCfiPercent / 100))) : 0).toFixed(2)}
+                          {formatMoney(totalCfiPercent < 100 ? (cmvCombo / (1 - (totalCfiPercent / 100))) : 0)}
                         </span>
                         <span className="text-[9px] text-gray-400 uppercase font-bold mt-1">Cobre Custo + {formatPercent(totalCfiPercent)} CFI</span>
                      </div>
@@ -1235,7 +1235,7 @@ export const CombosWorkspace: React.FC<CombosWorkspaceProps> = ({
                           <span className="text-[10px] text-emerald-600 dark:text-emerald-500 uppercase font-black block tracking-tighter">Preço Sugerido</span>
                           <ContextualHelp size="sm" testId="combos-help-kpi-suggested" title="Preço Sugerido" text="Preço ideal para a loja atingir exatamente a Margem Meta após pagar CMV e CFI da Empresa." />
                         </div>
-                        <span className="text-2xl font-black text-emerald-600 dark:text-emerald-400">R$ {pvLoja.toFixed(2)}</span>
+                        <span className="text-2xl font-black text-emerald-600 dark:text-emerald-400">{formatMoney(pvLoja)}</span>
                         <span className="text-[9px] text-emerald-500 uppercase font-bold mt-1">Com {formatPercent(profitMargin)} de Margem</span>
                      </div>
 
@@ -1323,15 +1323,15 @@ export const CombosWorkspace: React.FC<CombosWorkspaceProps> = ({
                           <div className="bg-amber-100/50 dark:bg-amber-800/20 px-4 py-3 rounded-xl border border-amber-200/60 dark:border-amber-700/30 flex items-center gap-4 text-xs">
                              <div className="flex flex-col">
                                <span className="text-amber-700/60 dark:text-amber-500/60 uppercase font-black tracking-widest text-[9px]">Margem Principal</span>
-                               <span className="text-amber-900 dark:text-amber-300 font-bold">{principalMargin.toFixed(1)}%</span>
+                               <span className="text-amber-900 dark:text-amber-300 font-bold">{formatPercent(principalMargin)}</span>
                              </div>
                              <div className="text-amber-400/50">→</div>
                              <div className="flex flex-col">
                                <span className="text-amber-700/60 dark:text-amber-500/60 uppercase font-black tracking-widest text-[9px]">Margem Turbinada</span>
-                               <span className="text-amber-600 dark:text-amber-400 font-black">{combinedMargin.toFixed(1)}%</span>
+                               <span className="text-amber-600 dark:text-amber-400 font-black">{formatPercent(combinedMargin)}</span>
                              </div>
                              <div className="ml-2 text-emerald-600 dark:text-emerald-400 font-black bg-emerald-100 dark:bg-emerald-900/30 px-2 py-1 rounded">
-                               +{Math.max(0, combinedMargin - principalMargin).toFixed(1)}% de Lucro
+                               +{formatPercent(Math.max(0, combinedMargin - principalMargin))} de Lucro
                              </div>
                           </div>
                         )}
@@ -1340,12 +1340,12 @@ export const CombosWorkspace: React.FC<CombosWorkspaceProps> = ({
                       <div className="flex gap-4 flex-col lg:flex-row">
                          <div className="bg-white dark:bg-gray-800 p-4 rounded-xl border border-amber-100 dark:border-amber-800/30 w-full lg:w-48 xl:w-56 text-center shadow-sm">
                             <span className="block text-[10px] text-gray-500 dark:text-gray-400 uppercase font-bold mb-1">Oferta Direta</span>
-                            <span className="block text-2xl font-black text-gray-900 dark:text-gray-100">R$ {pvLoja.toFixed(2)}</span>
+                            <span className="block text-2xl font-black text-gray-900 dark:text-gray-100">{formatMoney(pvLoja)}</span>
                          </div>
                          <div className="bg-amber-100 dark:bg-amber-800/30 p-4 rounded-xl border border-amber-200 dark:border-amber-700/50 w-full lg:w-48 xl:w-56 text-center shadow-sm">
                             <span className="block text-[10px] text-amber-800 dark:text-amber-400 uppercase font-bold mb-1">Oferta Quebrada</span>
                             <span className="block text-[12px] font-black text-amber-900 dark:text-amber-300 leading-tight flex items-center justify-center h-full pb-3">
-                               Pague R$ {(anchorPrice > 0 ? anchorPrice : (pvLoja * 0.75)).toFixed(2)} na âncora e leve o combo por apenas + R$ {(anchorPrice > 0 ? Math.max(0, pvLoja - anchorPrice) : (pvLoja * 0.25)).toFixed(2)}!
+                               Pague {formatMoney(anchorPrice > 0 ? anchorPrice : (pvLoja * 0.75))} na âncora e leve o combo por apenas + {formatMoney(anchorPrice > 0 ? Math.max(0, pvLoja - anchorPrice) : (pvLoja * 0.25))}!
                             </span>
                          </div>
                       </div>
@@ -1405,8 +1405,8 @@ export const CombosWorkspace: React.FC<CombosWorkspaceProps> = ({
                                             onChange={e => updateItem(idx, 'quantity', parseInt(e.target.value))}
                                           />
                                        </td>
-                                       <td className="px-8 py-6 text-right text-gray-500 font-mono font-bold text-base">R$ {cmvUnit.toFixed(2)}</td>
-                                       <td className="px-8 py-6 text-right text-gray-900 dark:text-gray-100 font-mono font-black text-xl">R$ {(cmvUnit * item.quantity).toFixed(2)}</td>
+                                       <td className="px-8 py-6 text-right text-gray-500 font-mono font-bold text-base">{formatMoney(cmvUnit)}</td>
+                                       <td className="px-8 py-6 text-right text-gray-900 dark:text-gray-100 font-mono font-black text-xl">{formatMoney(cmvUnit * item.quantity)}</td>
                                        <td className="px-8 py-6 text-center">
                                           <button title="Tirar este item do combo" onClick={() => removeItem(idx)} className="text-gray-300 hover:text-red-500 transition-colors p-3" aria-label="Remover item">
                                             <Trash size={24} />
@@ -1456,7 +1456,7 @@ export const CombosWorkspace: React.FC<CombosWorkspaceProps> = ({
                                   <span className="text-xs text-white/70 uppercase font-black tracking-widest">Preço para iFood (Oficial)</span>
                                   <ContextualHelp size="sm" tone="onActive" testId="combos-help-sim-ifood" title="Preço iFood Oficial" text="Preço sugerido para o iFood sem Campanha Inteligente, preservando integralmente o PV Loja." />
                                 </div>
-                                <span className="text-4xl font-black text-white">R$ {pvIfood.toFixed(2)}</span>
+                                <span className="text-4xl font-black text-white">{formatMoney(pvIfood)}</span>
                             </div>
                         </div>
 
@@ -1472,7 +1472,7 @@ export const CombosWorkspace: React.FC<CombosWorkspaceProps> = ({
                                   <span className="text-xs text-white/70 uppercase font-black tracking-widest">Preço para iFood com CI</span>
                                   <ContextualHelp size="sm" tone="onActive" testId="combos-help-sim-ci" title="Preço iFood com CI" text="Preço do combo no iFood embutindo também o custo fixo da Campanha Inteligente (CI)." />
                                 </div>
-                                <span className="text-4xl font-black text-white">R$ {pvCi.toFixed(2)}</span>
+                                <span className="text-4xl font-black text-white">{formatMoney(pvCi)}</span>
                             </div>
                         </div>
 
@@ -1497,7 +1497,7 @@ export const CombosWorkspace: React.FC<CombosWorkspaceProps> = ({
                                   <span className="text-xs text-white/70 uppercase font-black tracking-widest">Preço para 99Food</span>
                                   <ContextualHelp size="sm" tone="onActive" testId="combos-help-sim-99food" title="Preço 99Food" text="Preço do combo na 99Food garantindo que, após taxas, entrega e cupom, sobre o mesmo valor da loja." />
                                 </div>
-                                <span className="text-4xl font-black text-white">R$ {pv99.toFixed(2)}</span>
+                                <span className="text-4xl font-black text-white">{formatMoney(pv99)}</span>
                             </div>
                         </div>
 
@@ -1522,7 +1522,7 @@ export const CombosWorkspace: React.FC<CombosWorkspaceProps> = ({
                                   <span className="text-xs text-white/70 uppercase font-black tracking-widest">Preço para KeeTa (Oficial)</span>
                                   <ContextualHelp size="sm" tone="onActive" testId="combos-help-sim-keeta" title="Preço Keeta Oficial" text="Preço do combo na Keeta cobrindo comissão, pagamento online, entrega e cupom da loja." />
                                 </div>
-                                <span className="text-4xl font-black text-white">R$ {pvKeeta.toFixed(2)}</span>
+                                <span className="text-4xl font-black text-white">{formatMoney(pvKeeta)}</span>
                             </div>
                         </div>
                      </div>

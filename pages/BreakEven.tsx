@@ -41,8 +41,9 @@ import {
     ResponsiveContainer, LineChart, Line, Legend, Cell, 
     PieChart, Pie 
 } from 'recharts';
-import { formatPercent } from '../constants';
+import { formatPercent, formatMoney } from '../constants';
 import { ExportReportButton } from '../components/ExportReportButton';
+import { FormattedNumberInput } from '../components/FormattedNumberInput';
 import { exportBreakEvenReport } from '../utils/pdfExport';
 import { getExpenseEffectiveMonth, isJuridicaExpense } from '../utils/expenseUtils';
 import { calculateRealSalesPeriodCmv } from '../services/realSalesCmvService';
@@ -637,7 +638,7 @@ const BreakEven: React.FC = () => {
     });
     const fmtBRL = (v: number) => `R$ ${v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     const fmtInt = (v: number) => Math.round(v).toLocaleString('pt-BR');
-    const fmtPerDay = (v: number) => v.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+    const fmtPerDay = (v: number) => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
     // Lançamentos extras locais (para memória/simulação)
     const dynamicExtras = useMemo(() => {
@@ -990,14 +991,14 @@ const BreakEven: React.FC = () => {
                             <span className={beSummary.status === 'batida' ? 'text-emerald-600' : 'text-brand-red'}>
                                 {beSummary.status === 'sem-vendas'
                                     ? 'sem venda registrada'
-                                    : `${beSummary.progressPct.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}% da meta`}
+                                    : `${formatPercent(beSummary.progressPct)} da meta`}
                             </span>
                         </div>
                         <div className="h-4 w-full bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden border border-gray-200 dark:border-gray-700">
                             <div
-                                title={`Barra do progresso: ${beSummary.progressPct.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}% da meta vendido${beSummary.progressPct > 100 ? ' (a barra para em 100%, o número real é o percentual)' : ''}.`}
+                                title={`Barra do progresso: ${formatPercent(beSummary.progressPct)} da meta vendido${beSummary.progressPct > 100 ? ' (a barra para em 100%, o número real é o percentual)' : ''}.`}
                                 className={`h-full rounded-full transition-all duration-1000 ${beSummary.status === 'batida' ? 'bg-emerald-500' : beSummary.progressBarPct > 80 ? 'bg-amber-500' : 'bg-brand-red'}`}
-                                style={{ width: `${beSummary.progressBarPct}%` }}
+                                style={{ width: `${formatPercent(beSummary.progressBarPct)}` }}
                             />
                         </div>
                         <div className="flex items-center justify-between text-[11px] font-bold text-gray-500 dark:text-gray-400 mt-1">
@@ -1237,12 +1238,7 @@ const BreakEven: React.FC = () => {
                     <div>
                         <label className="block text-[10px] uppercase font-bold text-gray-500 mb-1">Ticket Médio (R$)</label>
                         <div className="relative">
-                            <input 
-                                type="number" 
-                                value={ticketMedio} 
-                                onChange={e => setTicketMedio(parseFloat(e.target.value) || 0)}
-                                className={`w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-2 text-sm font-bold text-gray-900 dark:text-white outline-none focus:border-brand-red transition-colors ${calcSuccess ? 'border-emerald-500 ring-1 ring-emerald-500' : ''}`}
-                            />
+                            <FormattedNumberInput value={ticketMedio} onChange={setTicketMedio} ariaLabel="Ticket Médio (R$)" className={`w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-2 text-sm font-bold text-gray-900 dark:text-white outline-none focus:border-brand-red transition-colors ${calcSuccess ? 'border-emerald-500 ring-1 ring-emerald-500' : ''}`} />
                             {calcSuccess && <Check size={16} className="absolute right-2 top-2 text-emerald-500 animate-in zoom-in" />}
                         </div>
                     </div>
@@ -1318,7 +1314,7 @@ const BreakEven: React.FC = () => {
                                     {channelMode === 'qty' ? (
                                         <>Total Pedidos: {totalChannelQty}</>
                                     ) : (
-                                        <>Total: {totalChannelPercent}% {totalChannelPercent === 100 ? '✅' : '⚠️'}</>
+                                        <>Total: {formatPercent(totalChannelPercent)} {totalChannelPercent === 100 ? '✅' : '⚠️'}</>
                                     )}
                                 </span>
                             </div>
@@ -1326,7 +1322,7 @@ const BreakEven: React.FC = () => {
 
                         {channelMode === 'pct' && totalChannelPercent !== 100 && (
                             <div className="mb-4 p-3 bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800 text-[11px] text-red-700 dark:text-red-400 rounded-xl font-bold leading-normal">
-                                Atenção: A soma dos percentuais é de {totalChannelPercent}% e deve ser exatamente 100% para o cálculo ser válido! Ajuste os canais abaixo.
+                                Atenção: A soma dos percentuais é de {formatPercent(totalChannelPercent)} e deve ser exatamente 100% para o cálculo ser válido! Ajuste os canais abaixo.
                             </div>
                         )}
 
@@ -1348,7 +1344,7 @@ const BreakEven: React.FC = () => {
                                                         {ch.name}
                                                     </span>
                                                     <span className="text-[9px] text-gray-500 dark:text-gray-400 block font-bold leading-none mt-0.5">
-                                                        Taxa do Canal: {rate.toFixed(2)}%
+                                                        Taxa do Canal: {formatPercent(rate)}
                                                     </span>
                                                 </div>
                                             </div>
@@ -1403,10 +1399,10 @@ const BreakEven: React.FC = () => {
                                         ) : (
                                             <div className="mt-1.5 flex items-center justify-between">
                                                 <div className="flex-1 mr-3 relative h-1.5 bg-gray-200 dark:bg-gray-700 rounded overflow-hidden flex">
-                                                    <div className={`h-full bg-brand-red`} style={{ width: `${calculatedPct}%` }} />
+                                                    <div className={`h-full bg-brand-red`} style={{ width: `${formatPercent(calculatedPct)}` }} />
                                                 </div>
                                                 <span className="text-[10px] font-bold text-gray-500 w-10 text-right">
-                                                    {calculatedPct.toFixed(1)}%
+                                                    {formatPercent(calculatedPct)}
                                                 </span>
                                             </div>
                                         )}
@@ -1426,7 +1422,7 @@ const BreakEven: React.FC = () => {
                             <div className="text-left sm:text-right shrink-0">
                                 <span className="text-[9px] uppercase font-bold text-blue-400 dark:text-blue-500 block">Custo Variável Médio Ponderado</span>
                                 <span className="text-sm font-black text-blue-700 dark:text-blue-300">
-                                    {weightedPlatformFeePercent.toFixed(2)}% do Faturamento
+                                    {formatPercent(weightedPlatformFeePercent)} do Faturamento
                                 </span>
                             </div>
                         </div>
@@ -1500,7 +1496,7 @@ const BreakEven: React.FC = () => {
                     title={mcPct <= 0 ? "Dados insuficientes para cálculo" : ""}
                 >
                     <span className="text-[9px] uppercase font-black opacity-80 mb-1">Receita Equilíbrio</span>
-                    <p className="text-xl font-black">{mcPct <= 0 ? "N/A" : `R$ ${breakEvenR$.toLocaleString('pt-BR', {maximumFractionDigits: 0})}`}</p>
+                    <p className="text-xl font-black">{mcPct <= 0 ? "N/A" : `${formatMoney(breakEvenR$)}`}</p>
                 </div>
                 <div 
                     className={`p-4 rounded-2xl shadow-xl flex flex-col justify-center text-white transition-all ${ticketMedio <= 0 || mcPct <= 0 ? 'bg-gray-400 shadow-none cursor-help' : 'bg-emerald-600 shadow-emerald-900/20'}`}
@@ -1663,7 +1659,7 @@ const BreakEven: React.FC = () => {
                             <div className="space-y-1.5">
                                 <div className="flex justify-between items-center text-[11px]">
                                     <span className="font-bold text-gray-650 dark:text-gray-300">Meta: Cortar Custos Fixos (CFI)</span>
-                                    <span className="text-brand-red font-black">-R$ {simulatedFixedCostDecrease} /mês</span>
+                                    <span className="text-brand-red font-black">-{formatMoney(simulatedFixedCostDecrease)} /mês</span>
                                 </div>
                                 <input 
                                     type="range" 
@@ -1681,7 +1677,7 @@ const BreakEven: React.FC = () => {
                             <div className="space-y-1.5">
                                 <div className="flex justify-between items-center text-[11px]">
                                     <span className="font-bold text-gray-650 dark:text-gray-300">Meta: Aumentar Ticket Médio via Upsell</span>
-                                    <span className="text-emerald-500 font-black">+R$ {simulatedTicketIncrease} no Pedido</span>
+                                    <span className="text-emerald-500 font-black">+{formatMoney(simulatedTicketIncrease)} no Pedido</span>
                                 </div>
                                 <input 
                                     type="range" 
@@ -1703,8 +1699,8 @@ const BreakEven: React.FC = () => {
                         <div className="grid grid-cols-3 gap-3 text-center border-b border-blue-200/80 pb-3 mb-3">
                             <div>
                                 <span className="text-[9px] uppercase font-black text-[#64748B]">Ponto de Equilíbrio</span>
-                                <p className="text-xs font-bold text-[#64748B] line-through tabular-nums">R$ {breakEvenR$.toLocaleString('pt-BR', {maximumFractionDigits: 0})}</p>
-                                <p className="text-sm font-black text-[#DC2626] tabular-nums">R$ {simulatedBreakEvenR$.toLocaleString('pt-BR', {maximumFractionDigits: 0})}</p>
+                                <p className="text-xs font-bold text-[#64748B] line-through tabular-nums">{formatMoney(breakEvenR$)}</p>
+                                <p className="text-sm font-black text-[#DC2626] tabular-nums">{formatMoney(simulatedBreakEvenR$)}</p>
                             </div>
                             <div>
                                 <span className="text-[9px] uppercase font-black text-[#64748B]">Meta de Pedidos</span>
@@ -1722,7 +1718,7 @@ const BreakEven: React.FC = () => {
                             <div className="text-left flex items-start gap-2 text-xs text-[#334155] animate-fade-in leading-relaxed font-sans">
                                 <CheckCircle2 className="text-[#059669] h-5 w-5 shrink-0 mt-0.5" />
                                 <p>
-                                    Ao bater essas metas de simulação, você ganha de volta de faturamento de equilíbrio <strong className="text-[#059669] tabular-nums">R$ {(breakEvenR$ - simulatedBreakEvenR$).toLocaleString('pt-BR', {maximumFractionDigits: 0})}</strong> por mês! Isso equivale a <strong className="text-[#059669] tabular-nums">{Math.ceil(Math.max(0, breakEvenUnits - simulatedBreakEvenUnits))} pedidos a menos</strong> de cansaço operacional, atingindo o equilíbrio financeiro <strong className="text-[#2563EB] tabular-nums">{Math.ceil(Math.max(0, breakEvenDaysActual - breakEvenDaysSimulated))} dias mais cedo</strong> no mês!
+                                    Ao bater essas metas de simulação, você ganha de volta de faturamento de equilíbrio <strong className="text-[#059669] tabular-nums">{formatMoney((breakEvenR$ - simulatedBreakEvenR$))}</strong> por mês! Isso equivale a <strong className="text-[#059669] tabular-nums">{Math.ceil(Math.max(0, breakEvenUnits - simulatedBreakEvenUnits))} pedidos a menos</strong> de cansaço operacional, atingindo o equilíbrio financeiro <strong className="text-[#2563EB] tabular-nums">{Math.ceil(Math.max(0, breakEvenDaysActual - breakEvenDaysSimulated))} dias mais cedo</strong> no mês!
                                 </p>
                             </div>
                         ) : (
@@ -1749,7 +1745,7 @@ const BreakEven: React.FC = () => {
                                 <CartesianGrid strokeDasharray="3 3" vertical={false} opacity={0.1} />
                                 <XAxis dataKey="name" axisLine={false} tickLine={false} />
                                 <YAxis axisLine={false} tickLine={false} tickFormatter={(v) => `R$ ${v/1000}k`} />
-                                <Tooltip formatter={(v: number) => `R$ ${v.toLocaleString()}`} />
+                                <Tooltip formatter={(v: number) => `${formatMoney(v)}`} />
                                 <Legend verticalAlign="top" height={36}/>
                                 <Bar dataKey="valor" radius={[6, 6, 0, 0]} name="Valor (R$)">
                                     {barData.map((entry, index) => <Cell key={index} fill={entry.fill} />)}
@@ -1774,17 +1770,17 @@ const BreakEven: React.FC = () => {
                                 style={{ width: `${Math.min(100, progressPct)}%` }}
                             ></div>
                             <div className="absolute inset-0 flex items-center justify-center font-black text-sm mix-blend-difference text-white">
-                                {progressPct.toFixed(1)}% DA META
+                                {formatPercent(progressPct)} DA META
                             </div>
                         </div>
                         <div className="mt-8 grid grid-cols-2 w-full gap-4 text-center">
                             <div className="bg-gray-50 dark:bg-gray-800 p-4 rounded-xl border border-gray-100 dark:border-gray-700">
                                 <span className="text-[10px] uppercase font-bold text-gray-400">Realizado</span>
-                                <p className="text-lg font-bold text-gray-900 dark:text-white">R$ {revenue.toLocaleString()}</p>
+                                <p className="text-lg font-bold text-gray-900 dark:text-white">{formatMoney(revenue)}</p>
                             </div>
                             <div className="bg-gray-50 dark:bg-gray-800 p-4 rounded-xl border border-gray-100 dark:border-gray-700">
                                 <span className="text-[10px] uppercase font-bold text-gray-400">Meta</span>
-                                <p className="text-lg font-bold text-gray-900 dark:text-white">R$ {breakEvenR$.toLocaleString(undefined, {maximumFractionDigits: 0})}</p>
+                                <p className="text-lg font-bold text-gray-900 dark:text-white">{formatMoney(breakEvenR$)}</p>
                             </div>
                         </div>
                     </div>
@@ -1805,7 +1801,7 @@ const BreakEven: React.FC = () => {
                                 <CartesianGrid strokeDasharray="3 3" vertical={false} opacity={0.1} />
                                 <XAxis dataKey="name" axisLine={false} tickLine={false} label={{ value: 'Variação % CV', position: 'insideBottom', offset: -5 }} />
                                 <YAxis axisLine={false} tickLine={false} tickFormatter={(v) => `R$ ${Math.round(v/1000)}k`} />
-                                <Tooltip formatter={(v: number) => `R$ ${v.toLocaleString()}`} />
+                                <Tooltip formatter={(v: number) => `${formatMoney(v)}`} />
                                 <Legend verticalAlign="top" align="right" height={36}/>
                                 <Line type="monotone" dataKey="be" stroke="#D90429" strokeWidth={3} dot={{ r: 6 }} name="Receita Equilíbrio" />
                             </LineChart>
@@ -1902,7 +1898,7 @@ const BreakEven: React.FC = () => {
                                     </td>
                                     <td className="px-6 py-3 font-bold text-gray-900 dark:text-white uppercase">{entry.subcategory}</td>
                                     <td className="px-6 py-3 text-gray-500">{entry.date.split('-').reverse().join('/')}</td>
-                                    <td className="px-6 py-3 text-right font-mono font-bold">R$ {entry.value.toFixed(2)}</td>
+                                    <td className="px-6 py-3 text-right font-mono font-bold">{formatMoney(entry.value)}</td>
                                     <td className="px-6 py-3">
                                         <button title="Excluir este lançamento extra da lista" onClick={() => setLocalEntries(localEntries.filter(e => e.id !== entry.id))} className="text-gray-400 hover:text-red-500 transition">
                                             <Trash2 size={14}/>
@@ -1914,7 +1910,7 @@ const BreakEven: React.FC = () => {
                         <tfoot className="bg-gray-50 dark:bg-gray-950/50">
                             <tr>
                                 <td colSpan={3} className="px-6 py-4 text-right text-[10px] font-black uppercase text-gray-400">Total Lançamentos Extras (Simulação)</td>
-                                <td className="px-6 py-4 text-right font-black text-lg text-gray-900 dark:text-white">R$ {dynamicExtras.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
+                                <td className="px-6 py-4 text-right font-black text-lg text-gray-900 dark:text-white">{formatMoney(dynamicExtras)}</td>
                                 <td></td>
                             </tr>
                         </tfoot>

@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { formatPercent } from '../../constants';
 import { X, Info, Plus, Trash2, Check, Layers } from 'lucide-react';
 import {
   Food99CampaignId,
@@ -643,7 +644,7 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
                           step="0.01"
                           min="0"
                           placeholder="Não inf."
-                          value={band.cost === null ? '' : band.cost}
+                          value={Number(((band.cost === null ? '' : band.cost) || 0).toFixed(2))}
                           onChange={(e) => handleBandCostChange(band.id, e.target.value)}
                           aria-label={`Valor da faixa ${band.label}`}
                           className="w-full bg-gray-50 border border-gray-200 rounded-md pl-7 pr-2 py-1.5 text-xs font-bold tabular-nums text-gray-900 focus:outline-none focus:ring-2 focus:ring-amber-500/30"
@@ -768,7 +769,7 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
                               active ? 'text-slate-900' : 'text-gray-400'
                             }`}
                           >
-                            99 devolve {meta.platformShareOfDiscountPct}%
+                            99 devolve {formatPercent(meta.platformShareOfDiscountPct)}
                           </span>
                         </button>
                       );
@@ -1003,7 +1004,7 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
                             step="0.5"
                             min="0"
                             placeholder="Min km"
-                            value={band.minKm ?? ''}
+                            value={Number(((band.minKm ?? '') || 0).toFixed(2))}
                             onChange={(e) =>
                               handleKeetaBandChange(band.id, {
                                 minKm: parseNullableNum(e.target.value, 1),
@@ -1019,7 +1020,7 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
                             step="0.5"
                             min="0"
                             placeholder="Máx km"
-                            value={band.maxKm ?? ''}
+                            value={Number(((band.maxKm ?? '') || 0).toFixed(2))}
                             onChange={(e) =>
                               handleKeetaBandChange(band.id, {
                                 maxKm: parseNullableNum(e.target.value, 1),
@@ -1051,7 +1052,7 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
                             step="0.01"
                             min="0"
                             placeholder="Não inf."
-                            value={band.logisticsCost ?? ''}
+                            value={Number(((band.logisticsCost ?? '') || 0).toFixed(2))}
                             onChange={(e) =>
                               handleKeetaBandChange(band.id, {
                                 logisticsCost: parseNullableNum(e.target.value),
@@ -1070,7 +1071,7 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
                             step="0.01"
                             min="0"
                             placeholder="Não inf."
-                            value={band.customerFreight ?? ''}
+                            value={Number(((band.customerFreight ?? '') || 0).toFixed(2))}
                             onChange={(e) =>
                               handleKeetaBandChange(band.id, {
                                 customerFreight: parseNullableNum(e.target.value),
@@ -1089,7 +1090,7 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
                             step="0.01"
                             min="0"
                             placeholder="Não inf."
-                            value={band.deliveryDiscount ?? ''}
+                            value={Number(((band.deliveryDiscount ?? '') || 0).toFixed(2))}
                             onChange={(e) =>
                               handleKeetaBandChange(band.id, {
                                 deliveryDiscount: parseNullableNum(e.target.value),

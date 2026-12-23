@@ -867,7 +867,7 @@ export const KeetaConsultantPanel: React.FC<KeetaConsultantPanelProps> = ({
                         step="0.1"
                         min="0"
                         placeholder="Km mín"
-                        value={band.minKm === null ? '' : band.minKm}
+                        value={Number(((band.minKm === null ? '' : band.minKm) || 0).toFixed(2))}
                         onChange={(e) => handleBandFieldChange(band.id, 'minKm', e.target.value)}
                         aria-label={`Km mínimo da faixa ${band.label}`}
                         className="sm:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1.5 text-xs font-semibold tabular-nums text-slate-800 dark:text-white"
@@ -877,7 +877,7 @@ export const KeetaConsultantPanel: React.FC<KeetaConsultantPanelProps> = ({
                         step="0.1"
                         min="0"
                         placeholder="Km máx"
-                        value={band.maxKm === null ? '' : band.maxKm}
+                        value={Number(((band.maxKm === null ? '' : band.maxKm) || 0).toFixed(2))}
                         onChange={(e) => handleBandFieldChange(band.id, 'maxKm', e.target.value)}
                         aria-label={`Km máximo da faixa ${band.label}`}
                         className="sm:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1.5 text-xs font-semibold tabular-nums text-slate-800 dark:text-white"
@@ -887,7 +887,7 @@ export const KeetaConsultantPanel: React.FC<KeetaConsultantPanelProps> = ({
                         step="0.01"
                         min="0"
                         placeholder="Logística R$"
-                        value={band.logisticsCost === null ? '' : band.logisticsCost}
+                        value={Number(((band.logisticsCost === null ? '' : band.logisticsCost) || 0).toFixed(2))}
                         onChange={(e) =>
                           handleBandFieldChange(band.id, 'logisticsCost', e.target.value)
                         }
@@ -899,7 +899,7 @@ export const KeetaConsultantPanel: React.FC<KeetaConsultantPanelProps> = ({
                         step="0.01"
                         min="0"
                         placeholder="Frete R$"
-                        value={band.customerFreight === null ? '' : band.customerFreight}
+                        value={Number(((band.customerFreight === null ? '' : band.customerFreight) || 0).toFixed(2))}
                         onChange={(e) =>
                           handleBandFieldChange(band.id, 'customerFreight', e.target.value)
                         }

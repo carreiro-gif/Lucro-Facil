@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { formatMoney, formatPercent } from '../constants';
 import { 
   X, Check, ArrowRight, ArrowLeft, Store, 
   DollarSign, Percent, ShieldCheck, Heart, Sparkles, Plus, Trash2, HelpCircle 
@@ -379,7 +380,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ onClose, setAc
                       <div key={i} className="p-3 flex justify-between items-center text-xs">
                         <span className="text-white font-medium">{exp.description}</span>
                         <div className="flex items-center gap-3">
-                          <span className="text-brand-yellow font-black">R$ {exp.value.toFixed(2)}</span>
+                          <span className="text-brand-yellow font-black">{formatMoney(exp.value)}</span>
                           <button 
                             type="button" 
                             onClick={() => handleRemoveCustomExpense(i)}
@@ -408,7 +409,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ onClose, setAc
                   <input 
                     type="number" 
                     step="0.01"
-                    value={debitTax || ''}
+                    value={debitTax ? Number((debitTax).toFixed(2)) : ''}
                     onChange={(e) => setDebitTax(parseFloat(e.target.value) || 0)}
                     placeholder="0.00"
                     className="w-full bg-slate-900 border border-slate-800 text-white p-3 rounded-xl text-sm outline-none focus:border-brand-yellow"
@@ -423,7 +424,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ onClose, setAc
                   <input 
                     type="number" 
                     step="0.01"
-                    value={creditTax || ''}
+                    value={creditTax ? Number((creditTax).toFixed(2)) : ''}
                     onChange={(e) => setCreditTax(parseFloat(e.target.value) || 0)}
                     placeholder="0.00"
                     className="w-full bg-slate-900 border border-slate-800 text-white p-3 rounded-xl text-sm outline-none focus:border-brand-yellow"
@@ -438,7 +439,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ onClose, setAc
                   <input 
                     type="number" 
                     step="0.01"
-                    value={tax || ''}
+                    value={tax ? Number((tax).toFixed(2)) : ''}
                     onChange={(e) => setTax(parseFloat(e.target.value) || 0)}
                     placeholder="0.00"
                     className="w-full bg-slate-900 border border-slate-800 text-white p-3 rounded-xl text-sm outline-none focus:border-brand-yellow"
@@ -532,7 +533,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ onClose, setAc
                   <span>Despesas Fixas Cadastradas:</span>
                   <span className="font-extrabold text-brand-yellow">
                     {aluguel + salarios + energia + internet + contador + customExpenses.reduce((p, c) => p + c.value, 0) > 0 ? (
-                      `R$ ${(aluguel + salarios + energia + internet + contador + customExpenses.reduce((p, c) => p + c.value, 0)).toFixed(2)} / mês`
+                      `${formatMoney(aluguel + salarios + energia + internet + contador + customExpenses.reduce((p, c) => p + c.value, 0))} / mês`
                     ) : (
                       'Poupadas (Zerado)'
                     )}
@@ -542,7 +543,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ onClose, setAc
                   <span>Taxas & Cartões salvas:</span>
                   <span className="font-extrabold text-white">
                     {debitTax > 0 || creditTax > 0 || tax > 0 ? (
-                      `D: ${debitTax.toFixed(2)}% | C: ${creditTax.toFixed(2)}%`
+                      `D: ${formatPercent(debitTax)} | C: ${formatPercent(creditTax)}`
                     ) : (
                       'Personalizadas 0%'
                     )}

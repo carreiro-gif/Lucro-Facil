@@ -29,3 +29,21 @@ near(variableTaxPercent({ ...cfi, tax: 4, royalties: 1, marketing: 2 }), 9.9);
 near(totalCfiPercent({ ...cfi, tax: NaN }, NaN), 2.9);
 
 console.log('cfiCalc: cenários OK');
+
+// Composição com teto saudável (prints): custo fixo real 51,19,
+// cartão/voucher 2,90, demais taxas zero.
+import { cfiComposition } from '../utils/cfiCalc';
+const comp = cfiComposition(cfi, 51.19);
+near(comp.fixedCostReal, 51.19);
+near(comp.fixedCostInComposition, 33);
+near(comp.marginCompositionExcess, 18.19);
+near(comp.compositionTotal, 35.9);
+near(comp.realTotal, 54.09);
+near(comp.compositionTotal + comp.marginCompositionExcess, comp.realTotal);
+// Sem excesso: composição = real
+const compOk = cfiComposition(cfi, 20);
+near(compOk.marginCompositionExcess, 0);
+near(compOk.compositionTotal, compOk.realTotal);
+// Taxa personalizada soma sobre a venda
+near(variableTaxPercent({ ...cfi, customTaxes: [{ id: 't1', name: 'Entregador', rate: 1.5 }] }), 4.4);
+console.log('cfiComposition: cenários OK');

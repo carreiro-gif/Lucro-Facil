@@ -1081,7 +1081,7 @@ export const AccountsReceivable: React.FC = () => {
                       step="0.01"
                       min="0.01"
                       placeholder="0,00"
-                      value={amount}
+                      value={Number(((amount) || 0).toFixed(2))}
                       onChange={e => setAmount(e.target.value)}
                       className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-xl pl-10 pr-3 py-2.5 text-sm font-bold text-emerald-600 dark:text-emerald-400 focus:outline-none focus:border-emerald-500"
                     />

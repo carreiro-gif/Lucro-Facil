@@ -515,7 +515,7 @@ const Dashboard: React.FC = () => {
                </div>
                <div>
                  <h4 className="font-bold text-amber-800 text-sm">Alerta de CMV Alto</h4>
-                 <p className="text-xs text-amber-700">Seu CMV médio das fichas técnicas está alto ({avgCmvPercent.toFixed(1)}%). Recomendamos revisar suas fichas técnicas ou negociar com fornecedores.</p>
+                 <p className="text-xs text-amber-700">Seu CMV médio das fichas técnicas está alto ({formatPercent(avgCmvPercent)}). Recomendamos revisar suas fichas técnicas ou negociar com fornecedores.</p>
                </div>
              </div>
              <button title="Ir revisar as fichas dos produtos do cardápio" onClick={() => navigateTo('products')} className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-bold transition flex items-center gap-2">
@@ -532,7 +532,7 @@ const Dashboard: React.FC = () => {
                </div>
                <div>
                  <h4 className="font-bold text-orange-800 text-sm">Queda Significativa no Faturamento</h4>
-                 <p className="text-xs text-orange-700">Seu faturamento caiu {Math.abs(((monthRevenue - avg3Months) / avg3Months) * 100).toFixed(0)}% em relação à média dos últimos 3 meses.</p>
+                 <p className="text-xs text-orange-700">Seu faturamento caiu {formatPercent(Math.abs(((monthRevenue - avg3Months) / avg3Months) * 100))} em relação à média dos últimos 3 meses.</p>
                </div>
              </div>
              <button title="Ir montar uma oferta para vender mais" onClick={() => navigateTo('smart-offers')} className="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-lg text-xs font-bold transition flex items-center gap-2">
@@ -582,7 +582,7 @@ const Dashboard: React.FC = () => {
               {revenueTrend !== 0 && (
                  <span className={`text-[10px] font-black px-2 py-1 rounded-full uppercase flex items-center gap-1 ${revenueTrend > 0 ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
                    {revenueTrend > 0 ? <TrendingUp size={12}/> : <TrendingDown size={12}/>}
-                   {Math.abs(revenueTrend).toFixed(1)}%
+                   {formatPercent(Math.abs(revenueTrend))}
                  </span>
               )}
             </div>
@@ -617,7 +617,7 @@ const Dashboard: React.FC = () => {
                 <TrendingUp size={24} />
               </div>
               <span className={`text-[10px] font-black px-2 py-1 rounded-full uppercase ${realProfit >= 0 ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
-                {profitMargin.toFixed(1)}% Margem
+                {formatPercent(profitMargin)} Margem
               </span>
             </div>
             <p className="text-gray-500 text-[10px] font-black tracking-widest uppercase mb-1">
@@ -687,7 +687,7 @@ const Dashboard: React.FC = () => {
                 }`}>
                   {realCmvResult.coveragePercent === 100 
                     ? '100% Cobertura' 
-                    : `Cobertura ${realCmvResult.coveragePercent.toFixed(1)}%`}
+                    : `Cobertura ${formatPercent(realCmvResult.coveragePercent)}`}
                 </span>
               )}
             </div>
@@ -703,7 +703,7 @@ const Dashboard: React.FC = () => {
                     realCmvResult.cmvPercent <= 35 ? 'text-emerald-600' :
                     realCmvResult.cmvPercent <= 38 ? 'text-amber-600' : 'text-red-600'
                   }`}>
-                    {realCmvResult.cmvPercent.toFixed(2)}%
+                    {formatPercent(realCmvResult.cmvPercent)}
                   </h3>
                   <span className="text-xs font-bold text-gray-500">
                     {formatMoney(realCmvResult.totalCmv)}
@@ -713,7 +713,7 @@ const Dashboard: React.FC = () => {
                 <p className="text-[10px] uppercase font-bold mt-2 text-gray-400 pb-2 border-b border-gray-100">
                   {realCmvResult.coveragePercent === 100 
                     ? `Baseado em ${realCmvResult.salesCount} vendas reais`
-                    : `CMV Real • Cobertura: ${realCmvResult.coveragePercent.toFixed(1)}%`}
+                    : `CMV Real • Cobertura: ${formatPercent(realCmvResult.coveragePercent)}`}
                 </p>
 
                 {/* Detalhamento auditável discreto */}
@@ -768,7 +768,7 @@ const Dashboard: React.FC = () => {
               </span>
             </div>
             <p className="text-gray-500 text-[10px] font-black tracking-widest uppercase mb-1">Ponto de Equilíbrio</p>
-            <h3 className="text-3xl font-black text-gray-900">R$ {breakEvenR$.toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</h3>
+            <h3 className="text-3xl font-black text-gray-900">{formatMoney(breakEvenR$)}</h3>
         </div>
 
         {/* CFI da Empresa */}
@@ -1153,7 +1153,7 @@ const Dashboard: React.FC = () => {
                                    <div className="absolute inset-0 bg-white/20 w-full h-full" style={{backgroundImage: 'linear-gradient(45deg,rgba(255,255,255,.15) 25%,transparent 25%,transparent 50%,rgba(255,255,255,.15) 50%,rgba(255,255,255,.15) 75%,transparent 75%,transparent)', backgroundSize: '1rem 1rem'}}></div>
                                </div>
                            </div>
-                           <p className="text-[11px] font-black text-right text-brand-red uppercase">{goalProgress.toFixed(1)}% atingido</p>
+                           <p className="text-[11px] font-black text-right text-brand-red uppercase">{formatPercent(goalProgress)} atingido</p>
                          </>
                        ) : (
                          <div className="bg-slate-50 p-4 rounded-xl border border-dashed border-gray-200 text-center">

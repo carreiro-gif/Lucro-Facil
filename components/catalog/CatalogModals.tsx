@@ -499,7 +499,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                 type="number"
                 step="0.01"
                 min="0"
-                value={fixedPriceStore}
+                value={Number(((fixedPriceStore) || 0).toFixed(2))}
                 onChange={(e) => setFixedPriceStore(e.target.value)}
                 placeholder="Ex.: 28.90 (opcional)"
                 className="w-full bg-[#f7fbfc] border border-[#cfe2e8] text-[#0f2e38] rounded-xl px-3.5 py-2.5 text-sm tabular-nums outline-none focus:border-[#0f5261]"
@@ -521,7 +521,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                 type="number"
                 step="0.01"
                 min="0"
-                value={directUnitCost}
+                value={Number(((directUnitCost) || 0).toFixed(2))}
                 onChange={(e) => setDirectUnitCost(e.target.value)}
                 placeholder="Ex.: 3.50"
                 className="w-full sm:w-56 bg-white border border-[#cfe2e8] text-[#0f2e38] rounded-xl px-3.5 py-2.5 text-sm font-semibold tabular-nums outline-none focus:border-[#0f5261]"
@@ -544,7 +544,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                     type="number"
                     step="0.01"
                     min="0"
-                    value={yieldQuantity}
+                    value={Number(((yieldQuantity) || 0).toFixed(2))}
                     onChange={(e) => setYieldQuantity(e.target.value)}
                     placeholder="Ex.: 1 (padrão)"
                     className="w-full bg-white border border-[#cfe2e8] text-[#0f2e38] rounded-xl px-3 py-2 text-sm tabular-nums outline-none focus:border-[#0f5261]"
@@ -658,7 +658,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                               type="number"
                               step="0.001"
                               min="0"
-                              value={item.quantity}
+                              value={Number(((item.quantity) || 0).toFixed(2))}
                               onChange={(e) =>
                                 handleUpdateItem(idx, {
                                   quantity: parseFloat(e.target.value) || 0,

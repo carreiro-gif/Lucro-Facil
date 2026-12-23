@@ -119,7 +119,7 @@ const MENU_ITEM_MAP: Record<string, { label: string; icon: React.ComponentType<{
   'variable-costs': { label: 'Custos Variáveis', icon: TrendingDown },
   'accounts-receivable': { label: 'Contas a Receber', icon: Coins },
   categories: { label: 'Categorias', icon: Tags },
-  dna: { label: 'CFI da Empresa', icon: Dna },
+  dna: { label: 'CUSTOS FIXOS (CFI)', icon: Dna },
   'purchase-entry': { label: 'Entrada de Compras', icon: FileText },
   ingredients: { label: 'Insumos / Sub-receitas', icon: Beef },
   'catalog-central': { label: 'Cardápio', icon: BookOpen },

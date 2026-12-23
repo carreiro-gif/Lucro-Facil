@@ -869,7 +869,7 @@ export const Food99ConsultantPanel: React.FC<Food99ConsultantPanelProps> = ({
                             step="0.01"
                             min="0"
                             placeholder="Vazio"
-                            value={band.cost === null ? '' : band.cost}
+                            value={Number(((band.cost === null ? '' : band.cost) || 0).toFixed(2))}
                             onChange={(e) => handleBandCostChange(band.id, e.target.value)}
                             aria-label={`Custo da faixa ${band.label}`}
                             className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg pl-8 pr-2.5 py-1.5 text-xs font-bold tabular-nums text-slate-900 dark:text-white"
@@ -1426,14 +1426,14 @@ export const Food99ConsultantPanel: React.FC<Food99ConsultantPanelProps> = ({
                       selected ? theme.activeSubtext : 'text-slate-500 dark:text-slate-400'
                     }`}
                   >
-                    99 devolve {meta.platformShareOfDiscountPct}% · loja {meta.storeShareOfDiscountPct}%
+                    99 devolve {formatPercent(meta.platformShareOfDiscountPct)} · loja {formatPercent(meta.storeShareOfDiscountPct)}
                   </div>
                 </button>
                 <div className="absolute top-2 right-2 z-10">
                   <ContextualHelp
                     testId={`food99-help-campaign-${id}`}
                     title={`Campanha ${meta.shortLabel}`}
-                    text={`Desconto de ${meta.discountPct}% no preço de cadastro: a 99Food devolve ${meta.platformShareOfDiscountPct}% sobre o preço e a loja absorve ${meta.storeShareOfDiscountPct}% líquidos como despesa promocional.`}
+                    text={`Desconto de ${formatPercent(meta.discountPct)} no preço de cadastro: a 99Food devolve ${formatPercent(meta.platformShareOfDiscountPct)} sobre o preço e a loja absorve ${formatPercent(meta.storeShareOfDiscountPct)} líquidos como despesa promocional.`}
                     tone={selected ? 'onActive' : 'neutral'}
                   />
                 </div>

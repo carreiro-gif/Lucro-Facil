@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { formatPercent } from '../constants';
 import { 
   Plug, 
   CheckCircle, 
@@ -832,7 +833,7 @@ export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
                         <div className="flex items-center gap-1.5 bg-red-100 dark:bg-red-950/60 border border-red-200 dark:border-red-900/60 px-2.5 py-1 rounded-lg">
                           <span className="text-[10px] font-bold text-red-600 dark:text-red-400 uppercase">Total Calculado:</span>
                           <span className="text-xs font-black font-mono text-red-700 dark:text-red-300">
-                            {calculateChannelTotalPercent(detailedFees.ifood).toFixed(1)}%
+                            {formatPercent(calculateChannelTotalPercent(detailedFees.ifood))}
                           </span>
                         </div>
                         <ContextualHelp
@@ -855,7 +856,7 @@ export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
                             step="0.1"
                             min="0"
                             max="100"
-                            value={detailedFees.ifood.feePercent}
+                            value={Number(((detailedFees.ifood.feePercent) || 0).toFixed(2))}
                             onChange={(e) => setDetailedFees(prev => ({
                               ...prev,
                               ifood: { ...prev.ifood, feePercent: parseFloat(e.target.value) || 0 }
@@ -876,7 +877,7 @@ export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
                             step="0.1"
                             min="0"
                             max="100"
-                            value={detailedFees.ifood.onlinePaymentPercent}
+                            value={Number(((detailedFees.ifood.onlinePaymentPercent) || 0).toFixed(2))}
                             onChange={(e) => setDetailedFees(prev => ({
                               ...prev,
                               ifood: { ...prev.ifood, onlinePaymentPercent: parseFloat(e.target.value) || 0 }
@@ -897,7 +898,7 @@ export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
                             step="0.1"
                             min="0"
                             max="100"
-                            value={detailedFees.ifood.anticipationPercent}
+                            value={Number(((detailedFees.ifood.anticipationPercent) || 0).toFixed(2))}
                             onChange={(e) => setDetailedFees(prev => ({
                               ...prev,
                               ifood: { ...prev.ifood, anticipationPercent: parseFloat(e.target.value) || 0 }
@@ -918,7 +919,7 @@ export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
                             type="number"
                             step="0.5"
                             min="0"
-                            value={detailedFees.ifood.deliveryReais}
+                            value={Number(((detailedFees.ifood.deliveryReais) || 0).toFixed(2))}
                             onChange={(e) => setDetailedFees(prev => ({
                               ...prev,
                               ifood: { ...prev.ifood, deliveryReais: parseFloat(e.target.value) || 0 }
@@ -938,7 +939,7 @@ export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
                             type="number"
                             step="0.5"
                             min="0"
-                            value={detailedFees.ifood.couponReais}
+                            value={Number(((detailedFees.ifood.couponReais) || 0).toFixed(2))}
                             onChange={(e) => setDetailedFees(prev => ({
                               ...prev,
                               ifood: { ...prev.ifood, couponReais: parseFloat(e.target.value) || 0 }
@@ -1133,7 +1134,7 @@ export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
                         <div className="flex items-center gap-1.5 bg-amber-100 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-900/60 px-2.5 py-1 rounded-lg">
                           <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400 uppercase">Total Calculado:</span>
                           <span className="text-xs font-black font-mono text-amber-700 dark:text-amber-300">
-                            {calculateChannelTotalPercent(detailedFees.food99).toFixed(1)}%
+                            {formatPercent(calculateChannelTotalPercent(detailedFees.food99))}
                           </span>
                         </div>
                         <ContextualHelp
@@ -1156,7 +1157,7 @@ export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
                             step="0.1"
                             min="0"
                             max="100"
-                            value={detailedFees.food99.feePercent}
+                            value={Number(((detailedFees.food99.feePercent) || 0).toFixed(2))}
                             onChange={(e) => setDetailedFees(prev => ({
                               ...prev,
                               food99: { ...prev.food99, feePercent: parseFloat(e.target.value) || 0 }
@@ -1177,7 +1178,7 @@ export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
                             step="0.1"
                             min="0"
                             max="100"
-                            value={detailedFees.food99.onlinePaymentPercent}
+                            value={Number(((detailedFees.food99.onlinePaymentPercent) || 0).toFixed(2))}
                             onChange={(e) => setDetailedFees(prev => ({
                               ...prev,
                               food99: { ...prev.food99, onlinePaymentPercent: parseFloat(e.target.value) || 0 }
@@ -1198,7 +1199,7 @@ export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
                             step="0.1"
                             min="0"
                             max="100"
-                            value={detailedFees.food99.anticipationPercent}
+                            value={Number(((detailedFees.food99.anticipationPercent) || 0).toFixed(2))}
                             onChange={(e) => setDetailedFees(prev => ({
                               ...prev,
                               food99: { ...prev.food99, anticipationPercent: parseFloat(e.target.value) || 0 }
@@ -1219,7 +1220,7 @@ export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
                             type="number"
                             step="0.5"
                             min="0"
-                            value={detailedFees.food99.deliveryReais}
+                            value={Number(((detailedFees.food99.deliveryReais) || 0).toFixed(2))}
                             onChange={(e) => setDetailedFees(prev => ({
                               ...prev,
                               food99: { ...prev.food99, deliveryReais: parseFloat(e.target.value) || 0 }
@@ -1239,7 +1240,7 @@ export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
                             type="number"
                             step="0.5"
                             min="0"
-                            value={detailedFees.food99.couponReais}
+                            value={Number(((detailedFees.food99.couponReais) || 0).toFixed(2))}
                             onChange={(e) => setDetailedFees(prev => ({
                               ...prev,
                               food99: { ...prev.food99, couponReais: parseFloat(e.target.value) || 0 }
@@ -1262,7 +1263,7 @@ export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
                         <div className="flex items-center gap-1.5 bg-emerald-100 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-900/60 px-2.5 py-1 rounded-lg">
                           <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase">Total Calculado:</span>
                           <span className="text-xs font-black font-mono text-emerald-700 dark:text-emerald-300">
-                            {calculateChannelTotalPercent(detailedFees.keeta).toFixed(1)}%
+                            {formatPercent(calculateChannelTotalPercent(detailedFees.keeta))}
                           </span>
                         </div>
                         <ContextualHelp
@@ -1285,7 +1286,7 @@ export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
                             step="0.1"
                             min="0"
                             max="100"
-                            value={detailedFees.keeta.feePercent}
+                            value={Number(((detailedFees.keeta.feePercent) || 0).toFixed(2))}
                             onChange={(e) => setDetailedFees(prev => ({
                               ...prev,
                               keeta: { ...prev.keeta, feePercent: parseFloat(e.target.value) || 0 }
@@ -1306,7 +1307,7 @@ export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
                             step="0.1"
                             min="0"
                             max="100"
-                            value={detailedFees.keeta.onlinePaymentPercent}
+                            value={Number(((detailedFees.keeta.onlinePaymentPercent) || 0).toFixed(2))}
                             onChange={(e) => setDetailedFees(prev => ({
                               ...prev,
                               keeta: { ...prev.keeta, onlinePaymentPercent: parseFloat(e.target.value) || 0 }
@@ -1327,7 +1328,7 @@ export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
                             step="0.1"
                             min="0"
                             max="100"
-                            value={detailedFees.keeta.anticipationPercent}
+                            value={Number(((detailedFees.keeta.anticipationPercent) || 0).toFixed(2))}
                             onChange={(e) => setDetailedFees(prev => ({
                               ...prev,
                               keeta: { ...prev.keeta, anticipationPercent: parseFloat(e.target.value) || 0 }
@@ -1348,7 +1349,7 @@ export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
                             type="number"
                             step="0.5"
                             min="0"
-                            value={detailedFees.keeta.deliveryReais}
+                            value={Number(((detailedFees.keeta.deliveryReais) || 0).toFixed(2))}
                             onChange={(e) => setDetailedFees(prev => ({
                               ...prev,
                               keeta: { ...prev.keeta, deliveryReais: parseFloat(e.target.value) || 0 }
@@ -1368,7 +1369,7 @@ export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
                             type="number"
                             step="0.5"
                             min="0"
-                            value={detailedFees.keeta.couponReais}
+                            value={Number(((detailedFees.keeta.couponReais) || 0).toFixed(2))}
                             onChange={(e) => setDetailedFees(prev => ({
                               ...prev,
                               keeta: { ...prev.keeta, couponReais: parseFloat(e.target.value) || 0 }
@@ -1391,7 +1392,7 @@ export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
                         <div className="flex items-center gap-1.5 bg-purple-100 dark:bg-purple-950/60 border border-purple-200 dark:border-purple-900/60 px-2.5 py-1 rounded-lg">
                           <span className="text-[10px] font-bold text-purple-600 dark:text-purple-400 uppercase">Total Calculado:</span>
                           <span className="text-xs font-black font-mono text-purple-700 dark:text-purple-300">
-                            {calculateChannelTotalPercent(detailedFees.brendiDelivery).toFixed(1)}%
+                            {formatPercent(calculateChannelTotalPercent(detailedFees.brendiDelivery))}
                           </span>
                         </div>
                         <ContextualHelp
@@ -1414,7 +1415,7 @@ export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
                             step="0.1"
                             min="0"
                             max="100"
-                            value={detailedFees.brendiDelivery.feePercent}
+                            value={Number(((detailedFees.brendiDelivery.feePercent) || 0).toFixed(2))}
                             onChange={(e) => setDetailedFees(prev => ({
                               ...prev,
                               brendiDelivery: { ...prev.brendiDelivery, feePercent: parseFloat(e.target.value) || 0 }
@@ -1435,7 +1436,7 @@ export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
                             type="number"
                             step="0.5"
                             min="0"
-                            value={detailedFees.brendiDelivery.deliveryReais}
+                            value={Number(((detailedFees.brendiDelivery.deliveryReais) || 0).toFixed(2))}
                             onChange={(e) => setDetailedFees(prev => ({
                               ...prev,
                               brendiDelivery: { ...prev.brendiDelivery, deliveryReais: parseFloat(e.target.value) || 0 }
@@ -1458,7 +1459,7 @@ export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
                         <div className="flex items-center gap-1.5 bg-purple-100 dark:bg-purple-950/60 border border-purple-200 dark:border-purple-900/60 px-2.5 py-1 rounded-lg">
                           <span className="text-[10px] font-bold text-purple-600 dark:text-purple-400 uppercase">Total Calculado:</span>
                           <span className="text-xs font-black font-mono text-purple-700 dark:text-purple-300">
-                            {calculateChannelTotalPercent(detailedFees.brendiBalcao).toFixed(1)}%
+                            {formatPercent(calculateChannelTotalPercent(detailedFees.brendiBalcao))}
                           </span>
                         </div>
                         <ContextualHelp
@@ -1480,7 +1481,7 @@ export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
                           step="0.1"
                           min="0"
                           max="100"
-                          value={detailedFees.brendiBalcao.feePercent}
+                          value={Number(((detailedFees.brendiBalcao.feePercent) || 0).toFixed(2))}
                           onChange={(e) => setDetailedFees(prev => ({
                             ...prev,
                             brendiBalcao: { ...prev.brendiBalcao, feePercent: parseFloat(e.target.value) || 0 }

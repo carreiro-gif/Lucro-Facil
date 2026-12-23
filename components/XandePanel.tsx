@@ -3,7 +3,7 @@ import { useApp } from '../context/AppContext';
 import { 
   X, Sparkles, ShieldAlert, Info, Lightbulb, AlertTriangle, CheckCircle2 
 } from 'lucide-react';
-import { formatPercent } from '../constants';
+import { formatPercent, formatMoney } from '../constants';
 import { avgCardRate as calcAvgCardRate, variableTaxPercent } from '../utils/cfiCalc';
 
 interface XandePanelProps {
@@ -164,7 +164,7 @@ export const XandePanel: React.FC<XandePanelProps> = ({ isOpen, onClose }) => {
                       <div key={p.id} className="p-3 bg-red-50 dark:bg-red-950/20 border border-red-100 dark:border-red-900/30 rounded-xl flex justify-between items-center text-xs">
                         <div>
                           <span className="font-bold text-gray-900 dark:text-white block">{p.name}</span>
-                          <span className="text-gray-500 dark:text-gray-400 font-mono">PV Loja: R$ {p.pvLoja.toFixed(2)}</span>
+                          <span className="text-gray-500 dark:text-gray-400 font-mono">PV Loja: {formatMoney(p.pvLoja)}</span>
                         </div>
                         <div className="text-right">
                           <span className="text-red-600 dark:text-red-400 font-extrabold font-mono block">{formatPercent(p.margin)} Lucro</span>
@@ -191,10 +191,10 @@ export const XandePanel: React.FC<XandePanelProps> = ({ isOpen, onClose }) => {
                       <div key={p.id} className="p-3 bg-amber-50 dark:bg-amber-950/10 border border-amber-100 dark:border-amber-900/20 rounded-xl flex justify-between items-center text-xs">
                         <div>
                           <span className="font-bold text-gray-900 dark:text-white block">{p.name}</span>
-                          <span className="text-gray-500 dark:text-gray-400 font-mono">Custo Insumos: R$ {p.cmvVal.toFixed(2)}</span>
+                          <span className="text-gray-500 dark:text-gray-400 font-mono">Custo Insumos: {formatMoney(p.cmvVal)}</span>
                         </div>
                         <div className="text-right">
-                          <span className="text-amber-600 dark:text-amber-400 font-extrabold font-mono block">{p.cmvPct.toFixed(1)}% CMV</span>
+                          <span className="text-amber-600 dark:text-amber-400 font-extrabold font-mono block">{formatPercent(p.cmvPct)} CMV</span>
                           <span className="text-[10px] text-gray-500 block">Custo superior a 38%</span>
                         </div>
                       </div>
@@ -217,7 +217,7 @@ export const XandePanel: React.FC<XandePanelProps> = ({ isOpen, onClose }) => {
                     {pricingAudit.healthyProducts.map(p => (
                       <div key={p.id} className="p-2.5 bg-emerald-50/50 dark:bg-emerald-950/10 border border-emerald-100/30 dark:border-emerald-900/10 rounded-lg flex justify-between items-center text-xs">
                         <span className="font-medium text-gray-700 dark:text-gray-300">{p.name}</span>
-                        <span className="text-emerald-600 dark:text-emerald-400 font-bold font-mono">CMV {p.cmvPct.toFixed(0)}% • Lucro {formatPercent(p.margin)}</span>
+                        <span className="text-emerald-600 dark:text-emerald-400 font-bold font-mono">CMV {formatPercent(p.cmvPct)} • Lucro {formatPercent(p.margin)}</span>
                       </div>
                     ))}
                   </div>

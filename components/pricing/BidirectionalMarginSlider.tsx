@@ -501,19 +501,19 @@ export const BidirectionalMarginSlider: React.FC<BidirectionalMarginSliderProps>
           {barCfiPct > 0 && (
             <div
               className="h-full bg-blue-600 transition-all duration-200"
-              style={{ width: `${barCfiPct}%` }}
+              style={{ width: `${formatPercent(barCfiPct)}` }}
             />
           )}
           {barCmvPct > 0 && (
             <div
               className="h-full bg-amber-500 transition-all duration-200"
-              style={{ width: `${barCmvPct}%` }}
+              style={{ width: `${formatPercent(barCmvPct)}` }}
             />
           )}
           {barProfitPct > 0 && (
             <div
               className="h-full bg-emerald-600 transition-all duration-200"
-              style={{ width: `${barProfitPct}%` }}
+              style={{ width: `${formatPercent(barProfitPct)}` }}
             />
           )}
         </div>
@@ -586,7 +586,7 @@ export const BidirectionalMarginSlider: React.FC<BidirectionalMarginSliderProps>
                 aria-label="Slider de margem desejada de 0% a 50%"
                 className="w-full h-2.5 rounded-full appearance-none cursor-pointer accent-purple-600"
                 style={{
-                  background: `linear-gradient(to right, #9333EA 0%, #9333EA ${sliderProgressPct}%, #E2E8F0 ${sliderProgressPct}%, #E2E8F0 100%)`,
+                  background: `linear-gradient(to right, #9333EA 0%, #9333EA ${formatPercent(sliderProgressPct)}, #E2E8F0 ${formatPercent(sliderProgressPct)}, #E2E8F0 100%)`,
                 }}
               />
 
@@ -603,7 +603,7 @@ export const BidirectionalMarginSlider: React.FC<BidirectionalMarginSliderProps>
                     }
                   >
                     <span className="block font-bold text-slate-700 dark:text-slate-300">
-                      {tick.pct}%
+                      {formatPercent(tick.pct)}
                     </span>
                     <span className="hidden sm:block text-[9px] text-slate-400 dark:text-slate-500">
                       {tick.label}

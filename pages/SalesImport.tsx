@@ -332,7 +332,7 @@ const SalesImport: React.FC<SalesImportProps> = ({ initialSubTab = 'paste', onSu
     setManualOrderId('');
 
     // Let Xande celebrate
-    addXandeBotMessage(`Excelente! Registrei a venda de ${qty}x **${resolvedName}** no canal **${manualChannel.toUpperCase()}**. O CMV teórico dos insumos deste item é **R$ ${(itemCmv * qty).toFixed(2)}**.`);
+    addXandeBotMessage(`Excelente! Registrei a venda de ${qty}x **${resolvedName}** no canal **${manualChannel.toUpperCase()}**. O CMV teórico dos insumos deste item é **${formatMoney(itemCmv * qty)}**.`);
   };
 
   // Advanced pasted text auto-mapper (recognizes iFood, Saipos tables, TSV, or comma-separated CSV, or Brendi Consolidated Report)
@@ -914,12 +914,12 @@ const SalesImport: React.FC<SalesImportProps> = ({ initialSubTab = 'paste', onSu
       Você é o Xande, consultor do Cardápio Blindado. O usuário está na tela de "Integrar Vendas".
       NÚMEROS DA LOJA ATUALIZADOS NESTA SESSÃO:
       - Vendas importadas: ${salesTransactions.length} pedidos.
-      - Faturamento Bruto: R$ ${coreStats.grossRevenue.toFixed(2)}
-      - Faturamento Líquido (Recebido): R$ ${coreStats.netRevenue.toFixed(2)}
-      - CMV de Insumos: R$ ${coreStats.totalCmv.toFixed(2)} (${formatPercent(coreStats.netRevenue > 0 ? (coreStats.totalCmv / coreStats.netRevenue) * 100 : 0)} do faturamento)
+      - Faturamento Bruto: ${formatMoney(coreStats.grossRevenue)}
+      - Faturamento Líquido (Recebido): ${formatMoney(coreStats.netRevenue)}
+      - CMV de Insumos: ${formatMoney(coreStats.totalCmv)} (${formatPercent(coreStats.netRevenue > 0 ? (coreStats.totalCmv / coreStats.netRevenue) * 100 : 0)} do faturamento)
       - Custos Indiretos (CFI %): ${formatPercent(totalCfiPercent)}
-      - Custos CFI calculados: R$ ${coreStats.totalCfiCost.toFixed(2)}
-      - Lucro Líquido Real Consolidado: R$ ${coreStats.profitLoss.toFixed(2)}
+      - Custos CFI calculados: ${formatMoney(coreStats.totalCfiCost)}
+      - Lucro Líquido Real Consolidado: ${formatMoney(coreStats.profitLoss)}
       - Itens em prejuízo: ${deficitSales.length} itens.
       
       Sua missão é dar um conselho focado em resolver as dúvidas do usuário de forma brasileira, prática, focada em resolver o problema do CMV ou margem, incentivando o uso das "4 Listas" e "Oferta Salva Margem" (para itens de prejuízo). Responda em no máximo 3 parágrafos curtos.
@@ -1401,7 +1401,7 @@ const SalesImport: React.FC<SalesImportProps> = ({ initialSubTab = 'paste', onSu
             </span>
           </div>
           <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-1 uppercase font-black">
-            Margem Real: {coreStats.profitMargin.toFixed(1)}% {coreStats.profitMargin > 15 ? '🔥 SAUDÁVEL' : '⚠️ AJUSTAR'}
+            Margem Real: {formatPercent(coreStats.profitMargin)} {coreStats.profitMargin > 15 ? '🔥 SAUDÁVEL' : '⚠️ AJUSTAR'}
           </p>
         </div>
       </div>
@@ -1588,13 +1588,13 @@ Guaraná Lata	1	6.00	Loja Física	pedido-5555`}
                     <option value="">-- Selecione o Produto ou Combo --</option>
                     <optgroup label="Produtos Individuais">
                       {products.map(p => (
-                        <option key={p.id} value={p.id}>{p.name} (CMV Insumo: R$ {getProductCMV(p).toFixed(2)})</option>
+                        <option key={p.id} value={p.id}>{p.name} (CMV Insumo: {formatMoney(getProductCMV(p))})</option>
                       ))}
                     </optgroup>
                     {combos && combos.length > 0 && (
                       <optgroup label="Combos">
                         {combos.map(c => (
-                          <option key={c.id} value={c.id}>{c.name} (CMV Insumo: R$ {getComboCMV(c).toFixed(2)})</option>
+                          <option key={c.id} value={c.id}>{c.name} (CMV Insumo: {formatMoney(getComboCMV(c))})</option>
                         ))}
                       </optgroup>
                     )}
@@ -1636,7 +1636,7 @@ Guaraná Lata	1	6.00	Loja Física	pedido-5555`}
                     <input 
                       type="number" 
                       step="0.01"
-                      value={manualPrice}
+                      value={Number(((manualPrice) || 0).toFixed(2))}
                       onChange={(e) => setManualPrice(e.target.value)}
                       required
                       placeholder="0.00"
@@ -1660,7 +1660,7 @@ Guaraná Lata	1	6.00	Loja Física	pedido-5555`}
                     <input 
                       type="number" 
                       step="0.01"
-                      value={manualSubsidy}
+                      value={Number(((manualSubsidy) || 0).toFixed(2))}
                       onChange={(e) => setManualSubsidy(e.target.value)}
                       className="w-full bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 text-gray-950 dark:text-white rounded-lg pl-8 p-2 text-xs outline-none focus:border-brand-red font-mono"
                     />
@@ -1674,7 +1674,7 @@ Guaraná Lata	1	6.00	Loja Física	pedido-5555`}
                     <input 
                       type="number" 
                       step="0.01"
-                      value={manualFee}
+                      value={Number(((manualFee) || 0).toFixed(2))}
                       onChange={(e) => setManualFee(e.target.value)}
                       placeholder="Calculada"
                       className="w-full bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-white rounded-lg pl-8 p-2 text-xs outline-none focus:border-brand-red font-mono"
@@ -1691,7 +1691,7 @@ Guaraná Lata	1	6.00	Loja Física	pedido-5555`}
                     <input 
                       type="number" 
                       step="0.01"
-                      value={manualCoupon}
+                      value={Number(((manualCoupon) || 0).toFixed(2))}
                       onChange={(e) => setManualCoupon(e.target.value)}
                       className="w-full bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 text-gray-950 dark:text-white rounded-lg pl-8 p-2 text-xs outline-none focus:border-brand-red font-mono"
                     />
@@ -1854,7 +1854,7 @@ Guaraná Lata	1	6.00	Loja Física	pedido-5555`}
                   <th className="px-4 py-3 text-right">Fat. Bruto</th>
                   <th className="px-4 py-3 text-right">Taxas/Cump.</th>
                   <th className="px-4 py-3 text-right">CMV Insumos</th>
-                  <th className="px-4 py-3 text-right">CFI ({totalCfiPercent.toFixed(1)}%)</th>
+                  <th className="px-4 py-3 text-right">CFI ({formatPercent(totalCfiPercent)})</th>
                   <th className="px-4 py-3 text-right">Lucro Real</th>
                   <th className="px-4 py-3 text-center">Ações</th>
                 </tr>
@@ -1948,7 +1948,7 @@ Guaraná Lata	1	6.00	Loja Física	pedido-5555`}
                       <td className="px-4 py-3 text-right font-bold text-gray-900 dark:text-white font-mono">
                         {formatMoney(displayGrossTotal)}
                         {t.platformSubsidy > 0 && (
-                          <div className="text-[8px] text-emerald-600 dark:text-emerald-400 font-black">+ subsídio R$ {t.platformSubsidy.toFixed(2)}</div>
+                          <div className="text-[8px] text-emerald-600 dark:text-emerald-400 font-black">+ subsídio {formatMoney(t.platformSubsidy)}</div>
                         )}
                       </td>
                       <td className="px-4 py-3 text-right text-gray-500 dark:text-gray-400 font-mono">

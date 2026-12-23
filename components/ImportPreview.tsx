@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
+import { formatMoney } from '../constants';
 import { AlertTriangle, CheckCircle, Trash, X } from 'lucide-react';
 import { parseImportText } from '../utils/importParser';
+import { spreadsheetFileToText } from '../utils/spreadsheetText';
 import {
   ImportConfirmedItem,
   ImportPreviewRow,
@@ -39,6 +41,7 @@ const ImportPreview: React.FC<ImportPreviewProps> = ({ existingNames, categories
   const [awaitingConfirmation, setAwaitingConfirmation] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveSummary, setSaveSummary] = useState<string | null>(null);
+  const [sheetMessage, setSheetMessage] = useState('');
 
   const validItems = useMemo(() => confirmedItems(rows, monthKey), [rows, monthKey]);
   const savedCount = rows.filter((r) => r.saveStatus === 'saved').length;
@@ -121,6 +124,11 @@ const ImportPreview: React.FC<ImportPreviewProps> = ({ existingNames, categories
           >
             Processar texto
           </button>
+          <label title="Escolher planilha .xlsx, .xls ou .csv. Ela vira texto na caixa acima para você processar e conferir a prévia antes de salvar" className="px-4 py-2.5 bg-white border border-gray-300 hover:bg-gray-50 text-gray-800 rounded-xl text-xs font-extrabold uppercase tracking-wider transition cursor-pointer">
+            Ou enviar planilha
+            <input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; e.target.value=''; if (!f) return; try { setText(await spreadsheetFileToText(f)); setSheetMessage('Planilha lida! Confira o texto e clique em Processar texto. Nada foi salvo ainda.'); } catch (err:any) { setSheetMessage(err?.message || 'Não consegui ler essa planilha.'); } }} />
+          </label>
+          {sheetMessage && <span className="text-xs text-blue-700 font-semibold">{sheetMessage}</span>}
           {processed && (
             <span className="text-xs text-gray-500">
               {rows.length} linha(s) na prévia · {validItems.length} válida(s)
@@ -261,7 +269,7 @@ const ImportPreview: React.FC<ImportPreviewProps> = ({ existingNames, categories
           <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 space-y-3">
             <p className="text-sm text-blue-900">
               Confirmar a gravação de <strong>{validItems.length} despesa(s)</strong> em {monthLabel}, total de{' '}
-              <strong>R$ {total.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</strong>?
+              <strong>{formatMoney(total)}</strong>?
               {invalidCount > 0 && ` ${invalidCount} linha(s) não pronta(s) não serão salvas.`}{savedCount > 0 && ` ${savedCount} já registrada(s) não serão duplicadas.`}
               {' '}Duplicidades sinalizadas serão salvas se você mantiver as linhas.
             </p>

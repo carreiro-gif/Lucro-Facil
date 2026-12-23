@@ -11,7 +11,7 @@ import {
   CollaboratorMealItem,
   Product
 } from '../types';
-import { DEFAULT_COLLABORATOR_ROLES_BY_CATEGORY, formatMoney } from '../constants';
+import { DEFAULT_COLLABORATOR_ROLES_BY_CATEGORY, formatMoney, formatPercent } from '../constants';
 import { 
   Users, 
   UserPlus, 
@@ -941,7 +941,7 @@ export const Collaborators: React.FC = () => {
             CMO da Loja
           </span>
           <span className="text-lg font-black text-[#0F172A] tabular-nums block">
-            {monthStats.cmoPercent.toFixed(1)}%
+            {formatPercent(monthStats.cmoPercent)}
           </span>
           <span className="text-[10px] text-[#64748B] block truncate">Meta: 18% a 25%</span>
         </div>
@@ -1212,7 +1212,7 @@ export const Collaborators: React.FC = () => {
                                 <input
                                   type="number"
                                   step="0.01"
-                                  value={vals.baseAmount}
+                                  value={Number(((vals.baseAmount) || 0).toFixed(2))}
                                   onChange={(e) => handleClosingValueChange(c.id, 'baseAmount', Number(e.target.value))}
                                   className="w-full bg-white text-[#0F172A] px-3 py-2 rounded-xl border border-[#CBD5E1] font-bold tabular-nums focus:border-[#2563EB] focus:outline-none"
                                   placeholder="60.00"
@@ -1227,7 +1227,7 @@ export const Collaborators: React.FC = () => {
                                     <input
                                       type="number"
                                       step="0.01"
-                                      value={vals.deliveryFeeAmount}
+                                      value={Number(((vals.deliveryFeeAmount) || 0).toFixed(2))}
                                       onChange={(e) => handleClosingValueChange(c.id, 'deliveryFeeAmount', Number(e.target.value))}
                                       className="w-full bg-white text-orange-700 px-3 py-2 rounded-xl border border-[#CBD5E1] font-bold tabular-nums focus:border-[#2563EB] focus:outline-none"
                                       placeholder="87.40"
@@ -1255,7 +1255,7 @@ export const Collaborators: React.FC = () => {
                                   <input
                                     type="number"
                                     step="0.01"
-                                    value={vals.mealDeduction !== undefined ? vals.mealDeduction : ''}
+                                    value={Number(((vals.mealDeduction !== undefined ? vals.mealDeduction : '') || 0).toFixed(2))}
                                     onChange={(e) => handleClosingValueChange(c.id, 'mealDeduction', e.target.value !== '' ? Number(e.target.value) : 0)}
                                     className="w-full bg-white text-[#DC2626] px-3 py-2 rounded-xl border border-[#CBD5E1] font-bold tabular-nums focus:border-red-400 focus:outline-none"
                                     placeholder="0.00"
@@ -2247,7 +2247,7 @@ export const Collaborators: React.FC = () => {
                     <input
                       type="number"
                       step="0.01"
-                      value={formDefaultAmount}
+                      value={Number(((formDefaultAmount) || 0).toFixed(2))}
                       onChange={(e) => setFormDefaultAmount(e.target.value === '' ? '' : Number(e.target.value))}
                       placeholder="Ex: 60.00"
                       className="w-full bg-white dark:bg-gray-800 text-gray-900 dark:text-white px-3 py-2.5 rounded-xl border border-gray-300 dark:border-gray-700 focus:border-emerald-500 focus:outline-none font-bold"
@@ -2319,7 +2319,7 @@ export const Collaborators: React.FC = () => {
                             <input
                               type="number"
                               step="0.01"
-                              value={r.baseValue}
+                              value={Number(((r.baseValue) || 0).toFixed(2))}
                               onChange={(e) => {
                                 const val = Number(e.target.value);
                                 setWeeklyRules(prev => prev.map((item, i) => i === idx ? { ...item, baseValue: val } : item));
@@ -2660,7 +2660,7 @@ export const Collaborators: React.FC = () => {
                         <input
                           type="number"
                           step="0.01"
-                          value={itemUnitCost}
+                          value={Number(((itemUnitCost) || 0).toFixed(2))}
                           onChange={(e) => setItemUnitCost(Number(e.target.value))}
                           placeholder="18.00"
                           className="w-full bg-white text-[#0F172A] px-3 py-2 rounded-xl border border-[#CBD5E1] font-bold tabular-nums focus:border-[#2563EB] focus:outline-none"

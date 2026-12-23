@@ -483,7 +483,7 @@ export const FinancialSummaryExtract: React.FC<FinancialSummaryExtractProps> = (
               />
               {sim.platformPromoSubsidy > 0 && (
                 <ExtractRow
-                  label={`Contribuição 99Food (${f99.platformShareOfDiscountPct > 0 ? `${f99.platformShareOfDiscountPct}% do desconto` : 'reembolso'})`}
+                  label={`Contribuição 99Food (${f99.platformShareOfDiscountPct > 0 ? `${formatPercent(f99.platformShareOfDiscountPct)} do desconto` : 'reembolso'})`}
                   sublabel="Co-financiamento que abate a despesa da sua loja"
                   value={`+ ${formatMoney(sim.platformPromoSubsidy)}`}
                   tone="positive"

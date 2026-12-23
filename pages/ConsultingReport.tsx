@@ -197,13 +197,13 @@ const ConsultingReport: React.FC = () => {
       tips.push('Ainda não há faturamento mensal nem produtos precificados suficientes para calcular o CMV médio real.');
     } else if (currentAvgCmv > 38) {
       criticalCount++;
-      tips.push(`Seu CMV médio está em perigo (${currentAvgCmv.toFixed(1)}%). Isso esmaga sua margem de contribuição. Padronize receitas na Ficha Técnica!`);
+      tips.push(`Seu CMV médio está em perigo (${formatPercent(currentAvgCmv)}). Isso esmaga sua margem de contribuição. Padronize receitas na Ficha Técnica!`);
     } else if (currentAvgCmv > 35) {
       warningCount++;
-      tips.push(`CMV limítrofe (${currentAvgCmv.toFixed(1)}%). Cuidado com cupons ou frete grátis que mascaram perdas de insumos.`);
+      tips.push(`CMV limítrofe (${formatPercent(currentAvgCmv)}). Cuidado com cupons ou frete grátis que mascaram perdas de insumos.`);
     } else {
       successCount++;
-      tips.push(`Excelente controle de CMV (${currentAvgCmv.toFixed(1)}%). Suas compras e porções estão alinhadas.`);
+      tips.push(`Excelente controle de CMV (${formatPercent(currentAvgCmv)}). Suas compras e porções estão alinhadas.`);
     }
 
     // Check CFI averages
@@ -212,16 +212,16 @@ const ConsultingReport: React.FC = () => {
       : totalCfiPercent;
     if (historicalTrendData.length === 0) {
       warningCount++;
-      tips.push(`Nenhum mês de faturamento cadastrado ainda. O CFI configurado atualmente está em ${totalCfiPercent.toFixed(1)}% — registre seu faturamento mensal para acompanhar a evolução real.`);
+      tips.push(`Nenhum mês de faturamento cadastrado ainda. O CFI configurado atualmente está em ${formatPercent(totalCfiPercent)} — registre seu faturamento mensal para acompanhar a evolução real.`);
     } else if (currentAvgCfi > 45) {
       criticalCount++;
-      tips.push(`CFI sufocante (${currentAvgCfi.toFixed(1)}%)! Mais de 45% do que você fatura vai direto para pagar custos fixos e taxas.`);
+      tips.push(`CFI sufocante (${formatPercent(currentAvgCfi)})! Mais de 45% do que você fatura vai direto para pagar custos fixos e taxas.`);
     } else if (currentAvgCfi > 35) {
       warningCount++;
-      tips.push(`CFI de atenção (${currentAvgCfi.toFixed(1)}%). Seu faturamento atual está fazendo as contas fixas pesarem um pouco mais.`);
+      tips.push(`CFI de atenção (${formatPercent(currentAvgCfi)}). Seu faturamento atual está fazendo as contas fixas pesarem um pouco mais.`);
     } else {
       successCount++;
-      tips.push(`CFI saudável e seguro (${currentAvgCfi.toFixed(1)}%). Sua operação é enxuta e aproveita bem o faturamento.`);
+      tips.push(`CFI saudável e seguro (${formatPercent(currentAvgCfi)}). Sua operação é enxuta e aproveita bem o faturamento.`);
     }
 
     // Check balance sheet & Menu Engineering traps
@@ -257,8 +257,8 @@ const ConsultingReport: React.FC = () => {
       Escreva um relatório de consultoria financeira em formato de texto estruturado detalhado com parágrafos objetivos para o dono da loja "${storeInfo.name || 'Minha Loja'}".
       
       MÉTRICAS DA OPERAÇÃO:
-      - Custo Fixo da Empresa (CFI): ${totalCfiPercent.toFixed(1)}% do faturamento
-      - CMV Estimado Histórico: ${historicalTrendData.length > 0 ? `${historicalTrendData[historicalTrendData.length - 1].CmvPercent.toFixed(1)}%` : 'Sem faturamento mensal registrado'}
+      - Custo Fixo da Empresa (CFI): ${formatPercent(totalCfiPercent)} do faturamento
+      - CMV Estimado Histórico: ${historicalTrendData.length > 0 ? `${formatPercent(historicalTrendData[historicalTrendData.length - 1].CmvPercent)}` : 'Sem faturamento mensal registrado'}
       - Meta de Margem Líquida Desejada: ${(cfi.profitMargin || 15)}%
       
       ENGENHARIA DE CARDÁPIO:
@@ -321,9 +321,9 @@ const ConsultingReport: React.FC = () => {
     } catch (e) {
       console.error(e);
       const fallbackCmvDisplay = historicalTrendData.length > 0
-        ? `${historicalTrendData[historicalTrendData.length - 1].CmvPercent.toFixed(0)}%`
+        ? `${formatPercent(historicalTrendData[historicalTrendData.length - 1].CmvPercent)}`
         : 'ainda não consolidado por falta de faturamento mensal';
-      setXandeBriefing(`Fala, parceiro! Analisando aqui as suas métricas de finanças e cardápio, vejo que seu CFI atual está em **${totalCfiPercent.toFixed(1)}%** e o CMV em **${fallbackCmvDisplay}**.
+      setXandeBriefing(`Fala, parceiro! Analisando aqui as suas métricas de finanças e cardápio, vejo que seu CFI atual está em **${formatPercent(totalCfiPercent)}** e o CMV em **${fallbackCmvDisplay}**.
       \n\n**O diagnóstico imediato é:** você tem **${cavalos.length} itens deliciosos em vendas mas fracos de margem (Cavalos de Batalha)**. Isso significa que você está suando a camisa para faturar muito, mas deixando o lucro real na mesa por centavos de precificação errada.
       \n\n**Meu conselho rápido de consultor:** 
       \n1. Pegue os produtos que mais vendem (${cavalos.map(i => i.product.name).slice(0,2).join(', ') || 'seus campeões'}) e arrume o preço de forma que eles atinjam pelo menos a sua meta de margem de lucro de **${(cfi.profitMargin || 15)}%**.

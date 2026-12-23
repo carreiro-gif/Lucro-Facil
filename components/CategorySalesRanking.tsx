@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { formatPercent } from '../constants';
 import { createPortal } from 'react-dom';
 import { useApp } from '../context/AppContext';
 import { 
@@ -185,10 +186,10 @@ export const CategorySalesRanking: React.FC<CategorySalesRankingProps> = ({
       it.avgPrice.toFixed(2),
       it.totalRevenue.toFixed(2),
       it.unitCmv.toFixed(2),
-      it.cmvPercent.toFixed(1) + '%',
+      formatPercent(it.cmvPercent),
       it.totalCmv.toFixed(2),
       it.netProfit.toFixed(2),
-      it.netMarginPercent.toFixed(1) + '%',
+      formatPercent(it.netMarginPercent),
       `"${it.decision.toUpperCase()}"`,
       `"${it.recommendation.replace(/"/g, '""')}"`
     ]);

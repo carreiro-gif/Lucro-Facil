@@ -1,11 +1,12 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
+import { formatPercent } from '../constants';
 import { useApp } from '../context/AppContext';
 import { Target, Info, Anchor, Plus, Calculator, Zap, AlertTriangle, ArrowRight, Tag, HelpCircle, Copy, Check, TrendingUp, TrendingDown, Edit3 } from 'lucide-react';
 import { Product, ProductIngredient } from '../types';
 import { buildMenuMap, QUADRANTS, QuadrantId } from '../utils/menuMap';
 import { PROMOTION_TYPES, PromotionTypeId, simulateDiscount, compareOfferProfit } from '../utils/promotionTypes';
 
-const formatMoney = (val: number) => `R$ ${val.toFixed(2).replace('.', ',')}`;
+const formatMoney = (val: number) => val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const SmartOffers: React.FC = () => {
   const { 
@@ -292,10 +293,10 @@ const SmartOffers: React.FC = () => {
                   {list.length === 0 && <span className="text-xs text-gray-400">Nenhum produto aqui.</span>}
                   {list.map(i => (
                     <button key={i.id}
-                      title={`${i.name}: ${i.qtySold !== null ? `vendeu ${i.qtySold} un. nas vendas importadas` : 'popularidade marcada por você'} · lucro ${i.marginPercent}%. Clique para montar oferta com ele.`}
+                      title={`${i.name}: ${i.qtySold !== null ? `vendeu ${i.qtySold} un. nas vendas importadas` : 'popularidade marcada por você'} · lucro ${formatPercent(i.marginPercent)}. Clique para montar oferta com ele.`}
                       onClick={() => { setOfferProduct1Id(i.id); setDiscountProductId(i.id); document.getElementById('section-ofertas')?.scrollIntoView({ behavior: 'smooth' }); }}
                       className="px-3 py-1.5 bg-white border border-gray-200 rounded-full text-xs font-bold text-gray-800 shadow-sm hover:border-brand-yellow transition">
-                      {i.name} <span className="text-gray-400 font-semibold">{i.marginPercent}%</span>
+                      {i.name} <span className="text-gray-400 font-semibold">{formatPercent(i.marginPercent)}</span>
                     </button>
                   ))}
                 </div>
@@ -463,7 +464,7 @@ const SmartOffers: React.FC = () => {
                    </div>
                    <h4 className="font-bold text-blue-900 dark:text-blue-100 mb-2 pr-8">{p.name}</h4>
                    <p className="text-xs text-blue-700 dark:text-blue-300 mb-4 leading-relaxed">
-                     Identifiquei este produto! Ele tem custo muito baixo (CMV {((getProductCMV(p) / (p.fixedPriceStore || 1)) * 100).toFixed(1)}%) e alta margem ({getProductMargin(p)}%), ideal para turbinar combos e aumentar seu lucro bancando ofertas.
+                     Identifiquei este produto! Ele tem custo muito baixo (CMV {formatPercent((getProductCMV(p) / (p.fixedPriceStore || 1)) * 100)}%) e alta margem ({getProductMargin(p)}%), ideal para turbinar combos e aumentar seu lucro bancando ofertas.
                    </p>
                    <div className="flex gap-2">
                      <button title="Confirmar este produto como âncora das ofertas" onClick={() => updateProduct(p.id, { isAnchor: true })} className="flex-1 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold py-2 rounded-lg transition-colors">
@@ -569,8 +570,8 @@ const SmartOffers: React.FC = () => {
                   </div>
                   <div className="text-right">
                     <span className="block text-[10px] text-brand-red uppercase font-bold">Preço Sugerido (Loja Física)</span>
-                    <span className="text-xl font-black text-gray-900 dark:text-white">R$ {newAnchorSuggestedPrice.toFixed(2)}</span>
-                    <span className="block text-[10px] text-emerald-600">Terá {newAnchorTargetMargin}% de Margem</span>
+                    <span className="text-xl font-black text-gray-900 dark:text-white">{formatMoney(newAnchorSuggestedPrice)}</span>
+                    <span className="block text-[10px] text-emerald-600">Terá {formatPercent(newAnchorTargetMargin)} de Margem</span>
                   </div>
                 </div>
 
@@ -621,7 +622,7 @@ const SmartOffers: React.FC = () => {
                     </div>
                     <div>
                       <span className="block opacity-70 text-[10px] uppercase font-bold">Preço de Venda</span>
-                      <span className="font-black">R$ {(p.fixedPriceStore ?? 0).toFixed(2)}</span>
+                      <span className="font-black">{formatMoney(p.fixedPriceStore ?? 0)}</span>
                     </div>
                   </div>
                   <div className="flex items-end justify-between">
@@ -693,7 +694,7 @@ const SmartOffers: React.FC = () => {
                   <div className="flex flex-wrap items-center gap-2 mt-4">
                     <span className="text-[10px] font-bold uppercase px-2 py-1 rounded bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300" title="O que acontece com o lucro de cada pedido neste tipo de oferta">{t.profitEffectLabel}</span>
                     <span className="text-[10px] font-bold uppercase px-2 py-1 rounded bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300" title="Lucro que o combo tenta manter, comparado ao lucro normal dos seus campeões (Régua da Casa)">
-                      Lucro alvo: {targetMargin.toFixed(1).replace('.', ',')}%{t.marginDeltaVsRegua !== 0 ? ` (Régua ${t.marginDeltaVsRegua > 0 ? '+' : ''}${t.marginDeltaVsRegua})` : ' (= Régua da Casa)'}
+                      Lucro alvo: {formatPercent(targetMargin)}{t.marginDeltaVsRegua !== 0 ? ` (Régua ${t.marginDeltaVsRegua > 0 ? '+' : ''}${t.marginDeltaVsRegua})` : ' (= Régua da Casa)'}
                     </span>
                     {targetMargin <= 0 && (
                       <span className="text-[10px] font-bold uppercase px-2 py-1 rounded bg-red-100 text-red-700" title="Com a sua Régua atual, este tipo de oferta não deixa lucro">
@@ -753,7 +754,7 @@ const SmartOffers: React.FC = () => {
                   <p className="text-[10px] text-gray-400 mt-1" title="Exemplo: 15% quer dizer que, de cada R$ 100 vendidos, sobram R$ 15 depois de pagar produto e despesas da loja">Este é o percentual livre que vai sobrar além dos custos do produto e despesas fixas da loja.</p>
                   {offerDesiredMargin <= 0 && (
                     <p className="text-[11px] font-bold text-red-700 bg-red-50 border border-red-200 rounded-lg p-2 mt-2" title="Alerta: lucro mínimo zerado ou negativo">
-                      ⚠ Com lucro mínimo de {offerDesiredMargin}%, esta oferta não deixa lucro. Só use assim por poucos dias, como divulgação.
+                      ⚠ Com lucro mínimo de {formatPercent(offerDesiredMargin)}, esta oferta não deixa lucro. Só use assim por poucos dias, como divulgação.
                     </p>
                   )}
                 </div>
@@ -763,8 +764,8 @@ const SmartOffers: React.FC = () => {
                 <div className="bg-gray-50 dark:bg-gray-800/30 rounded-xl border border-gray-200 dark:border-gray-700 p-6 flex flex-col justify-center">
                   <div className="text-center mb-6">
                     <span className="block text-xs uppercase font-bold text-gray-500 mb-2">Preço Ideal da Oferta</span>
-                    <div className="text-4xl font-black text-gray-900 dark:text-white">R$ {offerSuggestedPrice.toFixed(2)}</div>
-                    <div className="text-[10px] text-emerald-600 font-bold mt-2">Garante {offerDesiredMargin}% de Lucro Real</div>
+                    <div className="text-4xl font-black text-gray-900 dark:text-white">{formatMoney(offerSuggestedPrice)}</div>
+                    <div className="text-[10px] text-emerald-600 font-bold mt-2">Garante {formatPercent(offerDesiredMargin)} de Lucro Real</div>
                   </div>
 
                   {/* Efeito no lucro, em R$ e %: separado (preço normal) x combo */}
@@ -776,12 +777,12 @@ const SmartOffers: React.FC = () => {
                       <div title="Lucro vendendo os dois produtos separados, cada um no preço normal">
                         <span className="block text-[10px] text-gray-400 uppercase font-bold">Separados (preço normal)</span>
                         <span className="block text-lg font-black text-gray-900 dark:text-white">{formatMoney(offerProfit.separate.profitValue)}</span>
-                        <span className="block text-[10px] text-gray-500">{offerProfit.separate.profitPercent.toFixed(1).replace('.', ',')}% de lucro</span>
+                        <span className="block text-[10px] text-gray-500">{formatPercent(offerProfit.separate.profitPercent)} de lucro</span>
                       </div>
                       <div title="Lucro vendendo o combo pelo preço sugerido acima">
                         <span className="block text-[10px] text-gray-400 uppercase font-bold">Neste combo</span>
                         <span className={`block text-lg font-black ${offerProfit.combo.profitValue <= 0 ? 'text-red-600' : 'text-emerald-600'}`}>{formatMoney(offerProfit.combo.profitValue)}</span>
-                        <span className="block text-[10px] text-gray-500">{offerProfit.combo.profitPercent.toFixed(1).replace('.', ',')}% de lucro</span>
+                        <span className="block text-[10px] text-gray-500">{formatPercent(offerProfit.combo.profitPercent)} de lucro</span>
                       </div>
                     </div>
                     <p className="text-[11px] text-gray-500 mt-3 text-center">
@@ -802,9 +803,9 @@ const SmartOffers: React.FC = () => {
                       <div className="absolute top-0 right-0 bg-blue-100 text-blue-700 text-[9px] font-bold px-2 py-1 rounded-bl-lg uppercase">Versão Direta</div>
                       <div className="text-[10px] text-gray-400 mb-1" title="Quanto o cliente pagaria comprando os dois produtos separados, cada um no seu preço normal">Somando os dois no preço normal: {formatMoney(originalTotalPrice)}</div>
                       <div className="font-medium text-sm text-gray-700 dark:text-gray-300">
-                        Combo {offerP1?.name} + {offerP2?.name} por R$ {offerSuggestedPrice.toFixed(2)}.
+                        Combo {offerP1?.name} + {offerP2?.name} por {formatMoney(offerSuggestedPrice)}.
                       </div>
-                      <button title="Copiar o texto desta oferta para colar onde quiser" className="mt-2 text-[10px] text-blue-600 font-bold uppercase hover:underline flex items-center gap-1" onClick={() => navigator.clipboard.writeText(`Combo ${offerP1?.name} + ${offerP2?.name} por R$ ${offerSuggestedPrice.toFixed(2)}.`)}>
+                      <button title="Copiar o texto desta oferta para colar onde quiser" className="mt-2 text-[10px] text-blue-600 font-bold uppercase hover:underline flex items-center gap-1" onClick={() => navigator.clipboard.writeText(`Combo ${offerP1?.name} + ${offerP2?.name} por ${formatMoney(offerSuggestedPrice)}.`)}>
                         <Copy size={12} /> Copiar
                       </button>
                     </div>
@@ -812,9 +813,9 @@ const SmartOffers: React.FC = () => {
                     <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg p-4 relative group">
                       <div className="absolute top-0 right-0 bg-emerald-100 text-emerald-700 text-[9px] font-bold px-2 py-1 rounded-bl-lg uppercase">Versão Quebrada (Melhor para Apps)</div>
                       <div className="font-medium text-sm text-gray-700 dark:text-gray-300">
-                        Compre {pFullStr} por R$ {pFullValue.toFixed(2)} e leve {pAddedStr} por apenas +R$ {priceAdded.toFixed(2)}.
+                        Compre {pFullStr} por {formatMoney(pFullValue)} e leve {pAddedStr} por apenas +{formatMoney(priceAdded)}.
                       </div>
-                      <button title="Copiar o texto desta oferta para colar onde quiser" className="mt-2 text-[10px] text-emerald-600 font-bold uppercase hover:underline flex items-center gap-1" onClick={() => navigator.clipboard.writeText(`Compre ${pFullStr} por R$ ${pFullValue.toFixed(2)} e leve ${pAddedStr} por apenas +R$ ${priceAdded.toFixed(2)}.`)}>
+                      <button title="Copiar o texto desta oferta para colar onde quiser" className="mt-2 text-[10px] text-emerald-600 font-bold uppercase hover:underline flex items-center gap-1" onClick={() => navigator.clipboard.writeText(`Compre ${pFullStr} por ${formatMoney(pFullValue)} e leve ${pAddedStr} por apenas +${formatMoney(priceAdded)}.`)}>
                         <Copy size={12} /> Copiar
                       </button>
                     </div>
@@ -926,12 +927,12 @@ const SmartOffers: React.FC = () => {
                 <div className="bg-gray-50 dark:bg-gray-800/30 border border-gray-200 dark:border-gray-700 rounded-lg p-4" title="Preço e lucro de hoje, sem promoção">
                   <span className="block text-[10px] uppercase font-bold text-gray-400">Hoje, sem desconto</span>
                   <span className="block text-xl font-black text-gray-900 dark:text-white mt-1">{formatMoney(discountSim.before.price)}</span>
-                  <span className="block text-xs text-gray-500 mt-1">Lucro: <strong>{formatMoney(discountSim.before.profitValue)}</strong> ({discountSim.before.profitPercent.toFixed(1).replace('.', ',')}%)</span>
+                  <span className="block text-xs text-gray-500 mt-1">Lucro: <strong>{formatMoney(discountSim.before.profitValue)}</strong> ({formatPercent(discountSim.before.profitPercent)})</span>
                 </div>
                 <div className="bg-gray-50 dark:bg-gray-800/30 border border-gray-200 dark:border-gray-700 rounded-lg p-4" title="Preço que o cliente pagaria e lucro que sobraria com o desconto escolhido">
-                  <span className="block text-[10px] uppercase font-bold text-gray-400">Com {discountPercent}% de desconto</span>
+                  <span className="block text-[10px] uppercase font-bold text-gray-400">Com {formatPercent(discountPercent)} de desconto</span>
                   <span className="block text-xl font-black text-gray-900 dark:text-white mt-1">{formatMoney(discountSim.after.price)}</span>
-                  <span className={`block text-xs mt-1 ${discountSim.after.profitValue <= 0 ? 'text-red-600 font-bold' : 'text-gray-500'}`}>Lucro: <strong>{formatMoney(discountSim.after.profitValue)}</strong> ({discountSim.after.profitPercent.toFixed(1).replace('.', ',')}%)</span>
+                  <span className={`block text-xs mt-1 ${discountSim.after.profitValue <= 0 ? 'text-red-600 font-bold' : 'text-gray-500'}`}>Lucro: <strong>{formatMoney(discountSim.after.profitValue)}</strong> ({formatPercent(discountSim.after.profitPercent)})</span>
                 </div>
                 <div className="bg-gray-50 dark:bg-gray-800/30 border border-gray-200 dark:border-gray-700 rounded-lg p-4" title="Quanto de lucro você entrega em cada venda com esse desconto">
                   <span className="block text-[10px] uppercase font-bold text-gray-400">Você entrega por venda</span>
@@ -945,7 +946,7 @@ const SmartOffers: React.FC = () => {
                 <span>
                   {discountSim.message}
                   {discountSim.maxDiscountPercentWithoutLoss !== null && (
-                    <> Neste produto, o desconto máximo sem perder dinheiro é de <strong>{discountSim.maxDiscountPercentWithoutLoss.toFixed(1).replace('.', ',')}%</strong>.</>
+                    <> Neste produto, o desconto máximo sem perder dinheiro é de <strong>{formatPercent(discountSim.maxDiscountPercentWithoutLoss)}</strong>.</>
                   )}
                 </span>
               </p>

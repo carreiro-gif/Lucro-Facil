@@ -157,7 +157,7 @@ export const PlansPricing: React.FC = () => {
       {/* Billing Cycle Switcher */}
       <div className="flex justify-center mb-10 relative z-10">
         <div className="bg-slate-900 border border-slate-800 p-1.5 rounded-xl flex items-center gap-1 shadow-lg">
-          <button
+          <button title="Ver os preços pagando mês a mês"
             onClick={() => setBillingCycle('monthly')}
             className={`px-6 py-2.5 rounded-lg text-xs font-black uppercase tracking-wider transition-all duration-200 cursor-pointer ${
               billingCycle === 'monthly'
@@ -167,7 +167,7 @@ export const PlansPricing: React.FC = () => {
           >
             Mensal
           </button>
-          <button
+          <button title="Ver os preços do plano anual, com 2 meses grátis"
             onClick={() => setBillingCycle('yearly')}
             className={`px-6 py-2.5 rounded-lg text-xs font-black uppercase tracking-wider transition-all duration-200 flex items-center gap-1.5 cursor-pointer ${
               billingCycle === 'yearly'
@@ -231,7 +231,7 @@ export const PlansPricing: React.FC = () => {
               </div>
             </div>
 
-            <button
+            <button title={`Assinar o plano ${plan.name} e ir para o pagamento`}
               id={`btn-subscribe-${plan.id}`}
               disabled={loadingPlan !== null}
               onClick={() => handleSubscribe(plan.id)}

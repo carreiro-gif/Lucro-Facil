@@ -1,5 +1,6 @@
 
 import React, { useState, useMemo } from 'react';
+import { formatMoney, formatPercent } from '../constants';
 import { useApp } from '../context/AppContext';
 import { ChevronLeft, ChevronRight, DollarSign, TrendingUp, AlertCircle, HelpCircle, X, Info } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
@@ -242,17 +243,17 @@ const Billing: React.FC = () => {
                                                         totalCfiInstant <= 33 ? 'bg-emerald-600' :
                                                         totalCfiInstant <= 40 ? 'bg-amber-500' :
                                                         'bg-red-600'
-                                                    }`} title={`Custo Fixo: ${fixedCostPercent.toFixed(1)}% + Taxas/Impostos: ${totalVariableTax.toFixed(1)}%`}>
-                                                        CFI {totalCfiInstant.toFixed(1)}%
+                                                    }`} title={`Custo Fixo: ${formatPercent(fixedCostPercent)} + Taxas/Impostos: ${formatPercent(totalVariableTax)}`}>
+                                                        CFI {formatPercent(totalCfiInstant)}
                                                     </span>
                                                     <span className="text-[10px] text-gray-500 font-mono">
-                                                        (R$ {monthExpenses.toLocaleString('pt-BR', { maximumFractionDigits: 0 })})
+                                                        ({formatMoney(monthExpenses)})
                                                     </span>
                                                 </div>
                                             )}
                                             {month.value === 0 && monthExpenses > 0 && (
                                                 <div className="text-[10px] text-amber-500 font-medium mt-1 inline-flex items-center gap-1 no-print">
-                                                    <span>⚠️ Contas: R$ {monthExpenses.toLocaleString('pt-BR', { maximumFractionDigits: 0 })}</span>
+                                                    <span>⚠️ Contas: {formatMoney(monthExpenses)}</span>
                                                 </div>
                                             )}
                                         </div>

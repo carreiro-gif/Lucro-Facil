@@ -36,8 +36,8 @@ export const SyncedNumberInput: React.FC<SyncedNumberInputProps> = ({
   const [draft, setDraft] = useState('');
 
   const formattedNumber = Number.isFinite(value)
-    ? Number(value.toFixed(2)).toString()
-    : '0';
+    ? value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    : '0,00';
 
   const displayValue = isFocused ? draft : formattedNumber;
 
@@ -64,7 +64,8 @@ export const SyncedNumberInput: React.FC<SyncedNumberInputProps> = ({
         </span>
       )}
       <input
-        type="number"
+        type="text"
+        inputMode="decimal"
         step={step}
         min={min}
         max={max}
@@ -79,7 +80,7 @@ export const SyncedNumberInput: React.FC<SyncedNumberInputProps> = ({
         onChange={(e) => {
           const raw = e.target.value;
           setDraft(raw);
-          const parsed = parseFloat(raw);
+          const parsed = parseFloat(raw.replace(/\./g, '').replace(',', '.'));
           if (!Number.isNaN(parsed)) {
             onChangeValue(clampValue(parsed));
           } else if (raw === '') {
@@ -88,7 +89,7 @@ export const SyncedNumberInput: React.FC<SyncedNumberInputProps> = ({
         }}
         onBlur={() => {
           setIsFocused(false);
-          const parsed = parseFloat(draft);
+          const parsed = parseFloat(draft.replace(/\./g, '').replace(',', '.'));
           if (Number.isNaN(parsed)) {
             onChangeValue(clampValue(0));
           } else {

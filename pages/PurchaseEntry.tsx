@@ -479,7 +479,7 @@ const PurchaseEntryPage: React.FC = () => {
                   <div className="text-[10px] text-gray-500 uppercase font-black">Impacto na Margem</div>
                   <div className="text-sm font-bold text-gray-900 dark:text-white">
                     {dashboardMetrics.marginImpacts.length > 0 
-                      ? `${dashboardMetrics.marginImpacts[0].productName}: -${dashboardMetrics.marginImpacts[0].marginDrop.toFixed(1)}%`
+                      ? `${dashboardMetrics.marginImpacts[0].productName}: -${formatPercent(dashboardMetrics.marginImpacts[0].marginDrop)}`
                       : 'Margens estáveis'}
                   </div>
                 </div>
@@ -562,7 +562,7 @@ const PurchaseEntryPage: React.FC = () => {
                           {item.status === 'CONFIRMED' && item.variation !== 0 ? (
                             <div className={`flex items-center justify-center gap-1 font-bold ${item.variation > 0 ? 'text-red-500' : 'text-emerald-500'}`}>
                               {item.variation > 0 ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
-                              {Math.abs(item.variation).toFixed(1)}%
+                              {formatPercent(Math.abs(item.variation))}
                             </div>
                           ) : item.status === 'CONFIRMED' ? (
                             <span className="text-gray-400 font-bold">0%</span>

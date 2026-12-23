@@ -6,7 +6,7 @@ import {
   FileText, Building2, ChevronDown, DollarSign, Tag, Layers, Printer, Link2, ListChecks
 } from 'lucide-react';
 import { Expense } from '../types';
-import { formatPercent } from '../constants';
+import { formatPercent, formatMoney } from '../constants';
 import { exportExpensesReport } from '../utils/pdfExport';
 import { ExpensesReportModal } from '../components/ExpensesReportModal';
 import ImportPreview from '../components/ImportPreview';
@@ -628,7 +628,7 @@ const Expenses: React.FC = () => {
                 </span>
               </h4>
               <p className="text-xs text-red-700 dark:text-red-300 mt-0.5">
-                Valor total em atraso: <strong className="text-sm font-mono text-red-900 dark:text-red-200">R$ {globalOverdueTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</strong>. Regularize para evitar juros e suspensão de fornecedores.
+                Valor total em atraso: <strong className="text-sm font-mono text-red-900 dark:text-red-200">{formatMoney(globalOverdueTotal)}</strong>. Regularize para evitar juros e suspensão de fornecedores.
               </p>
             </div>
           </div>
@@ -670,7 +670,7 @@ const Expenses: React.FC = () => {
                 {dueIn7DaysExpenses.length} {dueIn7DaysExpenses.length === 1 ? 'conta vence' : 'contas vencem'} hoje ou nos próximos 7 dias
               </h4>
               <p className="text-xs text-amber-700 dark:text-amber-300 mt-0.5">
-                Total a pagar: <strong className="text-sm font-mono text-amber-900 dark:text-amber-200">R$ {dueIn7DaysTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</strong>. Confira para não atrasar.
+                Total a pagar: <strong className="text-sm font-mono text-amber-900 dark:text-amber-200">{formatMoney(dueIn7DaysTotal)}</strong>. Confira para não atrasar.
               </p>
             </div>
           </div>
@@ -808,7 +808,7 @@ const Expenses: React.FC = () => {
           </div>
           <div>
             <p className="text-2xl sm:text-3xl font-extrabold text-gray-950 dark:text-white font-mono tracking-tight">
-              R$ {summaryCardsData.total.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+              {formatMoney(summaryCardsData.total)}
             </p>
             <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 font-medium">
               {summaryCardsData.count} {summaryCardsData.count === 1 ? 'lançamento no período' : 'lançamentos no período'}
@@ -828,7 +828,7 @@ const Expenses: React.FC = () => {
           </div>
           <div>
             <p className="text-2xl sm:text-3xl font-extrabold text-emerald-900 dark:text-emerald-200 font-mono tracking-tight">
-              R$ {summaryCardsData.totalPaid.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+              {formatMoney(summaryCardsData.totalPaid)}
             </p>
             <p className="text-xs text-emerald-700 dark:text-emerald-400 mt-1 font-medium">
               {summaryCardsData.paidCount} {summaryCardsData.paidCount === 1 ? 'despesa paga' : 'despesas pagas'}
@@ -848,7 +848,7 @@ const Expenses: React.FC = () => {
           </div>
           <div>
             <p className="text-2xl sm:text-3xl font-extrabold text-amber-900 dark:text-amber-200 font-mono tracking-tight">
-              R$ {summaryCardsData.totalDueSoon.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+              {formatMoney(summaryCardsData.totalDueSoon)}
             </p>
             <p className="text-xs text-amber-700 dark:text-amber-400 mt-1 font-medium">
               {summaryCardsData.dueSoonCount} {summaryCardsData.dueSoonCount === 1 ? 'conta a vencer' : 'contas a vencer'}
@@ -868,7 +868,7 @@ const Expenses: React.FC = () => {
           </div>
           <div>
             <p className="text-2xl sm:text-3xl font-extrabold text-red-900 dark:text-red-200 font-mono tracking-tight">
-              R$ {summaryCardsData.totalOverdue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+              {formatMoney(summaryCardsData.totalOverdue)}
             </p>
             <p className="text-xs text-red-700 dark:text-red-400 mt-1 font-medium">
               {summaryCardsData.overdueCount} {summaryCardsData.overdueCount === 1 ? 'conta atrasada' : 'contas atrasadas'}
@@ -1177,7 +1177,7 @@ const Expenses: React.FC = () => {
                 </button>
               )}
               <span className="text-xs text-gray-500 dark:text-gray-400">
-                Total exibido: <strong className="text-gray-900 dark:text-white font-mono font-bold">R$ {displayedExpenses.reduce((s, e) => s + (Number(e.value) || 0), 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</strong>
+                Total exibido: <strong className="text-gray-900 dark:text-white font-mono font-bold">{formatMoney(displayedExpenses.reduce((s, e) => s + (Number(e.value) || 0), 0))}</strong>
               </span>
             </div>
           </div>
@@ -1300,7 +1300,7 @@ const Expenses: React.FC = () => {
 
                       {/* Valor */}
                       <td className="px-4 py-3.5 text-right font-mono font-bold text-sm text-gray-900 dark:text-white">
-                        R$ {Number(exp.value).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                        {formatMoney(Number(exp.value))}
                       </td>
 
                       {/* Status Badge */}
@@ -1359,13 +1359,13 @@ const Expenses: React.FC = () => {
         <div className="bg-gray-50 dark:bg-gray-950 p-4 border-t border-gray-200 dark:border-gray-800 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 text-xs">
           <div className="text-gray-500 dark:text-gray-400">
             Mostrando <strong>{displayedExpenses.length}</strong> lançamentos | 
-            Pagas: <strong className="text-emerald-600 font-mono">R$ {displayedExpenses.filter(e => e.paid).reduce((s, e) => s + Number(e.value), 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</strong> | 
-            Pendentes: <strong className="text-amber-600 font-mono">R$ {displayedExpenses.filter(e => !e.paid).reduce((s, e) => s + Number(e.value), 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</strong>
+            Pagas: <strong className="text-emerald-600 font-mono">{formatMoney(displayedExpenses.filter(e => e.paid).reduce((s, e) => s + Number(e.value), 0))}</strong> | 
+            Pendentes: <strong className="text-amber-600 font-mono">{formatMoney(displayedExpenses.filter(e => !e.paid).reduce((s, e) => s + Number(e.value), 0))}</strong>
           </div>
           <div className="flex items-center gap-2">
             <span className="text-gray-500 font-bold uppercase">Total Filtrado:</span>
             <span className="text-base font-extrabold font-mono text-gray-950 dark:text-white">
-              R$ {displayedExpenses.reduce((s, e) => s + Number(e.value), 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+              {formatMoney(displayedExpenses.reduce((s, e) => s + Number(e.value), 0))}
             </span>
           </div>
         </div>
@@ -1440,7 +1440,7 @@ const Expenses: React.FC = () => {
                 <div>
                   <p className="text-[10px] uppercase font-bold text-gray-500">Custo Fixo Considerado</p>
                   <p className="text-2xl font-bold font-mono text-gray-900 dark:text-white mt-1">
-                    R$ {displayFixedCostValue.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}
+                    {formatMoney(displayFixedCostValue)}
                   </p>
                 </div>
                 <div>
@@ -1590,7 +1590,7 @@ const Expenses: React.FC = () => {
                     step="0.01"
                     required
                     placeholder="0.00"
-                    value={val} 
+                    value={Number(((val) || 0).toFixed(2))} 
                     onChange={e => setVal(e.target.value)}
                     className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-white rounded-xl p-3 text-sm font-mono outline-none focus:border-brand-red focus:ring-1 focus:ring-brand-red font-bold"
                   />
@@ -1687,7 +1687,7 @@ const Expenses: React.FC = () => {
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs">
                         <span className="text-gray-500 font-bold uppercase">Quantidade de Parcelas:</span>
                         <span className="font-bold text-brand-red font-mono text-sm">
-                          {installmentsCount}x de R$ {parseFloat(val || '0').toFixed(2)}
+                          {installmentsCount}x de {formatMoney(parseFloat(val || '0'))}
                         </span>
                       </div>
 
@@ -1873,7 +1873,7 @@ const Expenses: React.FC = () => {
                         
                         <div className="flex items-center gap-3 shrink-0 justify-between sm:justify-end">
                           <span className="text-base font-extrabold text-gray-900 dark:text-white font-mono">
-                            R$ {Number(exp.value).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                            {formatMoney(Number(exp.value))}
                           </span>
                           <button
                             onClick={() => togglePaid(exp)}
@@ -2000,7 +2000,7 @@ const Expenses: React.FC = () => {
               <p className="text-xs text-gray-500 dark:text-gray-400">
                 {suggestedItems.length === 0
                   ? 'Preencha o valor de pelo menos uma despesa marcada para confirmar.'
-                  : <>{suggestedItems.length} {suggestedItems.length === 1 ? 'despesa' : 'despesas'} • Total <strong className="font-mono text-gray-900 dark:text-white">R$ {suggestedTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</strong></>}
+                  : <>{suggestedItems.length} {suggestedItems.length === 1 ? 'despesa' : 'despesas'} • Total <strong className="font-mono text-gray-900 dark:text-white">{formatMoney(suggestedTotal)}</strong></>}
               </p>
               <div className="flex items-center justify-end gap-3">
                 <button

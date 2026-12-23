@@ -9,6 +9,7 @@ import { TermExplain } from '../components/TermExplain';
 import { paymentRate, cfiComposition, FIXED_COST_HEALTHY_MAX } from '../utils/cfiCalc';
 import { getExpenseEffectiveMonth, isJuridicaExpense } from '../utils/expenseUtils';
 import { PaymentBrandsEditor } from '../components/PaymentBrandsEditor';
+import { FormattedNumberInput } from '../components/FormattedNumberInput';
 
 // Tela do CFI (custos da casa), tudo integrado, nada digitado duas vezes:
 //   faturamento  <- aba Faturamento/vendas (monthlyRevenue)
@@ -109,7 +110,7 @@ const Dna: React.FC = () => {
 
   const summaryRows: Array<{ label: string; value: number; hint: string }> = [
     { label: 'Custo fixo', value: comp.fixedCostInComposition, hint: excess > 0
-      ? `Na composição entra até o teto saudável de ${FIXED_COST_HEALTHY_MAX}%. O custo fixo real é ${formatPercent(comp.fixedCostReal)}; o excesso aparece na faixa abaixo.`
+      ? `Na composição entra até o teto saudável de ${formatPercent(FIXED_COST_HEALTHY_MAX)}. O custo fixo real é ${formatPercent(comp.fixedCostReal)}; o excesso aparece na faixa abaixo.`
       : 'Vem da aba Despesas, diluído no faturamento.' },
     { label: 'Cartão e Voucher', value: payRate, hint: 'Média do cartão (débito e crédito) junto com a média do voucher, das bandeiras cadastradas.' },
     { label: 'Imposto', value: cfi.tax || 0, hint: 'Percentual sobre toda venda.' },
@@ -141,7 +142,7 @@ const Dna: React.FC = () => {
     <div className="space-y-8 pb-20 animate-fade-in">
       <div>
         <h2 className="flex items-center gap-2 text-3xl font-bold text-gray-900">
-          <TermExplain term="CFI" showShort={false} /> – Custos da casa
+          CUSTOS FIXOS (CFI)
         </h2>
         <p className="mt-1 max-w-3xl text-gray-600">
           Um número só, montado com o que já está nas outras abas, que entra sozinho na
@@ -169,7 +170,7 @@ const Dna: React.FC = () => {
               title="CFI real da sua loja hoje: custo fixo real mais as taxas. É este percentual que entra no preço, sem esconder o excesso.">
               <Receipt className="mx-auto text-red-600" size={28} />
               <p className="mt-1 text-xl font-extrabold text-red-700">
-                CFI de {comp.realTotal.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%
+                CFI de {formatPercent(comp.realTotal)}
               </p>
               <p className="text-xs text-gray-500">− {formatMoney(exampleCfiValue)} para a casa e as taxas</p>
             </div>
@@ -229,12 +230,11 @@ const Dna: React.FC = () => {
               <label className="flex items-center gap-2 rounded-xl border border-gray-300 bg-sky-50 px-3 py-2"
                 title="Faturamento do mês escolhido, vindo da aba Faturamento. Se corrigir aqui, corrige lá também, é a mesma informação.">
                 <span className="text-sm font-bold text-gray-500">R$</span>
-                <input
-                  type="number" step="0.01" min="0"
-                  value={monthRevenue || ''}
-                  placeholder="0,00"
-                  onChange={(e) => editMonthRevenue(e.target.value)}
-                  aria-label="Faturamento do mês escolhido"
+                <FormattedNumberInput
+                  key={selectedMonth}
+                  value={monthRevenue}
+                  onChange={(v) => editMonthRevenue(String(v))}
+                  ariaLabel="Faturamento do mês escolhido"
                   className="w-36 bg-transparent text-right text-lg font-extrabold text-gray-900 outline-none"
                 />
                 <Pencil size={14} className="text-gray-400" />
@@ -278,7 +278,7 @@ const Dna: React.FC = () => {
             title="Custo fixo dividido pelo faturamento: quanto de cada venda o custo fixo leva.">
             <span className="font-bold text-gray-900">Custo fixo</span>
             <span className={`text-3xl font-extrabold ${excess > 0 ? 'text-red-700' : 'text-emerald-700'}`}>
-              {fixedCostPercent.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%
+              {formatPercent(fixedCostPercent)}
             </span>
           </div>
 
@@ -287,20 +287,20 @@ const Dna: React.FC = () => {
               <p className="mt-3 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
                 <AlertTriangle size={16} className="mt-0.5 shrink-0" />
                 <span>
-                  Custo fixo acima do limite de {FIXED_COST_HEALTHY_MAX}%. Composição de margem
-                  necessária em <strong>{excess.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%</strong> para
+                  Custo fixo acima do limite de {formatPercent(FIXED_COST_HEALTHY_MAX)}. Composição de margem
+                  necessária em <strong>{formatPercent(excess)}</strong> para
                   compensar o excesso.
                 </span>
               </p>
               <p className="mt-2 text-xs text-gray-500">
-                O limite considerado saudável é até {FIXED_COST_HEALTHY_MAX}% do faturamento. Acima
+                O limite considerado saudável é até {formatPercent(FIXED_COST_HEALTHY_MAX)} do faturamento. Acima
                 disso o sistema indica a composição de margem necessária — e o preço continua
                 carregando o custo real, sem esconder nada.
               </p>
             </>
           ) : revenue > 0 && (
             <p className="mt-3 text-sm text-emerald-800">
-              Dentro do limite saudável de {FIXED_COST_HEALTHY_MAX}% do faturamento. 
+              Dentro do limite saudável de {formatPercent(FIXED_COST_HEALTHY_MAX)} do faturamento. 
             </p>
           )}
         </div>
@@ -324,7 +324,7 @@ const Dna: React.FC = () => {
               </button>
             </div>
             <p className="mt-3 rounded-xl bg-sky-50 px-3 py-2 text-right text-xl font-extrabold text-gray-900">
-              {payRate.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %
+              {formatPercent(payRate)}
             </p>
             <p className="mt-1 text-[11px] text-gray-500">
               {(cfi.cardBrands?.length ?? 0) + (cfi.voucherBrands?.length ?? 0) > 0
@@ -339,11 +339,10 @@ const Dna: React.FC = () => {
                 <Percent size={16} className="text-violet-600" /> {label}
               </span>
               <span className="mt-3 flex items-center gap-1 rounded-xl bg-sky-50 px-3 py-2 focus-within:ring-2 focus-within:ring-sky-400">
-                <input
-                  type="number" step="0.01" min="0"
-                  value={cfi[key] || ''} placeholder="0,00"
-                  onChange={(e) => updateCfi({ [key]: parseFloat(e.target.value.replace(',', '.')) || 0 })}
-                  aria-label={label}
+                <FormattedNumberInput
+                  value={cfi[key] || 0}
+                  onChange={(v) => updateCfi({ [key]: v })}
+                  ariaLabel={label}
                   className="w-full bg-transparent text-right text-xl font-extrabold text-gray-900 outline-none"
                 />
                 <span className="font-bold text-gray-400">%</span>
@@ -367,14 +366,13 @@ const Dna: React.FC = () => {
                 </button>
               </div>
               <label className="mt-3 flex items-center gap-1 rounded-xl bg-sky-50 px-3 py-2 focus-within:ring-2 focus-within:ring-sky-400">
-                <input
-                  type="number" step="0.01" min="0"
-                  value={t.rate || ''} placeholder="0,00"
-                  onChange={(e) => updateCfi({
+                <FormattedNumberInput
+                  value={t.rate || 0}
+                  onChange={(v) => updateCfi({
                     customTaxes: (cfi.customTaxes || []).map((x) =>
-                      x.id === t.id ? { ...x, rate: parseFloat(e.target.value.replace(',', '.')) || 0 } : x),
+                      x.id === t.id ? { ...x, rate: v } : x),
                   })}
-                  aria-label={`Taxa ${t.name}`}
+                  ariaLabel={`Taxa ${t.name}`}
                   className="w-full bg-transparent text-right text-xl font-extrabold text-gray-900 outline-none"
                 />
                 <span className="font-bold text-gray-400">%</span>
@@ -402,7 +400,7 @@ const Dna: React.FC = () => {
                 <label className="flex flex-1 items-center gap-1 rounded-xl bg-sky-50 px-3 py-2"
                   title="Percentual sobre toda venda.">
                   <input
-                    type="number" step="0.01" min="0"
+                    type="text" inputMode="decimal"
                     value={newTaxRate} onChange={(e) => setNewTaxRate(e.target.value)}
                     placeholder="0,00" aria-label="Percentual da nova taxa"
                     className="w-full bg-transparent text-right font-extrabold text-gray-900 outline-none"
@@ -427,12 +425,12 @@ const Dna: React.FC = () => {
 
       {/* 5) Resumo */}
       <section className="space-y-3">
-        {sectionTitle('CFI da empresa')}
+        {sectionTitle('CUSTOS FIXOS (CFI)')}
         <div className="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm">
           <div className="flex items-start justify-between gap-4">
             <p className="text-5xl font-extrabold text-emerald-700"
               title="CFI de composição: custo fixo até o teto saudável mais as taxas. Somando o excesso da faixa abaixo, chega no CFI real que entra no preço.">
-              {comp.compositionTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%
+              {formatPercent(comp.compositionTotal)}
             </p>
             <span className="rounded-2xl bg-sky-50 p-3 text-sky-700" title="Resumo do CFI, linha a linha.">
               <Percent size={26} />
@@ -443,7 +441,7 @@ const Dna: React.FC = () => {
               <div key={row.label} className="flex items-center justify-between py-2.5" title={row.hint}>
                 <span className="text-sm font-medium text-sky-900">{row.label}</span>
                 <span className="font-extrabold text-gray-900">
-                  {row.value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%
+                  {formatPercent(row.value)}
                 </span>
               </div>
             ))}
@@ -465,12 +463,12 @@ const Dna: React.FC = () => {
                 Necessidade de compor a margem
               </p>
               <p className="text-2xl font-extrabold text-amber-800">
-                +{excess.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%
+                +{formatPercent(excess)}
               </p>
             </div>
             <p className="mt-2 text-sm text-amber-900">
               Seu custo fixo real é {formatPercent(comp.fixedCostReal)}. Como o teto saudável
-              é {FIXED_COST_HEALTHY_MAX}%, a composição ficou em {FIXED_COST_HEALTHY_MAX}% e
+              é {formatPercent(FIXED_COST_HEALTHY_MAX)}, a composição ficou em {formatPercent(FIXED_COST_HEALTHY_MAX)} e
               os {formatPercent(excess)} que excederam precisam ser compostos na sua margem.
               O sistema já carrega esse excesso no preço pelo CFI real de {formatPercent(comp.realTotal)} —
               para ele sumir, ou o faturamento cresce, ou alguma despesa cai.

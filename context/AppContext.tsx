@@ -2367,7 +2367,7 @@ export const AppProvider: React.FC<{
        // 3. Sum Cost and Revenue for these specific months
        last12.forEach(m => {
           const monthCost = safeExpenses
-            .filter(e => e.month === m.month && isJuridicaExpense(e))
+            .filter(e => getExpenseEffectiveMonth(e) === m.month && isJuridicaExpense(e))
             .reduce((sum, e) => sum + Number(e.value), 0);
           
           totalFixedCost += monthCost;
@@ -2381,10 +2381,10 @@ export const AppProvider: React.FC<{
 
     } else {
         // Mode: CURRENT_MONTH
-        const targetMonth = currentMonth || new Date().toISOString().slice(0, 7);
+        const targetMonth = currentMonth || state.cfi?.fixedCostMonth || new Date().toISOString().slice(0, 7);
         
         const totalFixedCost = safeExpenses
-            .filter(e => e.month === targetMonth && isJuridicaExpense(e))
+            .filter(e => getExpenseEffectiveMonth(e) === targetMonth && isJuridicaExpense(e))
             .reduce((sum, e) => sum + Number(e.value), 0);
             
         const revenueEntry = safeRevenue.find(r => r.month === targetMonth);

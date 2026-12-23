@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { CreditCard, Plus, Ticket, Trash2, X } from 'lucide-react';
 import type { CardBrandRate, CfiConfig, VoucherBrandRate } from '../types';
+import { FormattedNumberInput } from './FormattedNumberInput';
 import {
   CARD_BRAND_SHORTCUTS,
   VOUCHER_BRAND_SHORTCUTS,
@@ -17,11 +18,6 @@ import {
 const formatPercent = (v: number) =>
   v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
 
-const parseRate = (v: string) => {
-  const n = parseFloat(v.replace(',', '.'));
-  return Number.isFinite(n) && n > 0 ? n : 0;
-};
-
 const RateInput: React.FC<{
   label: string;
   value: number;
@@ -31,15 +27,11 @@ const RateInput: React.FC<{
   <label className="block" title={hint}>
     <span className="text-[11px] font-bold uppercase tracking-wide text-gray-500">{label}</span>
     <span className="mt-1 flex items-center gap-1 rounded-xl border border-gray-300 bg-white px-2 py-2 focus-within:border-sky-500">
-      <input
-        type="number"
-        step="0.01"
-        min="0"
-        value={value || ''}
-        placeholder="0"
-        onChange={(e) => onChange(parseRate(e.target.value))}
+      <FormattedNumberInput
+        value={value}
+        onChange={onChange}
+        ariaLabel={label}
         className="w-full min-w-0 bg-transparent text-right font-bold text-gray-900 outline-none"
-        aria-label={label}
       />
       <span className="text-gray-400 font-bold text-sm">%</span>
     </span>

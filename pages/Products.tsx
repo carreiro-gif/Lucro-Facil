@@ -1,5 +1,6 @@
 
 import React, { useState, useMemo, useEffect } from 'react';
+import { formatMoney } from '../constants';
 import { useApp } from '../context/AppContext';
 import { Product } from '../types';
 import { Plus, Trash, Edit2, Edit3, Search, FileText, X, ChefHat, HelpCircle, ChevronUp, ChevronDown, ListOrdered, Settings, Check, Info, Printer, Copy, AlertTriangle, Sparkles, CheckCircle2, RotateCcw, ArrowRight } from 'lucide-react';
@@ -636,7 +637,7 @@ const Products: React.FC = () => {
                                                           <div className="font-bold text-gray-900 text-base">{prod.name}</div>
                                                           <div className="text-[10px] text-gray-400">{subtitleText}</div>
                                                       </td>
-                                                      <td className="px-6 py-3 text-right font-mono font-bold text-brand-red">R$ {cmv.toFixed(2)}</td>
+                                                      <td className="px-6 py-3 text-right font-mono font-bold text-brand-red">{formatMoney(cmv)}</td>
                                                       <td className="px-6 py-3">
                                                           <div className="flex justify-end items-center gap-2">
                                                               <button onClick={() => openRecipeModal(prod)} className="bg-white hover:bg-gray-100 text-gray-700 px-3 py-1.5 rounded flex items-center gap-2 text-xs font-bold transition border border-gray-200 shadow-sm">
@@ -758,7 +759,7 @@ const Products: React.FC = () => {
                  </div>
                  <div className="text-right">
                    <p className="text-xs text-gray-500 uppercase font-bold">Custo Total (CMV)</p>
-                   <p className="text-xl font-black font-mono">R$ {cmv.toFixed(2)}</p>
+                   <p className="text-xl font-black font-mono">{formatMoney(cmv)}</p>
                  </div>
                </div>
                
@@ -788,7 +789,7 @@ const Products: React.FC = () => {
                          <td className="py-2 text-center text-xs">{lineDisplay.displayUnit}</td>
                          <td className="py-2 text-center text-xs">{item.quantity}</td>
                          <td className="py-2 text-right font-mono text-xs">
-                           {lineDisplay.subtotal !== null ? `R$ ${lineDisplay.subtotal.toFixed(2)}` : '—'}
+                           {lineDisplay.subtotal !== null ? `${formatMoney(lineDisplay.subtotal)}` : '—'}
                          </td>
                        </tr>
                      );
@@ -924,13 +925,13 @@ const Products: React.FC = () => {
                                                 <input 
                                                   type="number" 
                                                   step="0.001" 
-                                                  value={item.quantity} 
+                                                  value={Number(((item.quantity) || 0).toFixed(2))} 
                                                   onChange={(e) => updateProductIngredientQty(idx, parseFloat(e.target.value) || 0)} 
                                                   className="bg-gray-50 border border-gray-200 text-gray-900 w-20 text-center rounded-lg p-1.5 text-sm font-black focus:border-brand-red outline-none" 
                                                 />
                                              </td>
                                              <td className="px-5 py-3 text-right font-black text-gray-900 font-mono text-sm">
-                                               {lineDisplay.subtotal !== null ? `R$ ${lineDisplay.subtotal.toFixed(2)}` : '—'}
+                                               {lineDisplay.subtotal !== null ? `${formatMoney(lineDisplay.subtotal)}` : '—'}
                                              </td>
                                              <td className="px-5 py-3 text-center">
                                                 <button onClick={() => removeProductIngredient(idx)} className="text-gray-300 hover:text-red-500 transition-colors p-1.5" aria-label="Excluir"><Trash size={14} /></button>
@@ -960,7 +961,7 @@ const Products: React.FC = () => {
                      <div className="flex flex-col items-center sm:items-start">
                         <span className="text-[10px] text-gray-500 uppercase font-bold tracking-wider">Custo Total (CMV)</span>
                         <div className="flex items-baseline gap-1">
-                          <span className="text-xl font-bold text-brand-red font-mono">R$ {getProductCMV(editingProduct).toFixed(2)}</span>
+                          <span className="text-xl font-bold text-brand-red font-mono">{formatMoney(getProductCMV(editingProduct))}</span>
                           <span className="text-[10px] text-gray-400 font-bold uppercase">/ Unid</span>
                         </div>
                      </div>

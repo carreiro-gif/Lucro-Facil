@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { formatPercent } from '../constants';
 import { CheckCircle2, Circle, ArrowRight, HelpCircle, Map, Sparkles } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { computeGuidedJourney } from '../utils/guidedJourney';
@@ -22,7 +23,7 @@ const GuidedJourney: React.FC<{ onNavigateTab: (tab: string) => void }> = ({ onN
           <Map size={18} className="text-blue-600" /> Jornada da sua loja
         </h3>
         <span className="text-xs font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2.5 py-1 rounded-lg">
-          {progressPercent}% concluído
+          {formatPercent(progressPercent)} concluído
         </span>
       </div>
       <p className="text-sm text-gray-500 mb-3">
@@ -47,7 +48,7 @@ const GuidedJourney: React.FC<{ onNavigateTab: (tab: string) => void }> = ({ onN
         </p>
       )}
       <div className="h-2 bg-gray-100 rounded-full overflow-hidden mb-4" role="progressbar" aria-valuenow={progressPercent} aria-valuemin={0} aria-valuemax={100}>
-        <div className="h-full bg-blue-600 rounded-full transition-all" style={{ width: `${progressPercent}%` }} />
+        <div className="h-full bg-blue-600 rounded-full transition-all" style={{ width: `${formatPercent(progressPercent)}` }} />
       </div>
 
       <ol className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">

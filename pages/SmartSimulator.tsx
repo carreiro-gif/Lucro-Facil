@@ -515,31 +515,31 @@ const SmartSimulator: React.FC = () => {
       O usuário está analisando cenários e ferramentas de fidelização/desconto na aba ativa de "${activeSubTab.toUpperCase()}":
       
       DADOS GERAIS DO SISTEMA:
-      - CMV Médio Informado: ${couponCmv.toFixed(1)}%
-      - CFI % da Empresa: ${couponCfi.toFixed(1)}%
-      - Margem Sugerida Alvo: ${cfi.profitMargin.toFixed(1)}%
+      - CMV Médio Informado: ${formatPercent(couponCmv)}
+      - CFI % da Empresa: ${formatPercent(couponCfi)}
+      - Margem Sugerida Alvo: ${formatPercent(cfi.profitMargin)}
       
       PARÂMETROS SIMULADOS ATUALMENTE:
       1. Aba Cupons de Desconto:
          - Tipo de Campanha: ${couponCampaignType}
-         - Ticket Médio Base: R$ ${initialTicketVal.toFixed(2)}
-         - Valor do Cupom: R$ ${couponVal.toFixed(2)}
-         - Ponto de Equilíbrio do Cupom (Pedido Mínimo Sugerido p/ Empate): R$ ${minimumOrderValueForCoupon.toFixed(2)}
-         - Pedido Mínimo Seguro p/ Lucro: R$ ${minimumOrderValueForTargetMargin.toFixed(2)}
+         - Ticket Médio Base: ${formatMoney(initialTicketVal)}
+         - Valor do Cupom: ${formatMoney(couponVal)}
+         - Ponto de Equilíbrio do Cupom (Pedido Mínimo Sugerido p/ Empate): ${formatMoney(minimumOrderValueForCoupon)}
+         - Pedido Mínimo Seguro p/ Lucro: ${formatMoney(minimumOrderValueForTargetMargin)}
          
       2. Aba Cashback:
-         - Cashback % Oferecido: ${cashbackPct}%
-         - Taxa de Retorno do Cliente: ${repeatingPct}%
-         - Custo Efetivo do Cashback (Margem Sacrificada): ${cashbackMarginImpact.effectiveDiscount.toFixed(2)}%
-         - Margem Líquida Restante após Cashback: ${cashbackMarginImpact.remainingMargin.toFixed(2)}% (Zona Crítica: ${cashbackMarginImpact.isCrisis ? 'SIM' : 'NÃO'})
+         - Cashback % Oferecido: ${formatPercent(cashbackPct)}
+         - Taxa de Retorno do Cliente: ${formatPercent(repeatingPct)}
+         - Custo Efetivo do Cashback (Margem Sacrificada): ${formatPercent(cashbackMarginImpact.effectiveDiscount)}
+         - Margem Líquida Restante após Cashback: ${formatPercent(cashbackMarginImpact.remainingMargin)} (Zona Crítica: ${cashbackMarginImpact.isCrisis ? 'SIM' : 'NÃO'})
          
       3. Aba Fidelidade:
          - Produto Prêmio Escolhido: ${selectedRewardProductObj ? selectedRewardProductObj.name : 'Nenhum'}
-         - CMV Real do Insumo do Prêmio: R$ ${rewardCmvVal.toFixed(2)}
+         - CMV Real do Insumo do Prêmio: ${formatMoney(rewardCmvVal)}
          - Metas de Pedidos p/ Ganhar o prêmio: ${requiredOrdersCount} pedidos.
-         - Taxa de Conclusão Estimada: ${completionRate}%
-         - Custo Real de Insumos adicionado por pedido (diluído): R$ ${loyaltyCostPerOrder.toFixed(2)}
-         - Equivalente a Cupom Médio / Desconto real sobre receita: ${loyaltyEquivalentDiscountPercent.toFixed(1)}%
+         - Taxa de Conclusão Estimada: ${formatPercent(completionRate)}
+         - Custo Real de Insumos adicionado por pedido (diluído): ${formatMoney(loyaltyCostPerOrder)}
+         - Equivalente a Cupom Médio / Desconto real sobre receita: ${formatPercent(loyaltyEquivalentDiscountPercent)}
          
       4. Aba iFood Hits:
          - Pratos Selecionados Ativos: ${selectedHitsProductIds.map(id => {
@@ -550,25 +550,25 @@ const SmartSimulator: React.FC = () => {
            const final = price - discount;
            const cmv = getProductCMV(p);
            const mPct = final > 0 ? ((final - cmv - (final * (couponCfi / 100))) / final) * 100 : 0;
-           return `${p.name} (Preço Original: R$ ${price.toFixed(2)}, Desconto: R$ ${discount.toFixed(2)}, Preço iFood: R$ ${final.toFixed(2)}, Margem Pós-Hits: ${mPct.toFixed(1)}%)`;
+           return `${p.name} (Preço Original: ${formatMoney(price)}, Desconto: ${formatMoney(discount)}, Preço iFood: ${formatMoney(final)}, Margem Pós-Hits: ${formatPercent(mPct)})`;
          }).filter(Boolean).join(', ') || 'Nenhum prato selecionado'}
          - Elegibilidade da Loja Marcada: Pedidos >= 100: ${eligibleOrders ? 'SIM' : 'NÃO'}, Avaliação >= 3: ${eligibleRating ? 'SIM' : 'NÃO'}, Cancelamentos < 10%: ${eligibleCancellation ? 'SIM' : 'NÃO'}, Taxa de entrega paga configurada: ${eligibleDelivery ? 'SIM' : 'NÃO'}
          
       5. Aba Campanha Inteligente do iFood:
-         - Investimento Diário Simulado: R$ ${smartMSpend.toFixed(2)} (Mínimo: R$ 100,00)
-         - Ticket Médio Mapeado: R$ ${smartTicketVal.toFixed(2)}
+         - Investimento Diário Simulado: ${formatMoney(smartMSpend)} (Mínimo: R$ 100,00)
+         - Ticket Médio Mapeado: ${formatMoney(smartTicketVal)}
          - Volume de Pedidos por Dia: ${smartDailyOrdersVal} pedidos/dia
-         - Custo Mensal Estimado da Campanha: R$ ${smartMonthlyCost.toFixed(2)}
+         - Custo Mensal Estimado da Campanha: ${formatMoney(smartMonthlyCost)}
          - Pedidos Adicionais Estimados (+67%): ${smartAddOrders.toFixed(1)} pedidos/mês
-         - Faturamento Adicional Estimado: R$ ${smartAddRevenue.toFixed(2)}
-         - Lucro Adicional Estimado (com Margem Alvo de ${targetMargin}%): R$ ${smartAddProfit.toFixed(2)}
+         - Faturamento Adicional Estimado: ${formatMoney(smartAddRevenue)}
+         - Lucro Adicional Estimado (com Margem Alvo de ${formatPercent(targetMargin)}): ${formatMoney(smartAddProfit)}
          - Viabilidade Recomendada: ${isSmartViable ? 'VIÁVEL' : 'INVIÁVEL'}
 
       Instruções do Xande sobre a Campanha Inteligente do iFood:
       - Explique que o investimento diário mínimo é de R$ 100,00 e o custo por pedido do iFood é de até R$ 5,00.
       - Alerte que o investimento não é cumulativo e o restaurante só paga por pedido realizado.
       - Se a campanha for VIÁVEL, parabenize o lojista, incentive a ativação na Central de Crescimento do iFood e recomende monitorar os resultados por 15 dias.
-      - Se for INVIÁVEL, explique com franqueza que o lucro adicional esperado de R$ ${smartAddProfit.toFixed(2)} não cobre o custo de R$ ${smartMonthlyCost.toFixed(2)}. Recomende focar em aumentar o ticket médio da loja (usando adicionais turbinados como batatas, molhos e bebidas) ou melhorar a margem operacional líquida antes de investir na campanha.
+      - Se for INVIÁVEL, explique com franqueza que o lucro adicional esperado de ${formatMoney(smartAddProfit)} não cobre o custo de ${formatMoney(smartMonthlyCost)}. Recomende focar em aumentar o ticket médio da loja (usando adicionais turbinados como batatas, molhos e bebidas) ou melhorar a margem operacional líquida antes de investir na campanha.
       - Responda de forma direta e concisa, em até 3-4 parágrafos curtos.
       - Mantenha a metodologia CFI do Cardápio Blindado.
       - Linguagem franca, brasileira, amigável e direta.
@@ -637,11 +637,11 @@ const SmartSimulator: React.FC = () => {
       // Fallback response builder based on rule engine
       setTimeout(() => {
         if (activeSubTab === 'coupons') {
-          addXandeBotMessage(`Cara, com um cupom de **R$ ${couponVal.toFixed(2)}** e insumos pesando **${couponCmv.toFixed(0)}%**, se o cliente comprar só o mínimo o seu lucro escorre pelo ralo! Para sustentar esse cupom, recomendo colocar o **Valor Mínimo do Pedido em pelo menos R$ ${minimumOrderValueForTargetMargin.toFixed(0)}** de forma que o combo garanta o seu CFI e a sua meta de lucro!`);
+          addXandeBotMessage(`Cara, com um cupom de **${formatMoney(couponVal)}** e insumos pesando **${formatPercent(couponCmv)}**, se o cliente comprar só o mínimo o seu lucro escorre pelo ralo! Para sustentar esse cupom, recomendo colocar o **Valor Mínimo do Pedido em pelo menos ${formatMoney(minimumOrderValueForTargetMargin)}** de forma que o combo garanta o seu CFI e a sua meta de lucro!`);
         } else if (activeSubTab === 'cashback') {
-          addXandeBotMessage(`Fere a régua da casa dar muito cashback! Um cashback de **${cashbackPct}%** com **${repeatingPct}%** de retorno te custa de verdade **${cashbackMarginImpact.effectiveDiscount.toFixed(1)}%** da sua receita. Tente limitar o prazo do cashback ou a porcentagem para que isso não coma a sua margem!`);
+          addXandeBotMessage(`Fere a régua da casa dar muito cashback! Um cashback de **${formatPercent(cashbackPct)}** com **${formatPercent(repeatingPct)}** de retorno te custa de verdade **${formatPercent(cashbackMarginImpact.effectiveDiscount)}** da sua receita. Tente limitar o prazo do cashback ou a porcentagem para que isso não coma a sua margem!`);
         } else if (activeSubTab === 'loyalty') {
-          addXandeBotMessage(`Dica de ouro no Fidelidade: Se a taxa de resgate for de **${completionRate}%**, você tem ${loyaltyEquivalentDiscountPercent.toFixed(1)}% de desconto equivalente em cada pedido! É muito mais inteligente dar de prêmio um item turbinado (Batatas Fritas ou Bebidas) para não quebrar a banca!`);
+          addXandeBotMessage(`Dica de ouro no Fidelidade: Se a taxa de resgate for de **${formatPercent(completionRate)}**, você tem ${formatPercent(loyaltyEquivalentDiscountPercent)} de desconto equivalente em cada pedido! É muito mais inteligente dar de prêmio um item turbinado (Batatas Fritas ou Bebidas) para não quebrar a banca!`);
         } else if (activeSubTab === 'smart-campaign') {
           const inv = parseFloat(smartCampaignDailyInvestment || '100');
           const tkt = parseFloat(smartCampaignTicket || '55');
@@ -652,9 +652,9 @@ const SmartSimulator: React.FC = () => {
           const addProfit = addRevenue * (targetMargin / 100);
           
           if (addProfit > cost) {
-            addXandeBotMessage(`Olha só! Com um ticket médio de **R$ ${tkt.toFixed(2)}** e sua margem média de **${targetMargin}%**, a Campanha Inteligente parece ser uma excelente aposta! O lucro adicional de **R$ ${addProfit.toFixed(2)}** supera seu custo mensal estimado de **R$ ${cost.toFixed(2)}**. Minha recomendação: comece com o investimento diário de **R$ 100,00**, ative na Central de Crescimento do iFood e acompanhe por 15 dias!`);
+            addXandeBotMessage(`Olha só! Com um ticket médio de **${formatMoney(tkt)}** e sua margem média de **${formatPercent(targetMargin)}**, a Campanha Inteligente parece ser uma excelente aposta! O lucro adicional de **${formatMoney(addProfit)}** supera seu custo mensal estimado de **${formatMoney(cost)}**. Minha recomendação: comece com o investimento diário de **R$ 100,00**, ative na Central de Crescimento do iFood e acompanhe por 15 dias!`);
           } else {
-            addXandeBotMessage(`Atenção aqui! Com os números atuais, o custo estimado da Campanha Inteligente (**R$ ${cost.toFixed(2)}**) pode superar o lucro adicional (**R$ ${addProfit.toFixed(2)}**). Para viabilizar, recomendo aumentar seu ticket médio para pelo menos **R$ ${(cost / (ord * 30 * 0.67 * (targetMargin / 100))).toFixed(0)}** oferecendo produtos turbinados (batata, bebida) na jornada de compra do cliente!`);
+            addXandeBotMessage(`Atenção aqui! Com os números atuais, o custo estimado da Campanha Inteligente (**${formatMoney(cost)}**) pode superar o lucro adicional (**${formatMoney(addProfit)}**). Para viabilizar, recomendo aumentar seu ticket médio para pelo menos **${formatMoney(cost / (ord * 30 * 0.67 * (targetMargin / 100)))}** oferecendo produtos turbinados (batata, bebida) na jornada de compra do cliente!`);
           }
         } else {
           addXandeBotMessage(`O segredo no iFood Hits é o volume e as margens dos pratos! Selecione de 1 a 3 pratos que tenham uma margem saudável superior a 18% mesmo após o desconto da tabela. E lembre-se: se sua entrega for grátis, o iFood não subsidiará nada, então cobre uma taxa de entrega real do cliente de pelo menos R$ 7,00!`);
@@ -1064,7 +1064,7 @@ const SmartSimulator: React.FC = () => {
                         />
                       </div>
                       <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-1 leading-relaxed">
-                        Cuidado, se você aplicar um cupom de <strong>R$ {couponVal.toFixed(2)}</strong> num cliente que não atinge um ticket favorável, você paga para trabalhar. Para sua hamburgueria manter saúde (pagar <strong>{couponCmv.toFixed(0)}%</strong> de CMV e <strong>{couponCfi.toFixed(0)}%</strong> de gastos fixos CFI), o pedido deve respeitar as réguas abaixo:
+                        Cuidado, se você aplicar um cupom de <strong>{formatMoney(couponVal)}</strong> num cliente que não atinge um ticket favorável, você paga para trabalhar. Para sua hamburgueria manter saúde (pagar <strong>{formatPercent(couponCmv)}</strong> de CMV e <strong>{formatPercent(couponCfi)}</strong> de gastos fixos CFI), o pedido deve respeitar as réguas abaixo:
                       </p>
                     </div>
                   </div>
@@ -1085,7 +1085,7 @@ const SmartSimulator: React.FC = () => {
                     </div>
                     <div>
                       <span className="text-[10px] text-gray-400 uppercase flex items-center gap-1 leading-none">
-                        Min. Pedido p/ Lucrar Alvo de {cfi.profitMargin.toFixed(0)}%
+                        Min. Pedido p/ Lucrar Alvo de {formatPercent(cfi.profitMargin)}
                         <ContextualHelp
                           testId="sim-help-min-target"
                           title="Pedido Mínimo para Lucrar a Meta"
@@ -1219,7 +1219,7 @@ const SmartSimulator: React.FC = () => {
                     <div>
                       <h4 className="font-black text-xs uppercase">Auditoria de Cashback Xande</h4>
                       <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-1 leading-relaxed">
-                        Como apenas **{repeatingPct}%** dos clientes atingem o resgate de R$ {cashbackMinRedeem} em {cashbackValidityDays} dias, o cashback nominal de **{cashbackPct}%** custará na verdade **{cashbackMarginImpact.effectiveDiscount.toFixed(1)}%** do faturamento integral na vida real.
+                        Como apenas **{formatPercent(repeatingPct)}** dos clientes atingem o resgate de {formatMoney(cashbackMinRedeem)} em {cashbackValidityDays} dias, o cashback nominal de **{formatPercent(cashbackPct)}** custará na verdade **{formatPercent(cashbackMarginImpact.effectiveDiscount)}** do faturamento integral na vida real.
                       </p>
                     </div>
                   </div>
@@ -1235,7 +1235,7 @@ const SmartSimulator: React.FC = () => {
                         />
                       </span>
                       <div className="text-base font-black font-mono">
-                        {cashbackMarginImpact.effectiveDiscount.toFixed(2)}%
+                        {formatPercent(cashbackMarginImpact.effectiveDiscount)}
                       </div>
                     </div>
                     <div>
@@ -1248,7 +1248,7 @@ const SmartSimulator: React.FC = () => {
                         />
                       </span>
                       <div className={`text-base font-black font-mono ${cashbackMarginImpact.isCrisis ? 'text-red-600' : 'text-emerald-600'}`}>
-                        {cashbackMarginImpact.remainingMargin.toFixed(1)}% {cashbackMarginImpact.isCrisis ? '⏳ PERIGO' : '🔥 OK'}
+                        {formatPercent(cashbackMarginImpact.remainingMargin)} {cashbackMarginImpact.isCrisis ? '⏳ PERIGO' : '🔥 OK'}
                       </div>
                     </div>
                     <div>
@@ -1261,7 +1261,7 @@ const SmartSimulator: React.FC = () => {
                         />
                       </span>
                       <div className="text-base font-black font-mono text-gray-700 dark:text-gray-300">
-                        {cashbackMarginImpact.requiredTicketIncreasePct.toFixed(1)}% 
+                        {formatPercent(cashbackMarginImpact.requiredTicketIncreasePct)} 
                       </div>
                     </div>
                   </div>
@@ -1286,7 +1286,7 @@ const SmartSimulator: React.FC = () => {
                               <span className="block text-[10px] text-gray-400 font-normal">{formatMoney(scen.t)}</span>
                             </td>
                             <td className="px-4 py-3 font-mono text-gray-500 text-right">- {formatMoney(scen.generatedCashback)}</td>
-                            <td className="px-4 py-3 font-mono text-brand-red text-right">- {formatMoney(scen.effectiveCost)} ({cashbackMarginImpact.effectiveDiscount.toFixed(1)}%)</td>
+                            <td className="px-4 py-3 font-mono text-brand-red text-right">- {formatMoney(scen.effectiveCost)} ({formatPercent(cashbackMarginImpact.effectiveDiscount)})</td>
                             <td className="px-4 py-3 font-mono font-black text-emerald-600 text-right">{formatMoney(scen.netProfit)}</td>
                           </tr>
                         ))}
@@ -1392,7 +1392,7 @@ const SmartSimulator: React.FC = () => {
                     <div>
                       <h4 className="font-black text-xs text-slate-700 dark:text-white uppercase leading-none">Matemática do Prêmio Diluído</h4>
                       <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-2 leading-relaxed">
-                        Como apenas **{completionRate}%** dos clientes chegam até a recompensa, o custo do prêmio ao longo de **{requiredOrdersCount} pedidos** adiciona o seguinte custo na sua operação:
+                        Como apenas **{formatPercent(completionRate)}** dos clientes chegam até a recompensa, o custo do prêmio ao longo de **{requiredOrdersCount} pedidos** adiciona o seguinte custo na sua operação:
                       </p>
                     </div>
                   </div>
@@ -1408,7 +1408,7 @@ const SmartSimulator: React.FC = () => {
                         />
                       </span>
                       <div className="text-sm font-black text-orange-600 dark:text-orange-400 font-mono">
-                        {loyaltyEquivalentDiscountPercent.toFixed(1)}% por Pedido
+                        {formatPercent(loyaltyEquivalentDiscountPercent)} por Pedido
                       </div>
                     </div>
                     <div>
@@ -1770,16 +1770,16 @@ const SmartSimulator: React.FC = () => {
                         // Determinar criticidade e cores
                         let statusColor = 'text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/10 border-red-200 dark:border-red-900/40';
                         let badgeColor = 'bg-red-500 text-white';
-                        let xandeMessage = `⚠️ Xande alerta: Esse prato NÃO é indicado para o Hits porque o desconto compromete demais a margem (${marginPct.toFixed(1)}%). Você perderá dinheiro em cada venda! Recomendamos aumentar o preço de venda original no iFood antes de participar.`;
+                        let xandeMessage = `⚠️ Xande alerta: Esse prato NÃO é indicado para o Hits porque o desconto compromete demais a margem (${formatPercent(marginPct)}). Você perderá dinheiro em cada venda! Recomendamos aumentar o preço de venda original no iFood antes de participar.`;
                         
                         if (marginPct > 18) {
                           statusColor = 'text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/10 border-emerald-200 dark:border-emerald-900/40';
                           badgeColor = 'bg-emerald-500 text-white';
-                          xandeMessage = `🟢 Xande aconselha: Prato IDEAL para o Hits! Mesmo com o desconto, você mantém uma boa margem de lucro de ${marginPct.toFixed(1)}%. Pode ativar sem medo!`;
+                          xandeMessage = `🟢 Xande aconselha: Prato IDEAL para o Hits! Mesmo com o desconto, você mantém uma boa margem de lucro de ${formatPercent(marginPct)}. Pode ativar sem medo!`;
                         } else if (marginPct >= 10) {
                           statusColor = 'text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/10 border-amber-200 dark:border-amber-900/40';
                           badgeColor = 'bg-amber-500 text-slate-950';
-                          xandeMessage = `🟡 Xande aconselha: Margem espremida/aceitável (${marginPct.toFixed(1)}%). O volume compensa, mas monitore de perto os descartes e desperdícios na cozinha para não amargar prejuízos!`;
+                          xandeMessage = `🟡 Xande aconselha: Margem espremida/aceitável (${formatPercent(marginPct)}). O volume compensa, mas monitore de perto os descartes e desperdícios na cozinha para não amargar prejuízos!`;
                         }
 
                         const suggested = getSuggestedPricesForHits(p);
@@ -1798,7 +1798,7 @@ const SmartSimulator: React.FC = () => {
                                   <span className="text-[10px] text-gray-400 block font-medium">Situação Real Praticada Atual</span>
                                 </div>
                                 <span className={`text-[10px] font-black px-2.5 py-1 rounded-full uppercase ${badgeColor}`}>
-                                  Margem Atual: {marginPct.toFixed(1)}%
+                                  Margem Atual: {formatPercent(marginPct)}
                                 </span>
                               </div>
 
@@ -1845,11 +1845,11 @@ const SmartSimulator: React.FC = () => {
                                       text="Custo dos ingredientes e embalagem do prato. Permanece o mesmo mesmo quando o preço cai."
                                     />
                                   </span>
-                                  <span className="font-bold text-gray-750 dark:text-gray-350">{formatMoney(cmvVal)} <span className="text-[9px] text-gray-400 font-normal">({((cmvVal / finalPrice) * 100).toFixed(0)}%)</span></span>
+                                  <span className="font-bold text-gray-750 dark:text-gray-350">{formatMoney(cmvVal)} <span className="text-[9px] text-gray-400 font-normal">({formatPercent((cmvVal / finalPrice) * 100)})</span></span>
                                 </div>
                                 <div className="bg-slate-50 dark:bg-slate-900/40 p-2.5 rounded-xl border border-gray-100 dark:border-gray-800/40">
                                   <span className="text-[9px] text-gray-400 uppercase font-sans font-bold flex items-center justify-between gap-1 mb-0.5">
-                                    <span>Taxas do Plano ({feesPct.toFixed(1)}%)</span>
+                                    <span>Taxas do Plano ({formatPercent(feesPct)})</span>
                                     <ContextualHelp
                                       testId="sim-help-hits-fees"
                                       title="Taxas do Plano iFood"
@@ -1860,7 +1860,7 @@ const SmartSimulator: React.FC = () => {
                                 </div>
                                 <div className="bg-slate-50 dark:bg-slate-900/40 p-2.5 rounded-xl border border-gray-100 dark:border-gray-800/40">
                                   <span className="text-[9px] text-gray-400 uppercase font-sans font-bold flex items-center justify-between gap-1 mb-0.5">
-                                    <span>Custos Fixos da Loja ({cfiPercent.toFixed(1)}%)</span>
+                                    <span>Custos Fixos da Loja ({formatPercent(cfiPercent)})</span>
                                     <ContextualHelp
                                       testId="sim-help-hits-cfi"
                                       title="Custos Fixos (CFI)"
@@ -1940,7 +1940,7 @@ const SmartSimulator: React.FC = () => {
                                       <span>💡 Dica do Consultor (Estratégia de Combo)</span>
                                     </div>
                                     <p className="text-gray-650 dark:text-gray-300 text-[11px] leading-relaxed">
-                                      Para atingir uma Margem Percentual Ideal de {suggested.targetMargin}% neste programa, o preço de tabela do iFood ficaria muito alto para um item individual ({formatMoney(suggested.priceForMargin)}). <strong className="font-bold text-amber-700 dark:text-amber-400">Recomendamos que você junte este item com uma Batata e um Refrigerante e cadastre como um COMBO no iFood Hits!</strong>
+                                      Para atingir uma Margem Percentual Ideal de {formatPercent(suggested.targetMargin)} neste programa, o preço de tabela do iFood ficaria muito alto para um item individual ({formatMoney(suggested.priceForMargin)}). <strong className="font-bold text-amber-700 dark:text-amber-400">Recomendamos que você junte este item com uma Batata e um Refrigerante e cadastre como um COMBO no iFood Hits!</strong>
                                     </p>
                                   </div>
                                 ) : (
@@ -1948,7 +1948,7 @@ const SmartSimulator: React.FC = () => {
                                     <div className="space-y-0.5">
                                       <span className="font-extrabold text-[10px] text-slate-500 uppercase tracking-wider block">Opção Alternativa (Margem Percentual Ideal)</span>
                                       <p className="text-gray-500 dark:text-gray-400 text-[11px]">
-                                        Se preferir focar na Margem Percentual Alvo de <strong className="font-bold">{suggested.targetMargin}%</strong>:
+                                        Se preferir focar na Margem Percentual Alvo de <strong className="font-bold">{formatPercent(suggested.targetMargin)}</strong>:
                                       </p>
                                     </div>
                                     <div className="flex items-baseline gap-2 font-mono">
@@ -2309,7 +2309,7 @@ const SmartSimulator: React.FC = () => {
                           </div>
                           <div>
                             <span className="text-[10px] text-gray-400 uppercase font-sans flex items-center gap-1">
-                              Lucro Adicional (Margem {targetMargin}%)
+                              Lucro Adicional (Margem {formatPercent(targetMargin)})
                               <ContextualHelp
                                 testId="sim-help-smart-additional-profit"
                                 title="Lucro Adicional Estimado"
@@ -2370,8 +2370,8 @@ const SmartSimulator: React.FC = () => {
                       <div className="flex justify-end gap-2 pt-2">
                         <button title="Pedir uma consultoria do Xande sobre esta simulação" 
                           onClick={() => {
-                            setXandeInput(`Xande, fiz a simulação da Campanha Inteligente. Meu investimento diário é de R$ ${spend.toFixed(0)}, ticket médio de R$ ${ticket.toFixed(2)} e tenho ${dailyOrders.toFixed(0)} pedidos por dia. Vale a pena participar?`);
-                            handleSendXandeConsultation(`Xande, fiz a simulação da Campanha Inteligente. Meu investimento diário é de R$ ${spend.toFixed(0)}, ticket médio de R$ ${ticket.toFixed(2)} e tenho ${dailyOrders.toFixed(0)} pedidos por dia. Vale a pena participar?`);
+                            setXandeInput(`Xande, fiz a simulação da Campanha Inteligente. Meu investimento diário é de ${formatMoney(spend)}, ticket médio de ${formatMoney(ticket)} e tenho ${dailyOrders.toFixed(0)} pedidos por dia. Vale a pena participar?`);
+                            handleSendXandeConsultation(`Xande, fiz a simulação da Campanha Inteligente. Meu investimento diário é de ${formatMoney(spend)}, ticket médio de ${formatMoney(ticket)} e tenho ${dailyOrders.toFixed(0)} pedidos por dia. Vale a pena participar?`);
                           }}
                           className="text-xs font-bold text-red-700 bg-red-100 hover:bg-red-200 dark:bg-red-900/40 dark:text-red-300 dark:hover:bg-red-900/60 px-3 py-1.5 rounded-lg transition flex items-center gap-1.5"
                         >
@@ -2400,8 +2400,8 @@ const SmartSimulator: React.FC = () => {
                     <tr className="border-b border-gray-200 dark:border-gray-800 text-[10px] font-black uppercase tracking-wider text-gray-400">
                       <th className="py-2">Valor Total do Cesto</th>
                       <th className="py-2">Preço Pago (Final)</th>
-                      <th className="py-2">Custo Insumos ({simulatedCmvPercent}%)</th>
-                      <th className="py-2">Custo CFI ({totalCfiPercent.toFixed(0)}%)</th>
+                      <th className="py-2">Custo Insumos ({formatPercent(simulatedCmvPercent)})</th>
+                      <th className="py-2">Custo CFI ({formatPercent(totalCfiPercent)})</th>
                       <th className="py-2 text-right">Sobrou Lucro Real</th>
                     </tr>
                   </thead>
@@ -2413,7 +2413,7 @@ const SmartSimulator: React.FC = () => {
                         <td className="py-3 text-amber-600 dark:text-amber-400">{formatMoney(sc.cmvCost)}</td>
                         <td className="py-3 text-blue-600 dark:text-blue-400">{formatMoney(sc.cfiCost)}</td>
                         <td className={`py-3 text-right font-black ${sc.netProfit >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
-                          {formatMoney(sc.netProfit)} ({sc.profitMarginPct.toFixed(0)}%)
+                          {formatMoney(sc.netProfit)} ({formatPercent(sc.profitMarginPct)})
                         </td>
                       </tr>
                     ))}

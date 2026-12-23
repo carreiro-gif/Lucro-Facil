@@ -27,7 +27,7 @@ import {
   Coins
 } from 'lucide-react';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Cell } from 'recharts';
-import { formatMoney } from '../constants';
+import { formatMoney, formatPercent } from '../constants';
 
 interface BuffetIngredient {
   id: string;
@@ -957,7 +957,7 @@ const BuffetSimulator: React.FC = () => {
                       Sobra do Buffet & Desperdício (%)
                       <span className="text-[10px] font-bold text-brand-yellow">(Passo 3)</span>
                     </span>
-                    <span className="text-brand-yellow font-mono font-black text-sm">{wasteRate}%</span>
+                    <span className="text-brand-yellow font-mono font-black text-sm">{formatPercent(wasteRate)}</span>
                   </div>
                   <input 
                     type="range" 
@@ -986,7 +986,7 @@ const BuffetSimulator: React.FC = () => {
                 <div>
                   <div className="flex justify-between text-xs font-bold mb-1">
                     <span className="text-gray-700 dark:text-gray-300">CFI da Loja (Custos Fixos Integrados)</span>
-                    <span className="text-blue-600 font-mono font-black text-sm">{activeCfi.toFixed(1)}%</span>
+                    <span className="text-blue-600 font-mono font-black text-sm">{formatPercent(activeCfi)}</span>
                   </div>
                   <input 
                     type="range" 
@@ -1221,17 +1221,17 @@ const BuffetSimulator: React.FC = () => {
               </div>
               <div className="flex justify-between items-center">
                 <span className="text-gray-500 font-bold">CFI Alocado por Entrada:</span>
-                <span className="font-black font-mono text-blue-600">{formatMoney(cfiValueReal)} ({activeCfi.toFixed(1)}%)</span>
+                <span className="font-black font-mono text-blue-600">{formatMoney(cfiValueReal)} ({formatPercent(activeCfi)})</span>
               </div>
               <div className="flex justify-between items-center font-mono">
                 <span className="text-gray-500 font-sans font-bold">CMV Ponderado (%):</span>
-                <span className={`font-black ${cmvPercentReal > 38 ? 'text-red-500' : 'text-emerald-500'}`}>{cmvPercentReal.toFixed(1)}%</span>
+                <span className={`font-black ${cmvPercentReal > 38 ? 'text-red-500' : 'text-emerald-500'}`}>{formatPercent(cmvPercentReal)}</span>
               </div>
               
               <div className="border-t border-dashed border-gray-200 dark:border-gray-850 pt-3 flex justify-between items-center">
                 <span className="text-xs font-black text-gray-850 dark:text-white uppercase">Sua Margem Líquida Real:</span>
                 <span className={`text-base font-black font-mono px-2.5 py-0.5 rounded-lg ${finalProfitMarginNormalized > 10 ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-300' : 'bg-red-50 text-red-700 dark:bg-red-900/20 dark:text-red-300'}`}>
-                  {finalProfitMarginNormalized.toFixed(1)}%
+                  {formatPercent(finalProfitMarginNormalized)}
                 </span>
               </div>
             </div>
@@ -1324,9 +1324,9 @@ const BuffetSimulator: React.FC = () => {
                   {riskScore > 65 ? (
                     <span><strong className="text-[#0F172A]">Gargalo Operacional Crítico detectado!</strong> Ao usar pratos gigantes ou expor proteínas caras sem monitoramento, seu desperdício de buffet e sobras dispararam. Diminua o tamanho de prato para 22cm e mude a ordem de posicionamento do Bacon e Cheddar para o final de tudo com urgência para blindar sua hamburgueria!</span>
                   ) : cmvPercentReal > 40 ? (
-                    <span><strong className="text-[#0F172A]">Margem muito espremida!</strong> Seu CMV atual do buffet livre está em {cmvPercentReal.toFixed(1)}%. Seu buffet está cobrindo apenas o custo dos ingredientes de clientes que comem muito. Crie restrições para itens específicos ("limite de 1 porção de proteína premium") ou reajuste o valor de entrada em R$ 2,50!</span>
+                    <span><strong className="text-[#0F172A]">Margem muito espremida!</strong> Seu CMV atual do buffet livre está em {formatPercent(cmvPercentReal)}. Seu buffet está cobrindo apenas o custo dos ingredientes de clientes que comem muito. Crie restrições para itens específicos ("limite de 1 porção de proteína premium") ou reajuste o valor de entrada em R$ 2,50!</span>
                   ) : (
-                    <span><strong className="text-[#0F172A]">Métricas de Alta Produtividade!</strong> Seu mix de clientes atuais garante um lucro líquido excelente de {finalProfitMarginNormalized.toFixed(1)}%. Para aumentar o faturamento absoluto sem assustar o cliente, ofereça opcionais turbinados de alta margem (ex: bebidas geladas, sobremesas artesanais, batata com cheddar cobrada separadamente).</span>
+                    <span><strong className="text-[#0F172A]">Métricas de Alta Produtividade!</strong> Seu mix de clientes atuais garante um lucro líquido excelente de {formatPercent(finalProfitMarginNormalized)}. Para aumentar o faturamento absoluto sem assustar o cliente, ofereça opcionais turbinados de alta margem (ex: bebidas geladas, sobremesas artesanais, batata com cheddar cobrada separadamente).</span>
                   )}
                 </p>
               </div>
@@ -1342,7 +1342,7 @@ const BuffetSimulator: React.FC = () => {
 
                 <div className="flex items-start gap-2 text-[11px] text-[#334155]">
                   <CheckCircle2 className="h-3.5 w-3.5 text-[#059669] shrink-0 mt-0.5" />
-                  <p><strong className="text-[#0F172A]">Desperdício Controlado:</strong> Incorporar a Taxa de Sobra de {wasteRate}% gera proteção financeira imediata, evitando o que abre furos gigantes de perda no restaurante.</p>
+                  <p><strong className="text-[#0F172A]">Desperdício Controlado:</strong> Incorporar a Taxa de Sobra de {formatPercent(wasteRate)} gera proteção financeira imediata, evitando o que abre furos gigantes de perda no restaurante.</p>
                 </div>
 
                 <div className="flex items-start gap-2 text-[11px] text-[#334155]">
@@ -1444,7 +1444,7 @@ const BuffetSimulator: React.FC = () => {
                             type="number"
                             step="0.01"
                             className="w-full bg-[#F8FAFC] text-[#0F172A] border border-[#CBD5E1] rounded p-1.5 text-xs font-bold font-mono tabular-nums focus:border-[#2563EB] focus:ring-1 focus:ring-[#2563EB] outline-none transition-all"
-                            value={item.costPerKg}
+                            value={Number(((item.costPerKg) || 0).toFixed(2))}
                             onChange={(e) => updateWeightItemField(item.id, 'costPerKg', parseFloat(e.target.value) || 0)}
                           />
                           <span className="text-[9px] text-gray-400 font-bold">/KG</span>
@@ -1519,7 +1519,7 @@ const BuffetSimulator: React.FC = () => {
                           step="0.01"
                           placeholder="0.00" 
                           className="w-full bg-[#F8FAFC] text-[#0F172A] border border-[#CBD5E1] rounded-lg p-2 pl-8 text-xs font-bold outline-none focus:border-[#2563EB] focus:ring-1 focus:ring-[#2563EB] font-mono tabular-nums transition-all"
-                          value={newWeightCost}
+                          value={Number(((newWeightCost) || 0).toFixed(2))}
                           onChange={e => setNewWeightCost(e.target.value === '' ? '' : parseFloat(e.target.value))}
                           onKeyDown={e => e.key === 'Enter' && addWeightItem()}
                         />

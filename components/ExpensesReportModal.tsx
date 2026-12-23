@@ -1,4 +1,5 @@
 import React from 'react';
+import { formatPercent } from '../constants';
 import { X, Printer, FileDown, CheckCircle, Clock, AlertTriangle, Building2, Calendar, Tag } from 'lucide-react';
 import { Expense, Category } from '../types';
 import { isJuridicaExpense } from '../utils/expenseUtils';
@@ -30,7 +31,7 @@ export const ExpensesReportModal: React.FC<ExpensesReportModalProps> = ({
   }
 
   const formatCurrency = (val: number) => {
-    return val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    return val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2, maximumFractionDigits: 2 });
   };
 
   const getCatName = (catIdOrName: string) => {
@@ -466,7 +467,7 @@ export const ExpensesReportModal: React.FC<ExpensesReportModalProps> = ({
                           {formatCurrency(stats.pending)}
                         </td>
                         <td className="px-3 py-2.5 text-center font-mono font-bold text-gray-600 dark:text-gray-300">
-                          {pct.toFixed(1)}%
+                          {formatPercent(pct)}
                         </td>
                       </tr>
                     );

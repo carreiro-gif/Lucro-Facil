@@ -639,7 +639,7 @@ export const BrendiRealtimeTab: React.FC<BrendiRealtimeTabProps> = ({
           couponCostByStore: 0,
           feePaid: Number(feePaid.toFixed(2)),
           totalAmount: lineTotal,
-          notes: `Importado da Brendi (${o.channel || mappedChannel}) - Taxa ${feePercent}%`
+          notes: `Importado da Brendi (${o.channel || mappedChannel}) - Taxa ${formatPercent(feePercent)}`
         });
       });
     });
@@ -678,7 +678,7 @@ export const BrendiRealtimeTab: React.FC<BrendiRealtimeTabProps> = ({
             targetMonth,
             isManualWarning: true,
             existingCount: existingRecords.length,
-            message: `O faturamento do mês ${targetMonth} foi editado manualmente (R$ ${formatMoney(revEntry?.revenue || 0)}). Deseja realmente recalcular e sobrescrever com os dados atuais da integração com a Brendi?`
+            message: `O faturamento do mês ${targetMonth} foi editado manualmente (${formatMoney(revEntry?.revenue || 0)}). Deseja realmente recalcular e sobrescrever com os dados atuais da integração com a Brendi?`
           });
           setShowConfirmRecalculateModal(true);
           return;
@@ -780,7 +780,7 @@ export const BrendiRealtimeTab: React.FC<BrendiRealtimeTabProps> = ({
             cmv: lineCmv,
             channelFee: lineFee,
             source: 'Brendi',
-            notes: `Brendi (${o.channel || mappedChannel}) - Taxa ${feePercent}%`,
+            notes: `Brendi (${o.channel || mappedChannel}) - Taxa ${formatPercent(feePercent)}`,
             createdAt: new Date().toISOString()
           });
 
@@ -797,7 +797,7 @@ export const BrendiRealtimeTab: React.FC<BrendiRealtimeTabProps> = ({
             couponCostByStore: 0,
             feePaid: Number((lineFee / qty).toFixed(2)),
             totalAmount: lineTotal,
-            notes: `Importado da Brendi (${o.channel || mappedChannel}) - Taxa ${feePercent}%`
+            notes: `Importado da Brendi (${o.channel || mappedChannel}) - Taxa ${formatPercent(feePercent)}`
           });
         });
       });
@@ -1491,7 +1491,7 @@ export const BrendiRealtimeTab: React.FC<BrendiRealtimeTabProps> = ({
                               -{formatMoney(fin.feeAmount)}
                             </span>
                             <span className="text-[10px] text-gray-400 block font-normal">
-                              ({fin.feePercent}%)
+                              ({formatPercent(fin.feePercent)})
                             </span>
                           </div>
                         ) : (

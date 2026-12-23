@@ -67,7 +67,7 @@ export const OFFICIAL_TAB_TITLES: Record<string, string> = {
   profit: 'Lucro Atual',
   'break-even': 'Ponto de Equilíbrio',
   'xande-report': 'Relatório Xande',
-  dna: 'CFI da Empresa',
+  dna: 'CUSTOS FIXOS (CFI)',
   expenses: 'Despesas Fixas',
   'variable-costs': 'Custos Variáveis',
   'accounts-receivable': 'Contas a Receber',

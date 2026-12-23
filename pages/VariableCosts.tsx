@@ -6,7 +6,7 @@ import {
   Info, CheckCircle, RefreshCw, EyeOff, Edit2, ArrowDownRight, Tag, HelpCircle
 } from 'lucide-react';
 import { VariableCost, VariableCostCategory, VariableCostSource, VariableCostStatus } from '../types';
-import { formatPercent } from '../constants';
+import { formatPercent, formatMoney } from '../constants';
 
 const CATEGORY_LABELS: Record<VariableCostCategory, { label: string; description: string; color: string }> = {
   CMV: { label: 'CMV', description: 'Custo da Mercadoria Vendida (Insumos/Ingredientes)', color: 'bg-red-500/10 text-red-400 border-red-500/30' },
@@ -234,7 +234,7 @@ export const VariableCosts: React.FC = () => {
 
   // Handle Delete
   const handleDeleteCost = (cost: VariableCost) => {
-    if (window.confirm(`Deseja remover o lançamento "${cost.description}" de R$ ${cost.value.toFixed(2).replace('.', ',')}?`)) {
+    if (window.confirm(`Deseja remover o lançamento "${cost.description}" de ${formatMoney(cost.value)}?`)) {
       deleteVariableCost(cost.id);
     }
   };
@@ -824,7 +824,7 @@ export const VariableCosts: React.FC = () => {
                       min="0.01"
                       required
                       placeholder="0,00"
-                      value={formData.value}
+                      value={Number(((formData.value) || 0).toFixed(2))}
                       onChange={e => setFormData({ ...formData, value: e.target.value })}
                       className="w-full bg-gray-50 dark:bg-slate-950 border border-gray-200 dark:border-slate-800 rounded-xl px-3 py-2 text-xs text-gray-900 dark:text-white font-mono font-bold outline-none focus:border-brand-yellow"
                     />

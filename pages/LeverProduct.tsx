@@ -3,8 +3,8 @@ import { useApp } from '../context/AppContext';
 import { Rocket, Info, AlertTriangle, CheckCircle2, Lightbulb, Target, ShieldAlert } from 'lucide-react';
 import { classifyLevers, simulateLever } from '../utils/leverProduct';
 
-const money = (v: number) => `R$ ${v.toFixed(2).replace('.', ',')}`;
-const pct = (v: number) => `${v.toFixed(1).replace('.', ',')}%`;
+const money = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const pct = (v: number) => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
 const parseNum = (s: string) => parseFloat(s.replace(',', '.')) || 0;
 const toText = (v: number) => String(Math.round(v * 100) / 100).replace('.', ',');
 

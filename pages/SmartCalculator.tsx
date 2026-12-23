@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Calculator, DollarSign, Percent, Bike, Ticket, Info, Settings, HelpCircle, X, Package, ShieldAlert } from 'lucide-react';
-import { formatMoney } from '../constants';
+import { formatMoney, formatPercent } from '../constants';
 import { IFoodLogo, Food99Logo, KeetaLogo } from '../components/PlatformLogos';
 import { ContextualHelp } from '../components/pricing/ContextualHelp';
 
@@ -395,7 +395,7 @@ const SmartCalculator: React.FC = () => {
               
               <div className="space-y-2 text-sm">
                 <p className="opacity-90">
-                  Percentual aplicado: <span className="font-bold">{(iTotalPercentage * 100).toFixed(1)}%</span>
+                  Percentual aplicado: <span className="font-bold">{formatPercent(iTotalPercentage * 100)}</span>
                 </p>
                 <p className="opacity-90">
                   {ifoodPlan === 'basico' ? 'Entrega Própria' : 'Entrega Parceira'}
@@ -419,7 +419,7 @@ const SmartCalculator: React.FC = () => {
                   <span className="font-bold">{formatMoney(ifoodPrice)}</span>
                 </div>
                 <div className="flex justify-between items-center text-sm">
-                  <span className="opacity-90">Taxas ({(iTotalPercentage * 100).toFixed(1)}%)</span>
+                  <span className="opacity-90">Taxas ({formatPercent(iTotalPercentage * 100)})</span>
                   <span className="font-bold text-red-200">- {formatMoney(iTotalFeesValue)}</span>
                 </div>
                 <div className="flex justify-between items-center text-sm">
@@ -654,7 +654,7 @@ const SmartCalculator: React.FC = () => {
               
               <div className="space-y-2 text-sm">
                 <p className="opacity-90">
-                  Percentual total aplicado: <span className="font-bold">{(fTotalPercentage * 100).toFixed(1)}%</span>
+                  Percentual total aplicado: <span className="font-bold">{formatPercent(fTotalPercentage * 100)}</span>
                 </p>
                 <p className="opacity-90">
                   {food99Plan === 'propria' ? 'Entrega Própria' : 'Entrega 99'}
@@ -678,11 +678,11 @@ const SmartCalculator: React.FC = () => {
                   <span className="font-bold">{formatMoney(food99Price)}</span>
                 </div>
                 <div className="flex justify-between items-center text-sm">
-                  <span className="opacity-90">Taxas App ({((fCommission + fOnlinePayment)).toFixed(1)}%)</span>
+                  <span className="opacity-90">Taxas App ({formatPercent((fCommission + fOnlinePayment))})</span>
                   <span className="font-bold text-red-700">- {formatMoney(fTotalFeesValue)}</span>
                 </div>
                 <div className="flex justify-between items-center text-sm">
-                  <span className="opacity-90">Marketing & Segurança ({((fMarketing + fSafetyMargin)).toFixed(1)}%)</span>
+                  <span className="opacity-90">Marketing & Segurança ({formatPercent((fMarketing + fSafetyMargin))})</span>
                   <span className="font-bold text-red-700">- {formatMoney(fTotalMarketingValue)}</span>
                 </div>
                 <div className="flex justify-between items-center text-sm">
@@ -943,7 +943,7 @@ const SmartCalculator: React.FC = () => {
               
               <div className="space-y-2 text-sm">
                 <p className="opacity-90">
-                  Percentual total aplicado: <span className="font-bold">{(kTotalPercentage * 100).toFixed(1)}%</span>
+                  Percentual total aplicado: <span className="font-bold">{formatPercent(kTotalPercentage * 100)}</span>
                 </p>
                 <p className="opacity-90">
                   {keetaPlan === 'promocional' ? 'Plano Promocional (1º ano)' : 'Plano Padrão'}
@@ -967,11 +967,11 @@ const SmartCalculator: React.FC = () => {
                   <span className="font-bold">{formatMoney(keetaPrice)}</span>
                 </div>
                 <div className="flex justify-between items-center text-sm">
-                  <span className="opacity-90">Taxas App ({((kCommission + kOnlinePayment)).toFixed(1)}%)</span>
+                  <span className="opacity-90">Taxas App ({formatPercent((kCommission + kOnlinePayment))})</span>
                   <span className="font-bold text-red-700">- {formatMoney(kTotalFeesValue)}</span>
                 </div>
                 <div className="flex justify-between items-center text-sm">
-                  <span className="opacity-90">Marketing ({kMarketing.toFixed(1)}%)</span>
+                  <span className="opacity-90">Marketing ({formatPercent(kMarketing)})</span>
                   <span className="font-bold text-red-700">- {formatMoney(kTotalMarketingValue)}</span>
                 </div>
                 <div className="flex justify-between items-center text-sm">

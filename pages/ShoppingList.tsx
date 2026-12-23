@@ -1,5 +1,6 @@
 
 import React, { useState, useMemo } from 'react';
+import { formatMoney } from '../constants';
 import { useApp } from '../context/AppContext';
 import { MeasureUnit, Ingredient } from '../types';
 import { Trash2, Plus, Search, X, ShoppingCart, Printer, FileText, HelpCircle } from 'lucide-react';
@@ -172,7 +173,7 @@ const ShoppingList: React.FC = () => {
                               </div>
                               <div className="flex justify-between mt-1 text-xs text-gray-500">
                                   <span>{ing.packageQuantity} {ing.unit === MeasureUnit.UN ? 'UN' : ing.unit}</span>
-                                  <span>R$ {ing.price.toFixed(2)}</span>
+                                  <span>{formatMoney(ing.price)}</span>
                               </div>
                           </button>
                       ))}
@@ -203,8 +204,8 @@ const ShoppingList: React.FC = () => {
                                   />
                               </div>
                               <div className="space-y-2 text-sm text-gray-500 text-center mb-6 bg-gray-50 dark:bg-gray-800 p-3 rounded-lg">
-                                  <p>Total: {Math.floor(packQtyInput)} x R$ {selectedIngForQty.price.toFixed(2)}</p>
-                                  <p className="font-bold text-gray-900 dark:text-white">= R$ {(Math.floor(packQtyInput) * selectedIngForQty.price).toFixed(2)}</p>
+                                  <p>Total: {Math.floor(packQtyInput)} x {formatMoney(selectedIngForQty.price)}</p>
+                                  <p className="font-bold text-gray-900 dark:text-white">= {formatMoney(Math.floor(packQtyInput) * selectedIngForQty.price)}</p>
                               </div>
                               <div className="flex gap-2">
                                   <button title="Voltar sem adicionar à lista" onClick={() => setQtyModalOpen(false)} className="flex-1 py-3 bg-gray-200 dark:bg-gray-800 text-gray-700 dark:text-white rounded-lg font-bold">Cancelar</button>
@@ -242,8 +243,8 @@ const ShoppingList: React.FC = () => {
                                           {item.packages * item.ingredient.packageQuantity} 
                                           <span className="text-[10px] ml-1 text-gray-400">{item.ingredient.unit === MeasureUnit.UN ? 'un' : item.ingredient.unit === MeasureUnit.G ? 'g' : 'ml'}</span>
                                       </td>
-                                      <td className="px-4 py-3 text-right font-mono text-gray-500">R$ {item.ingredient.price.toFixed(2)}</td>
-                                      <td className="px-4 py-3 text-right font-bold text-gray-900 dark:text-white font-mono">R$ {(item.packages * item.ingredient.price).toFixed(2)}</td>
+                                      <td className="px-4 py-3 text-right font-mono text-gray-500">{formatMoney(item.ingredient.price)}</td>
+                                      <td className="px-4 py-3 text-right font-bold text-gray-900 dark:text-white font-mono">{formatMoney(item.packages * item.ingredient.price)}</td>
                                       <td className="px-4 py-3 text-center no-print">
                                           <button title="Tirar este item da lista de compras" onClick={() => removeShoppingListItem(idx)} className="text-gray-400 hover:text-red-500"><Trash2 size={14} /></button>
                                       </td>
@@ -253,7 +254,7 @@ const ShoppingList: React.FC = () => {
                           <tfoot className="bg-gray-50 dark:bg-gray-900 border-t border-gray-200 dark:border-gray-800">
                               <tr>
                                   <td colSpan={6} className="px-4 py-4 text-right font-bold uppercase text-xs text-gray-500">Total Geral</td>
-                                  <td className="px-4 py-4 text-right font-black text-xl text-emerald-600 dark:text-emerald-400">R$ {grandTotal.toFixed(2)}</td>
+                                  <td className="px-4 py-4 text-right font-black text-xl text-emerald-600 dark:text-emerald-400">{formatMoney(grandTotal)}</td>
                                   <td className="no-print"></td>
                               </tr>
                           </tfoot>

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useApp } from '../context/AppContext';
 import { MeasureUnit, Ingredient } from '../types';
 import { Trash2, Plus, Edit2, Search, HelpCircle, X, Beef, Info, FileText, ChevronDown, ChevronUp, Zap, ClipboardPaste, CheckCircle2, AlertTriangle, Camera, Link2 } from 'lucide-react';
-import { formatPercent } from '../constants';
+import { formatPercent, formatMoney } from '../constants';
 import { ExportReportButton } from '../components/ExportReportButton';
 import { exportIngredientsReport } from '../utils/pdfExport';
 import { parseImportText, normalizeName, parseBrazilianNumber } from '../utils/importParser';
@@ -981,12 +981,12 @@ const Ingredients: React.FC = () => {
                                             {ing.unit}
                                         </span>
                                     </td>
-                                    <td className="px-6 py-4 text-right font-mono text-xs text-gray-900 font-semibold">R$ {ing.price.toFixed(2)}</td>
+                                    <td className="px-6 py-4 text-right font-mono text-xs text-gray-900 font-semibold">{formatMoney(ing.price)}</td>
                                     <td className="px-6 py-4 text-center text-red-500 font-bold text-xs">
                                         {ing.lossPercent > 0 ? formatPercent(ing.lossPercent) : '-'}
                                     </td>
                                     <td className="px-6 py-4 text-right font-black text-gray-950 font-mono bg-gray-50/50">
-                                        R$ {getIngredientRealCost(ing).toFixed(4)}
+                                        {formatMoney(getIngredientRealCost(ing))}
                                     </td>
                                     <td className="px-6 py-4 text-center">
                                         <div className="flex justify-center gap-3">
@@ -1148,7 +1148,7 @@ const Ingredients: React.FC = () => {
                                       type="number" 
                                       step="0.01"
                                       required={!formData.isSubRecipe}
-                                      value={formData.price}
+                                      value={Number(((formData.price) || 0).toFixed(2))}
                                       onChange={e => setFormData({...formData, price: parseFloat(e.target.value) || 0})}
                                       className="w-full bg-gray-50 border border-gray-300 text-gray-900 rounded-2xl py-4 pl-10 pr-4 text-sm focus:ring-4 focus:ring-brand-red/10 focus:border-brand-red outline-none font-bold font-mono"
                                   />
@@ -1163,7 +1163,7 @@ const Ingredients: React.FC = () => {
                                       type="number" 
                                       step="0.01"
                                       required={formData.isSubRecipe}
-                                      value={formData.packageQuantity}
+                                      value={Number(((formData.packageQuantity) || 0).toFixed(2))}
                                       onChange={e => setFormData({...formData, packageQuantity: parseFloat(e.target.value) || 0})}
                                       className="w-full bg-gray-50 border border-gray-300 text-gray-900 rounded-2xl p-4 text-sm focus:ring-4 focus:ring-brand-red/10 focus:border-brand-red outline-none font-bold"
                                   />
@@ -1183,7 +1183,7 @@ const Ingredients: React.FC = () => {
                                      type="number" 
                                      step="0.01"
                                      required={!formData.isSubRecipe}
-                                     value={formData.packageQuantity}
+                                     value={Number(((formData.packageQuantity) || 0).toFixed(2))}
                                      onChange={e => setFormData({...formData, packageQuantity: parseFloat(e.target.value) || 0})}
                                      className="w-full bg-gray-50 border border-gray-300 text-gray-900 rounded-2xl p-4 text-sm focus:ring-4 focus:ring-brand-red/10 focus:border-brand-red outline-none font-bold"
                                  />
@@ -1201,7 +1201,7 @@ const Ingredients: React.FC = () => {
                                     max="99"
                                     min="0"
                                     required
-                                    value={formData.lossPercent}
+                                    value={Number(((formData.lossPercent) || 0).toFixed(2))}
                                     onChange={e => setFormData({...formData, lossPercent: parseFloat(e.target.value) || 0})}
                                     className="w-full bg-gray-50 border border-gray-300 text-gray-900 rounded-2xl p-4 text-sm focus:ring-4 focus:ring-brand-red/10 focus:border-brand-red outline-none font-bold"
                                 />
@@ -1257,12 +1257,12 @@ const Ingredients: React.FC = () => {
                                                  <input 
                                                    type="number" 
                                                    step="0.001" 
-                                                   value={item.quantity} 
+                                                   value={Number(((item.quantity) || 0).toFixed(2))} 
                                                    onChange={(e) => updateSubRecipeItemQty(idx, parseFloat(e.target.value) || 0)} 
                                                    className="bg-gray-50 border border-gray-200 text-gray-900 w-20 text-center rounded-lg p-1 text-xs font-black focus:border-purple-500 outline-none" 
                                                  />
                                               </td>
-                                              <td className="px-4 py-2.5 text-right font-black text-gray-900 font-mono text-[11px]">R$ {(unitCost * item.quantity).toFixed(4)}</td>
+                                              <td className="px-4 py-2.5 text-right font-black text-gray-900 font-mono text-[11px]">{formatMoney(unitCost * item.quantity)}</td>
                                               <td className="px-4 py-2.5 text-center">
                                                  <button title="Tirar este item da receita deste insumo" type="button" onClick={() => removeSubRecipeItem(idx)} className="text-gray-300 hover:text-red-500 transition-colors p-1" aria-label="Excluir"><Trash2 size={13} /></button>
                                               </td>
@@ -1291,7 +1291,7 @@ const Ingredients: React.FC = () => {
                           <div className="bg-brand-red p-4 rounded-2xl shadow-xl shadow-red-900/10 text-white relative overflow-hidden flex flex-col justify-center">
                              <span className="text-[8px] text-white/80 uppercase font-black block tracking-wider mb-0.5">Custo Nutritivo Real por Unid.</span>
                              <span className="text-xl font-black text-white">
-                                R$ {getSimulatedUnitCost().toFixed(4)}
+                                {formatMoney(getSimulatedUnitCost())}
                              </span>
                           </div>
                        </div>

@@ -1709,7 +1709,7 @@ const CatalogCentral: React.FC = () => {
               </div>
               <div className="text-right">
                 <p className="text-xs text-gray-500 uppercase font-bold">Custo Total (CMV)</p>
-                <p className="text-xl font-black font-mono">R$ {cmv.toFixed(2)}</p>
+                <p className="text-xl font-black font-mono">{formatMoney(cmv)}</p>
               </div>
             </div>
             <table className="w-full text-left text-sm">
@@ -1738,7 +1738,7 @@ const CatalogCentral: React.FC = () => {
                       <td className="py-2 text-center text-xs">{item.quantity}</td>
                       <td className="py-2 text-right font-mono text-xs">
                         {lineDisplay.subtotal !== null
-                          ? `R$ ${lineDisplay.subtotal.toFixed(2)}`
+                          ? `${formatMoney(lineDisplay.subtotal)}`
                           : '—'}
                       </td>
                     </tr>

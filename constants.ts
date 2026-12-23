@@ -10,14 +10,14 @@ const id = () => Math.random().toString(36).substr(2, 9);
 
 export const formatPercent = (value: number | undefined | null) => {
   const val = value ?? 0;
-  if (isNaN(val)) return '0,0%';
-  return val.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%';
+  if (!Number.isFinite(val)) return '0,00%';
+  return val.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
 };
 
 export const formatMoney = (value: number | undefined | null) => {
   const val = value ?? 0;
-  if (isNaN(val)) return 'R$ 0,00';
-  return val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  if (!Number.isFinite(val)) return 'R$ 0,00';
+  return val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2, maximumFractionDigits: 2 });
 };
 
 export const THEME_TOKENS = {
