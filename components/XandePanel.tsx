@@ -4,6 +4,7 @@ import {
   X, Sparkles, ShieldAlert, Info, Lightbulb, AlertTriangle, CheckCircle2 
 } from 'lucide-react';
 import { formatPercent } from '../constants';
+import { avgCardRate as calcAvgCardRate, variableTaxPercent } from '../utils/cfiCalc';
 
 interface XandePanelProps {
   isOpen: boolean;
@@ -21,8 +22,8 @@ export const XandePanel: React.FC<XandePanelProps> = ({ isOpen, onClose }) => {
   const [activeXandeTab, setActiveXandeTab] = useState<'audit' | 'columns' | 'strategy'>('audit');
 
   const fixedCostPct = calculateFixedCostPercent();
-  const avgCardRate = (cfi.debitTax + cfi.creditTax) / 2;
-  const variableCostsPct = avgCardRate + cfi.tax + cfi.royalties + cfi.marketing + cfi.voucherTax;
+  const avgCardRate = calcAvgCardRate(cfi);
+  const variableCostsPct = variableTaxPercent(cfi);
   const totalCfiCost = fixedCostPct + variableCostsPct;
 
   const sortedProducts = useMemo(() => {

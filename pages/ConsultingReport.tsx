@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { variableTaxPercent } from '../utils/cfiCalc';
 import { useApp } from '../context/AppContext';
 import { auth } from '../firebase';
 import { 
@@ -117,8 +118,7 @@ const ConsultingReport: React.FC = () => {
       return [];
     }
 
-    const avgCardRate = (cfi.debitTax + cfi.creditTax) / 2;
-    const taxesAndOtherCfi = avgCardRate + cfi.tax + cfi.royalties + cfi.marketing + cfi.voucherTax;
+    const taxesAndOtherCfi = variableTaxPercent(cfi);
 
     return revenuesByMonth.map(rev => {
       const monthKey = rev.month;

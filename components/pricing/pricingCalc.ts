@@ -1,5 +1,6 @@
 import { CfiConfig, Ingredient, IngredientCategory, PlatformConfig, Product } from '../../types';
 import { convertRecipeQuantity, resolveProductYield } from '../../services/catalogAdapter';
+import { avgCardRate as calcAvgCardRate, variableTaxPercent } from '../../utils/cfiCalc';
 
 export type PricingChannelKey = 'loja' | 'ifood' | 'food99' | 'keeta';
 
@@ -106,8 +107,8 @@ export interface ProductCompositionSummary {
  * Mesma composição de CFI da tela Preço de Venda (pages/Pricing.tsx)
  */
 export function calculateCfiBreakdown(cfi: CfiConfig, fixedCostPct: number): CfiBreakdown {
-  const avgCardRate = (cfi.debitTax + cfi.creditTax) / 2;
-  const variableCostsPct = avgCardRate + cfi.tax + cfi.royalties + cfi.marketing + cfi.voucherTax;
+  const avgCardRate = calcAvgCardRate(cfi);
+  const variableCostsPct = variableTaxPercent(cfi);
   const totalCfiCost = fixedCostPct + variableCostsPct;
   return { fixedCostPct, avgCardRate, variableCostsPct, totalCfiCost };
 }

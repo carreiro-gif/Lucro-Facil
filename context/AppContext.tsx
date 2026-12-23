@@ -7,6 +7,7 @@ import { onSnapshot, doc } from 'firebase/firestore';
 import { db } from '../firebase';
 import { BrendiConsolidatedReport, isCorruptedBrendiImportTransaction } from '../utils/brendiReportParser';
 import { getExpenseEffectiveMonth, isJuridicaExpense } from '../utils/expenseUtils';
+import { totalCfiPercent } from '../utils/cfiCalc';
 import { calculateRealSalesPeriodCmv } from '../services/realSalesCmvService';
 import { calculateComboCmv, calculateComboCmvBreakdown, ComboCmvBreakdown } from '../components/pricing/comboPricingAdapter';
 import { readLegacyComboCategoriesFromStorage, resolveComboCategories, sanitizeDefaultMargin } from '../utils/stateSanitizer';
@@ -2396,9 +2397,7 @@ export const AppProvider: React.FC<{
   };
 
   const calculateTotalCfiPercent = () => {
-    const fixedCostPct = calculateFixedCostPercent();
-    const avgCardRate = (state.cfi.debitTax + state.cfi.creditTax) / 2;
-    return fixedCostPct + avgCardRate + state.cfi.tax + state.cfi.royalties + state.cfi.marketing + state.cfi.voucherTax;
+    return totalCfiPercent(state.cfi, calculateFixedCostPercent());
   };
 
   const getSortedProducts = () => {

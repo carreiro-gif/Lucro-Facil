@@ -13,6 +13,7 @@ import {
   PlatformConfig,
   Product,
 } from '../../types';
+import { variableTaxPercent } from '../../utils/cfiCalc';
 import {
   PricingChannelKey,
   ProductPricingSnapshot,
@@ -738,12 +739,7 @@ export function computeChannelSimulation(params: {
 
   const deliveryCostPaidToCourier = hasDelivery ? Math.max(0, options.deliveryCostPaid) : 0;
 
-  const variableCfiOnlyPct =
-    (cfiConfig.debitTax + cfiConfig.creditTax) / 2 +
-    cfiConfig.tax +
-    cfiConfig.royalties +
-    cfiConfig.marketing +
-    cfiConfig.voucherTax;
+  const variableCfiOnlyPct = variableTaxPercent(cfiConfig);
 
   const freightFeeRatePct =
     channel === 'loja' ? variableCfiOnlyPct : totalMarketplaceFeesPct;

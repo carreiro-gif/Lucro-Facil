@@ -4,6 +4,7 @@ import { useApp } from '../context/AppContext';
 import { ChevronLeft, ChevronRight, DollarSign, TrendingUp, AlertCircle, HelpCircle, X, Info } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import { isJuridicaExpense } from '../utils/expenseUtils';
+import { avgCardRate as calcAvgCardRate, variableTaxPercent } from '../utils/cfiCalc';
 
 const MONTHS = [
   { value: '01', label: 'Janeiro' },
@@ -25,8 +26,8 @@ const Billing: React.FC = () => {
   const [viewYear, setViewYear] = useState(new Date().getFullYear());
   const [showHelp, setShowHelp] = useState(false);
 
-  const avgCardRate = (cfi.debitTax + cfi.creditTax) / 2;
-  const totalVariableTax = avgCardRate + cfi.tax + cfi.royalties + cfi.marketing + cfi.voucherTax;
+  const avgCardRate = calcAvgCardRate(cfi);
+  const totalVariableTax = variableTaxPercent(cfi);
 
   const handleYearChange = (delta: number) => {
     setViewYear(prev => prev + delta);
