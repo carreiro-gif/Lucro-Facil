@@ -1,7 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { initializeApp, getApps, getApp, cert, type App } from "firebase-admin/app";
-import { getAuth, type Auth } from "firebase-admin/auth";
+import type { Auth } from "firebase-admin/auth";
 import { getFirestore, type Firestore } from "firebase-admin/firestore";
 
 interface LocalAppletConfig {
@@ -135,7 +135,8 @@ export function getAdminApp(): App {
   });
 }
 
-export function getAdminAuth(): Auth {
+export async function getAdminAuth(): Promise<Auth> {
+  const { getAuth } = await import("firebase-admin/auth");
   return getAuth(getAdminApp());
 }
 
@@ -176,7 +177,7 @@ export async function verifyBearerToken(authHeader?: string | string[]): Promise
     throw new Error("INVALID_TOKEN");
   }
 
-  const decoded = await getAdminAuth().verifyIdToken(token);
+  const decoded = await (await getAdminAuth()).verifyIdToken(token);
   return {
     uid: decoded.uid,
     email: String(decoded.email || "").toLowerCase().trim(),
