@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useApp } from '../context/AppContext';
 import { MeasureUnit, Ingredient } from '../types';
-import { Trash2, Plus, Edit2, Search, HelpCircle, X, Beef, Info, FileText, ChevronDown, ChevronUp, Zap, ClipboardPaste, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { Trash2, Plus, Edit2, Search, HelpCircle, X, Beef, Info, FileText, ChevronDown, ChevronUp, Zap, ClipboardPaste, CheckCircle2, AlertTriangle, Camera, Link2 } from 'lucide-react';
 import { formatPercent } from '../constants';
 import { ExportReportButton } from '../components/ExportReportButton';
 import { exportIngredientsReport } from '../utils/pdfExport';
@@ -18,7 +18,7 @@ import {
 } from '../utils/importPreviewIngredients';
 import { ImagePicker } from '../components/ImagePicker';
 import { spreadsheetFileToText } from '../utils/spreadsheetText';
-import { validateImageValue } from '../utils/imageLite';
+import { compressImageFile, validateImageValue } from '../utils/imageLite';
 
 const Ingredients: React.FC = () => {
   const { 
@@ -50,6 +50,14 @@ const Ingredients: React.FC = () => {
   const [importText, setImportText] = useState('');
   const [importRows, setImportRows] = useState<IngredientPreviewRow[]>([]);
   const [importMessage, setImportMessage] = useState('');
+
+  // Atalhos de foto no topo: enviar do aparelho ou colar link,
+  // abrindo o cadastro de novo insumo já com a foto escolhida.
+  const topPhotoRef = useRef<HTMLInputElement>(null);
+  const [showTopPhotoLink, setShowTopPhotoLink] = useState(false);
+  const [topPhotoLink, setTopPhotoLink] = useState('');
+  const [topPhotoError, setTopPhotoError] = useState('');
+  const [topPhotoBusy, setTopPhotoBusy] = useState(false);
 
   // Initial form state to ensure all fields are controlled, including the categoryId
   const [formData, setFormData] = useState<Partial<Ingredient>>({
@@ -167,7 +175,7 @@ const Ingredients: React.FC = () => {
     return !!key && (ingredients || []).some(i => i.id !== excludeId && normalizeName(i.name) === key);
   };
 
-  const openNewIngredient = (prefillName = '') => {
+  const openNewIngredient = (prefillName = '', prefillPhotoUrl = '') => {
     setEditingId(null);
     setFormData({
       name: prefillName,
@@ -177,9 +185,35 @@ const Ingredients: React.FC = () => {
       lossPercent: 0,
       isSubRecipe: false,
       ingredients: [],
-      categoryId: ''
+      categoryId: '',
+      photoUrl: prefillPhotoUrl
     });
     setIsModalOpen(true);
+  };
+
+  const handleTopPhotoFile = async (file?: File | null) => {
+    if (!file) return;
+    setTopPhotoBusy(true); setTopPhotoError('');
+    try {
+      const dataUrl = await compressImageFile(file);
+      openNewIngredient('', dataUrl);
+    } catch (e) {
+      setTopPhotoError(e instanceof Error ? e.message : 'Não consegui usar essa foto. Cole um link da imagem.');
+    } finally {
+      setTopPhotoBusy(false);
+      if (topPhotoRef.current) topPhotoRef.current.value = '';
+    }
+  };
+
+  const handleTopPhotoLink = () => {
+    const link = topPhotoLink.trim();
+    const check = validateImageValue(link);
+    if (!link || !check.ok) {
+      setTopPhotoError(check.message || 'Cole o link completo da imagem, começando com https://');
+      return;
+    }
+    setTopPhotoError(''); setShowTopPhotoLink(false); setTopPhotoLink('');
+    openNewIngredient('', link);
   };
 
   // Cadastro rápido: nome + preço do pacote + quantidade + unidade.
@@ -394,10 +428,36 @@ const Ingredients: React.FC = () => {
             <button 
                 onClick={() => setShowHelp(!showHelp)} 
                 className="text-gray-400 hover:text-brand-red transition-colors"
-                title="Ajuda"
+                title="Ajuda: como cadastrar insumos e sub-receitas"
             >
                 <HelpCircle size={20} />
             </button>
+            <span className="relative group inline-flex">
+              <button
+                  onClick={() => topPhotoRef.current?.click()}
+                  disabled={topPhotoBusy}
+                  className="bg-violet-600 hover:bg-violet-700 disabled:opacity-50 text-white p-2.5 rounded-xl transition shadow-sm cursor-pointer"
+                  aria-label="Enviar foto do insumo"
+              >
+                  <Camera size={18} />
+              </button>
+              <span className="pointer-events-none absolute left-1/2 -translate-x-1/2 top-full mt-2 z-30 w-56 rounded-xl bg-slate-900 text-white text-xs font-semibold leading-relaxed px-3 py-2 shadow-lg opacity-0 group-hover:opacity-100 transition-opacity">
+                Enviar foto: escolha a foto do insumo no seu aparelho. O cadastro abre já com ela, reduzida para não pesar.
+              </span>
+            </span>
+            <span className="relative group inline-flex">
+              <button
+                  onClick={() => { setShowTopPhotoLink(prev => !prev); setTopPhotoError(''); }}
+                  className="bg-violet-600 hover:bg-violet-700 text-white p-2.5 rounded-xl transition shadow-sm cursor-pointer"
+                  aria-label="Colar link da foto do insumo"
+              >
+                  <Link2 size={18} />
+              </button>
+              <span className="pointer-events-none absolute left-1/2 -translate-x-1/2 top-full mt-2 z-30 w-56 rounded-xl bg-slate-900 text-white text-xs font-semibold leading-relaxed px-3 py-2 shadow-lg opacity-0 group-hover:opacity-100 transition-opacity">
+                Colar link: cole o endereço de uma foto da internet. O cadastro abre já com ela e não ocupa espaço.
+              </span>
+            </span>
+            <input ref={topPhotoRef} type="file" accept="image/*" className="hidden" onChange={(e) => handleTopPhotoFile(e.target.files?.[0])} />
            </div>
            <p className="text-gray-500 text-sm">Gerencie matérias-primas, sub-receitas, classificações por categoria e custos reais.</p>
         </div>
@@ -429,6 +489,33 @@ const Ingredients: React.FC = () => {
             </button>
         </div>
       </div>
+
+      {(showTopPhotoLink || topPhotoError) && (
+        <div className="bg-white border border-violet-200 rounded-2xl p-3 sm:p-4 shadow-sm space-y-2">
+          {showTopPhotoLink && (
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input
+                type="url"
+                autoFocus
+                value={topPhotoLink}
+                onChange={(e) => setTopPhotoLink(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleTopPhotoLink(); } }}
+                placeholder="Cole aqui o link da foto do insumo (https://...)"
+                title="Endereço de uma imagem já publicada na internet. Link não ocupa espaço no banco de dados."
+                className="flex-1 bg-gray-50 border border-gray-300 text-gray-900 rounded-xl px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-violet-500"
+              />
+              <button
+                onClick={handleTopPhotoLink}
+                title="Abrir o cadastro de novo insumo já com esta foto"
+                className="bg-violet-600 hover:bg-violet-700 text-white px-5 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wide transition cursor-pointer"
+              >
+                Usar esta foto
+              </button>
+            </div>
+          )}
+          {topPhotoError && <p className="text-xs font-semibold text-red-600">{topPhotoError}</p>}
+        </div>
+      )}
 
       {/* Busca grande e visível no topo */}
       <div className="bg-white border border-gray-200 rounded-2xl p-3 sm:p-4 shadow-sm">
