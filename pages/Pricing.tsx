@@ -50,12 +50,12 @@ const ThHelp: React.FC<{
 );
 
 const PricingTableHeader: React.FC = () => (
-  <thead className="bg-gray-50 dark:bg-[#0f111a] text-gray-500 dark:text-gray-400 text-[10px] uppercase font-bold tracking-wider">
+  <thead className="bg-gray-50 text-gray-500 text-[10px] uppercase font-bold tracking-wider">
     <tr>
-      <th className="p-3 border-b border-gray-200 dark:border-gray-800 sticky top-0 left-0 z-40 bg-gray-50 dark:bg-[#0f111a] w-56 text-left shadow-[2px_0_5px_-2px_rgba(0,0,0,0.15)]">
+      <th className="p-3 border-b border-gray-200 sticky top-0 left-0 z-40 bg-gray-50 w-56 text-left shadow-[2px_0_5px_-2px_rgba(0,0,0,0.15)]">
         Produto
       </th>
-      <th className="p-3 border-b border-gray-200 dark:border-gray-800 text-center bg-gray-50 dark:bg-[#0f111a] w-24 sticky top-0 z-20">
+      <th className="p-3 border-b border-gray-200 text-center bg-gray-50 w-24 sticky top-0 z-20">
         <ThHelp
           label="CMV + Emb"
           testId="table-help-cmv"
@@ -63,7 +63,7 @@ const PricingTableHeader: React.FC = () => (
           helpText="Custo total dos ingredientes e embalagens da ficha técnica do produto."
         />
       </th>
-      <th className="p-3 border-b border-gray-200 dark:border-gray-800 text-center bg-gray-50 dark:bg-[#0f111a] w-20 sticky top-0 z-20">
+      <th className="p-3 border-b border-gray-200 text-center bg-gray-50 w-20 sticky top-0 z-20">
         <ThHelp
           label="CFI %"
           testId="table-help-cfi"
@@ -71,7 +71,7 @@ const PricingTableHeader: React.FC = () => (
           helpText="Percentual de Custos Fixos Integrados aplicados sobre o faturamento para cobrir despesas fixas e taxas do negócio."
         />
       </th>
-      <th className="p-3 border-b border-gray-200 dark:border-gray-800 text-center w-24 bg-gray-50 dark:bg-[#0f111a] sticky top-0 z-20">
+      <th className="p-3 border-b border-gray-200 text-center w-24 bg-gray-50 sticky top-0 z-20">
         <ThHelp
           label="Lucro %"
           testId="table-help-margin"
@@ -79,7 +79,7 @@ const PricingTableHeader: React.FC = () => (
           helpText="Margem de lucro líquido desejada que guia o cálculo dos preços sugeridos nos canais."
         />
       </th>
-      <th className="p-3 border-b border-gray-200 dark:border-gray-800 text-center w-32 bg-gray-200 dark:bg-[#1f2937] text-gray-900 dark:text-white border-x border-gray-300 dark:border-gray-700 sticky top-0 z-20">
+      <th className="p-3 border-b border-gray-200 text-center w-32 bg-gray-200 text-gray-900 border-x border-gray-300 sticky top-0 z-20">
         <ThHelp
           label="PV Loja"
           testId="table-help-pv-loja"
@@ -87,7 +87,7 @@ const PricingTableHeader: React.FC = () => (
           helpText="Preço sugerido na venda direta considerando CMV, CFI da Empresa e meta de lucro."
         />
       </th>
-      <th className="p-3 border-b border-red-100 dark:border-gray-800 bg-red-50 dark:bg-red-900/10 text-center border-l border-gray-200 dark:border-gray-800 w-20 text-red-900 dark:text-red-100 sticky top-0 z-20">
+      <th className="p-3 border-b border-red-100 bg-red-50 text-center border-l border-gray-200 w-20 text-red-900 sticky top-0 z-20">
         <ThHelp
           label="Ifood %"
           testId="table-help-ifood-fee"
@@ -95,7 +95,7 @@ const PricingTableHeader: React.FC = () => (
           helpText="Taxa base de comissão cobrada pelo iFood conforme o plano do produto."
         />
       </th>
-      <th className="p-3 border-b border-red-100 dark:border-gray-800 bg-red-50 dark:bg-red-900/10 text-center w-20 text-red-900 dark:text-red-100 sticky top-0 z-20">
+      <th className="p-3 border-b border-red-100 bg-red-50 text-center w-20 text-red-900 sticky top-0 z-20">
         <ThHelp
           label="Online %"
           testId="table-help-ifood-online"
@@ -103,7 +103,7 @@ const PricingTableHeader: React.FC = () => (
           helpText="Taxa adicional de pagamento via aplicativo ou carteira no iFood."
         />
       </th>
-      <th className="p-3 border-b border-red-100 dark:border-gray-800 bg-red-50 dark:bg-red-900/10 text-center w-20 text-red-900 dark:text-red-100 sticky top-0 z-20">
+      <th className="p-3 border-b border-red-100 bg-red-50 text-center w-20 text-red-900 sticky top-0 z-20">
         <ThHelp
           label="Antec. %"
           testId="table-help-ifood-antec"
@@ -111,7 +111,7 @@ const PricingTableHeader: React.FC = () => (
           helpText="Taxa extra aplicada quando há antecipação de repasse no iFood."
         />
       </th>
-      <th className="p-3 border-b border-red-100 dark:border-gray-800 bg-red-50 dark:bg-red-900/10 text-center w-24 text-red-900 dark:text-red-100 sticky top-0 z-20">
+      <th className="p-3 border-b border-red-100 bg-red-50 text-center w-24 text-red-900 sticky top-0 z-20">
         <ThHelp
           label="Entrega R$"
           testId="table-help-ifood-delivery"
@@ -119,7 +119,7 @@ const PricingTableHeader: React.FC = () => (
           helpText="Custo fixo de entrega repassado no preço sugerido do iFood."
         />
       </th>
-      <th className="p-3 border-b border-red-100 dark:border-gray-800 bg-red-50 dark:bg-red-900/10 text-center w-24 text-red-900 dark:text-red-100 sticky top-0 z-20">
+      <th className="p-3 border-b border-red-100 bg-red-50 text-center w-24 text-red-900 sticky top-0 z-20">
         <ThHelp
           label="Cupom R$"
           testId="table-help-ifood-coupon"
@@ -127,7 +127,7 @@ const PricingTableHeader: React.FC = () => (
           helpText="Desconto médio custeado pelo restaurante embutido no preço sugerido do iFood."
         />
       </th>
-      <th className="p-3 border-b border-red-200 dark:border-gray-800 bg-[#E53935] text-center text-white font-bold border-x border-red-300 dark:border-red-800 w-32 sticky top-0 z-20">
+      <th className="p-3 border-b border-red-200 bg-[#E53935] text-center text-white font-bold border-x border-red-300 w-32 sticky top-0 z-20">
         <div className="flex items-center justify-center gap-1">
           <IFoodLogo className="w-4 h-4 shrink-0" />
           <span>PV Ifood</span>
@@ -139,7 +139,7 @@ const PricingTableHeader: React.FC = () => (
           />
         </div>
       </th>
-      <th className="p-3 border-b border-purple-100 dark:border-gray-800 bg-purple-50 dark:bg-purple-900/10 text-center w-24 text-purple-900 dark:text-purple-100 sticky top-0 z-20">
+      <th className="p-3 border-b border-purple-100 bg-purple-50 text-center w-24 text-purple-900 sticky top-0 z-20">
         <ThHelp
           label="CI (R$)"
           testId="table-help-ifood-ci"
@@ -147,7 +147,7 @@ const PricingTableHeader: React.FC = () => (
           helpText="Valor de subsídio aplicado para calcular o preço sugerido da coluna PV CI no iFood."
         />
       </th>
-      <th className="p-3 border-b border-purple-200 dark:border-gray-800 bg-[#B71C1C] text-center text-white font-bold border-x border-purple-300 dark:border-purple-800 w-32 sticky top-0 z-20">
+      <th className="p-3 border-b border-purple-200 bg-[#B71C1C] text-center text-white font-bold border-x border-purple-300 w-32 sticky top-0 z-20">
         <div className="flex items-center justify-center gap-1">
           <IFoodLogo className="w-4 h-4 shrink-0 opacity-90" />
           <span>PV CI</span>
@@ -159,7 +159,7 @@ const PricingTableHeader: React.FC = () => (
           />
         </div>
       </th>
-      <th className="p-3 border-b border-yellow-105 dark:border-gray-800 bg-yellow-50 dark:bg-yellow-900/10 text-center w-20 text-yellow-900 dark:text-yellow-100 sticky top-0 z-20">
+      <th className="p-3 border-b border-yellow-105 bg-yellow-50 text-center w-20 text-yellow-900 sticky top-0 z-20">
         <ThHelp
           label="Taxa %"
           testId="table-help-food99-fee"
@@ -167,7 +167,7 @@ const PricingTableHeader: React.FC = () => (
           helpText="Comissão base da 99Food aplicada ao cálculo da tabela."
         />
       </th>
-      <th className="p-3 border-b border-yellow-105 dark:border-gray-800 bg-yellow-50 dark:bg-yellow-900/10 text-center w-20 text-yellow-900 dark:text-yellow-100 sticky top-0 z-20">
+      <th className="p-3 border-b border-yellow-105 bg-yellow-50 text-center w-20 text-yellow-900 sticky top-0 z-20">
         <ThHelp
           label="Online %"
           testId="table-help-food99-online"
@@ -175,7 +175,7 @@ const PricingTableHeader: React.FC = () => (
           helpText="Taxa de processamento online de pagamentos na 99Food."
         />
       </th>
-      <th className="p-3 border-b border-yellow-105 dark:border-gray-800 bg-yellow-50 dark:bg-yellow-900/10 text-center w-24 text-yellow-900 dark:text-yellow-100 sticky top-0 z-20">
+      <th className="p-3 border-b border-yellow-105 bg-yellow-50 text-center w-24 text-yellow-900 sticky top-0 z-20">
         <ThHelp
           label="Entrega R$"
           testId="table-help-food99-delivery"
@@ -183,7 +183,7 @@ const PricingTableHeader: React.FC = () => (
           helpText="Custo fixo de entrega usado na coluna base da 99Food."
         />
       </th>
-      <th className="p-3 border-b border-yellow-105 dark:border-gray-800 bg-yellow-50 dark:bg-yellow-900/10 text-center w-20 text-yellow-900 dark:text-yellow-100 sticky top-0 z-20">
+      <th className="p-3 border-b border-yellow-105 bg-yellow-50 text-center w-20 text-yellow-900 sticky top-0 z-20">
         <ThHelp
           label="Antec. %"
           testId="table-help-food99-antec"
@@ -191,7 +191,7 @@ const PricingTableHeader: React.FC = () => (
           helpText="Taxa de antecipação de repasse contratada na 99Food."
         />
       </th>
-      <th className="p-3 border-b border-yellow-105 dark:border-gray-800 bg-yellow-50 dark:bg-yellow-900/10 text-center w-24 text-yellow-900 dark:text-yellow-100 sticky top-0 z-20">
+      <th className="p-3 border-b border-yellow-105 bg-yellow-50 text-center w-24 text-yellow-900 sticky top-0 z-20">
         <ThHelp
           label="Cupom R$"
           testId="table-help-food99-coupon"
@@ -199,7 +199,7 @@ const PricingTableHeader: React.FC = () => (
           helpText="Desconto em R$ assumido pelo restaurante na precificação base da 99Food."
         />
       </th>
-      <th className="p-3 border-b border-yellow-200 dark:border-gray-800 bg-[#FBC02D] text-center text-white font-bold border-x border-yellow-300 dark:border-yellow-700 w-32 sticky top-0 z-20">
+      <th className="p-3 border-b border-yellow-200 bg-[#FBC02D] text-center text-white font-bold border-x border-yellow-300 w-32 sticky top-0 z-20">
         <div className="flex items-center justify-center gap-1 text-black">
           <Food99Logo className="w-4 h-4 shrink-0" />
           <span>PV 99Food</span>
@@ -211,7 +211,7 @@ const PricingTableHeader: React.FC = () => (
           />
         </div>
       </th>
-      <th className="p-3 border-b border-green-100 dark:border-gray-800 bg-green-50 dark:bg-green-900/10 text-center w-20 text-green-900 dark:text-green-100 sticky top-0 z-20">
+      <th className="p-3 border-b border-green-100 bg-green-50 text-center w-20 text-green-900 sticky top-0 z-20">
         <ThHelp
           label="Taxa %"
           testId="table-help-keeta-fee"
@@ -219,7 +219,7 @@ const PricingTableHeader: React.FC = () => (
           helpText="Comissão base da Keeta configurada para o produto."
         />
       </th>
-      <th className="p-3 border-b border-green-100 dark:border-gray-800 bg-green-50 dark:bg-green-900/10 text-center w-20 text-green-900 dark:text-green-100 sticky top-0 z-20">
+      <th className="p-3 border-b border-green-100 bg-green-50 text-center w-20 text-green-900 sticky top-0 z-20">
         <ThHelp
           label="Online %"
           testId="table-help-keeta-online"
@@ -227,7 +227,7 @@ const PricingTableHeader: React.FC = () => (
           helpText="Taxa de processamento online na Keeta."
         />
       </th>
-      <th className="p-3 border-b border-green-100 dark:border-gray-800 bg-green-50 dark:bg-green-900/10 text-center w-24 text-green-900 dark:text-green-100 sticky top-0 z-20">
+      <th className="p-3 border-b border-green-100 bg-green-50 text-center w-24 text-green-900 sticky top-0 z-20">
         <ThHelp
           label="Entrega R$"
           testId="table-help-keeta-delivery"
@@ -235,7 +235,7 @@ const PricingTableHeader: React.FC = () => (
           helpText="Custo fixo de entrega usado na tabela para a Keeta."
         />
       </th>
-      <th className="p-3 border-b border-green-100 dark:border-gray-800 bg-green-50 dark:bg-green-900/10 text-center w-20 text-green-900 dark:text-green-100 sticky top-0 z-20">
+      <th className="p-3 border-b border-green-100 bg-green-50 text-center w-20 text-green-900 sticky top-0 z-20">
         <ThHelp
           label="Antec. %"
           testId="table-help-keeta-antec"
@@ -243,7 +243,7 @@ const PricingTableHeader: React.FC = () => (
           helpText="Taxa de antecipação contratada na Keeta."
         />
       </th>
-      <th className="p-3 border-b border-green-100 dark:border-gray-800 bg-green-50 dark:bg-green-900/10 text-center w-24 text-green-900 dark:text-green-100 sticky top-0 z-20">
+      <th className="p-3 border-b border-green-100 bg-green-50 text-center w-24 text-green-900 sticky top-0 z-20">
         <ThHelp
           label="Cupom R$"
           testId="table-help-keeta-coupon"
@@ -251,7 +251,7 @@ const PricingTableHeader: React.FC = () => (
           helpText="Valor de cupom embutido no cálculo da tabela para a Keeta."
         />
       </th>
-      <th className="p-3 border-b border-green-200 dark:border-gray-800 bg-[#43A047] text-center text-white font-bold border-x border-green-300 dark:border-green-700 w-32 sticky top-0 z-20">
+      <th className="p-3 border-b border-green-200 bg-[#43A047] text-center text-white font-bold border-x border-green-300 w-32 sticky top-0 z-20">
         <div className="flex items-center justify-center gap-1">
           <KeetaLogo className="w-4 h-4 shrink-0" />
           <span>PV Keeta</span>
@@ -498,20 +498,20 @@ const Pricing: React.FC<PricingPageProps> = ({
     return (
       <div
         key={groupKey}
-        className="border border-gray-200 dark:border-gray-800 rounded-xl shadow-lg min-w-[2400px] bg-white dark:bg-gray-900"
+        className="border border-gray-200 rounded-xl shadow-lg min-w-[2400px] bg-white"
       >
-        <div className="bg-gray-100 dark:bg-[#1f2937] px-4 py-3 border-b border-gray-200 dark:border-gray-800 flex items-center gap-3 sticky left-0 z-50 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)]">
-          <h3 className="text-sm font-black text-gray-900 dark:text-white uppercase tracking-wider">
+        <div className="bg-gray-100 px-4 py-3 border-b border-gray-200 flex items-center gap-3 sticky left-0 z-50 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)]">
+          <h3 className="text-sm font-black text-gray-900 uppercase tracking-wider">
             {categoryTitle}
           </h3>
-          <span className="bg-gray-200 dark:bg-gray-800 text-gray-700 dark:text-gray-300 text-[10px] px-2 py-0.5 rounded-full font-bold tabular-nums">
+          <span className="bg-gray-200 text-gray-700 text-[10px] px-2 py-0.5 rounded-full font-bold tabular-nums">
             {groupItems.length} {groupItems.length === 1 ? 'ITEM' : 'ITENS'}
           </span>
         </div>
 
         <table className="w-full text-left border-collapse" style={{ tableLayout: 'fixed' }}>
           <PricingTableHeader />
-          <tbody className="divide-y divide-gray-100 dark:divide-gray-800 text-xs tabular-nums">
+          <tbody className="divide-y divide-gray-100 text-xs tabular-nums">
             {groupItems.map((product, pIndex) => {
               const cmv = getProductCMV(product);
               const snap = computeProductPricingSnapshot(
@@ -523,100 +523,100 @@ const Pricing: React.FC<PricingPageProps> = ({
 
               const isOdd = pIndex % 2 === 1;
               const rowBgClass = isOdd
-                ? 'bg-slate-100/60 dark:bg-slate-800/10 hover:bg-slate-200/50 dark:hover:bg-slate-800/25'
-                : 'bg-white dark:bg-gray-900/25 hover:bg-slate-50 dark:hover:bg-gray-800/25';
+                ? 'bg-slate-100/60 hover:bg-slate-200/50'
+                : 'bg-white hover:bg-slate-50';
               const stickyBgClass = isOdd
-                ? 'bg-[#f1f5f9] dark:bg-[#111320]'
-                : 'bg-white dark:bg-[#181a28]';
+                ? 'bg-[#f1f5f9]'
+                : 'bg-white';
 
               return (
                 <tr key={product.id} className={`${rowBgClass} transition group`}>
                   <td
-                    className={`p-3 font-bold text-gray-900 dark:text-white sticky left-0 z-20 ${stickyBgClass} border-r border-gray-200 dark:border-gray-800 group-hover:bg-gray-50 dark:group-hover:bg-gray-800 transition-colors text-left shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] whitespace-nowrap overflow-hidden text-ellipsis max-w-[224px]`}
+                    className={`p-3 font-bold text-gray-900 sticky left-0 z-20 ${stickyBgClass} border-r border-gray-200 group-hover:bg-gray-50 transition-colors text-left shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] whitespace-nowrap overflow-hidden text-ellipsis max-w-[224px]`}
                     title={product.name}
                   >
                     {product.name}
                   </td>
-                  <td className="p-3 text-gray-500 dark:text-gray-400 text-center font-mono bg-gray-50/20 dark:bg-gray-900/10">
+                  <td className="p-3 text-gray-500 text-center font-mono bg-gray-50/20">
                     {formatMoney(snap.cmv)}
                   </td>
-                  <td className="p-3 text-center text-gray-600 dark:text-gray-400 bg-gray-50/20 dark:bg-gray-900/10">
+                  <td className="p-3 text-center text-gray-600 bg-gray-50/20">
                     {formatPercent(totalCfiCost)}
                   </td>
-                  <td className="p-3 text-center bg-gray-50/20 dark:bg-gray-900/10">
+                  <td className="p-3 text-center bg-gray-50/20">
                     <TableNumberCellInput
                       ariaLabel={`${product.name} Lucro %`}
-                      className="bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-white w-14 py-1 text-center rounded focus:outline-none focus:ring-1 focus:ring-brand-red"
+                      className="bg-white border border-gray-300 text-gray-900 w-14 py-1 text-center rounded focus:outline-none focus:ring-1 focus:ring-brand-red"
                       value={snap.profitMargin}
                       onChangeValue={(val) => handleUpdatePricing(product.id, 'profitMargin', val)}
                     />
                   </td>
-                  <td className="p-3 text-center font-bold text-base text-gray-900 dark:text-white bg-gray-200/40 dark:bg-gray-800/30 border-x border-gray-300 dark:border-gray-700">
+                  <td className="p-3 text-center font-bold text-base text-gray-900 bg-gray-200/40 border-x border-gray-300">
                     {formatMoney(snap.storePrice)}
                   </td>
 
                   {/* iFood */}
-                  <td className="p-3 text-center bg-red-50/30 dark:bg-red-900/5 border-l border-gray-200 dark:border-gray-800">
+                  <td className="p-3 text-center bg-red-50/30 border-l border-gray-200">
                     <TableNumberCellInput
                       ariaLabel={`${product.name} iFood Taxa %`}
-                      className="w-10 bg-transparent text-gray-900 dark:text-gray-300 text-center outline-none border-b border-transparent hover:border-red-300 dark:hover:border-gray-600 focus:border-brand-red"
+                      className="w-10 bg-transparent text-gray-900 text-center outline-none border-b border-transparent hover:border-red-300 focus:border-brand-red"
                       value={snap.ifood.fee}
                       onChangeValue={(val) => handleUpdatePricing(product.id, 'ifood.fee', val)}
                     />
                   </td>
-                  <td className="p-3 text-center bg-red-50/30 dark:bg-red-900/5">
+                  <td className="p-3 text-center bg-red-50/30">
                     <TableNumberCellInput
                       ariaLabel={`${product.name} iFood Online %`}
-                      className="w-10 bg-transparent text-gray-900 dark:text-gray-300 text-center outline-none border-b border-transparent hover:border-red-300 dark:hover:border-gray-600 focus:border-brand-red"
+                      className="w-10 bg-transparent text-gray-900 text-center outline-none border-b border-transparent hover:border-red-300 focus:border-brand-red"
                       value={snap.ifood.onlinePayment}
                       onChangeValue={(val) =>
                         handleUpdatePricing(product.id, 'ifood.onlinePayment', val)
                       }
                     />
                   </td>
-                  <td className="p-3 text-center bg-red-50/30 dark:bg-red-900/5">
+                  <td className="p-3 text-center bg-red-50/30">
                     <TableNumberCellInput
                       ariaLabel={`${product.name} iFood Antecipação %`}
-                      className="w-10 bg-transparent text-gray-900 dark:text-gray-300 text-center outline-none border-b border-transparent hover:border-red-300 dark:hover:border-gray-600 focus:border-brand-red"
+                      className="w-10 bg-transparent text-gray-900 text-center outline-none border-b border-transparent hover:border-red-300 focus:border-brand-red"
                       value={snap.ifood.anticipation}
                       onChangeValue={(val) =>
                         handleUpdatePricing(product.id, 'ifood.anticipation', val)
                       }
                     />
                   </td>
-                  <td className="p-3 text-center bg-red-50/30 dark:bg-red-900/5">
+                  <td className="p-3 text-center bg-red-50/30">
                     <TableNumberCellInput
                       ariaLabel={`${product.name} iFood Entrega R$`}
-                      className="w-12 bg-transparent text-gray-900 dark:text-gray-300 text-center outline-none border-b border-transparent hover:border-red-300 dark:hover:border-gray-600 focus:border-brand-red"
+                      className="w-12 bg-transparent text-gray-900 text-center outline-none border-b border-transparent hover:border-red-300 focus:border-brand-red"
                       value={snap.ifood.delivery}
                       onChangeValue={(val) =>
                         handleUpdatePricing(product.id, 'ifood.delivery', val)
                       }
                     />
                   </td>
-                  <td className="p-3 text-center bg-red-50/30 dark:bg-red-900/5">
+                  <td className="p-3 text-center bg-red-50/30">
                     <TableNumberCellInput
                       ariaLabel={`${product.name} iFood Cupom R$`}
-                      className="w-12 bg-transparent text-gray-900 dark:text-gray-300 text-center outline-none border-b border-transparent hover:border-red-300 dark:hover:border-gray-600 focus:border-brand-red"
+                      className="w-12 bg-transparent text-gray-900 text-center outline-none border-b border-transparent hover:border-red-300 focus:border-brand-red"
                       value={snap.ifood.coupon}
                       onChangeValue={(val) => handleUpdatePricing(product.id, 'ifood.coupon', val)}
                     />
                   </td>
-                  <td className="p-3 text-center font-bold text-base text-white bg-[#E53935] border-x border-red-300 dark:border-red-800">
+                  <td className="p-3 text-center font-bold text-base text-white bg-[#E53935] border-x border-red-300">
                     <div className="flex items-center justify-center gap-1.5">
                       <IFoodLogo className="w-4 h-4 shrink-0 brightness-110" />
                       <span>{formatMoney(snap.ifood.price)}</span>
                     </div>
                   </td>
-                  <td className="p-3 text-center bg-purple-50/30 dark:bg-purple-900/5">
+                  <td className="p-3 text-center bg-purple-50/30">
                     <TableNumberCellInput
                       ariaLabel={`${product.name} iFood CI R$`}
-                      className="w-12 bg-transparent text-gray-900 dark:text-gray-300 text-center outline-none border-b border-transparent hover:border-purple-300 dark:hover:border-gray-600 focus:border-purple-500"
+                      className="w-12 bg-transparent text-gray-900 text-center outline-none border-b border-transparent hover:border-purple-300 focus:border-purple-500"
                       value={snap.ifood.ciValue}
                       onChangeValue={(val) => handleUpdatePricing(product.id, 'ifood.ciValue', val)}
                     />
                   </td>
-                  <td className="p-3 text-center font-bold text-base text-white bg-[#B71C1C] border-x border-purple-300 dark:border-purple-800">
+                  <td className="p-3 text-center font-bold text-base text-white bg-[#B71C1C] border-x border-purple-300">
                     <div className="flex items-center justify-center gap-1.5">
                       <IFoodLogo className="w-4 h-4 shrink-0 brightness-110 opacity-90" />
                       <span>{formatMoney(snap.ifood.ciPrice)}</span>
@@ -624,53 +624,53 @@ const Pricing: React.FC<PricingPageProps> = ({
                   </td>
 
                   {/* 99Food */}
-                  <td className="p-3 text-center bg-yellow-50/30 dark:bg-yellow-900/5">
+                  <td className="p-3 text-center bg-yellow-50/30">
                     <TableNumberCellInput
                       ariaLabel={`${product.name} 99Food Taxa %`}
-                      className="w-10 bg-transparent text-gray-900 dark:text-gray-300 text-center outline-none border-b border-transparent hover:border-yellow-300 dark:hover:border-gray-600 focus:border-yellow-500"
+                      className="w-10 bg-transparent text-gray-900 text-center outline-none border-b border-transparent hover:border-yellow-300 focus:border-yellow-500"
                       value={snap.food99.fee}
                       onChangeValue={(val) => handleUpdatePricing(product.id, 'food99.fee', val)}
                     />
                   </td>
-                  <td className="p-3 text-center bg-yellow-50/30 dark:bg-yellow-900/5">
+                  <td className="p-3 text-center bg-yellow-50/30">
                     <TableNumberCellInput
                       ariaLabel={`${product.name} 99Food Online %`}
-                      className="w-10 bg-transparent text-gray-900 dark:text-gray-300 text-center outline-none border-b border-transparent hover:border-yellow-300 dark:hover:border-gray-600 focus:border-yellow-500"
+                      className="w-10 bg-transparent text-gray-900 text-center outline-none border-b border-transparent hover:border-yellow-300 focus:border-yellow-500"
                       value={snap.food99.onlinePayment}
                       onChangeValue={(val) =>
                         handleUpdatePricing(product.id, 'food99.onlinePayment', val)
                       }
                     />
                   </td>
-                  <td className="p-3 text-center bg-yellow-50/30 dark:bg-yellow-900/5">
+                  <td className="p-3 text-center bg-yellow-50/30">
                     <TableNumberCellInput
                       ariaLabel={`${product.name} 99Food Entrega R$`}
-                      className="w-12 bg-transparent text-gray-900 dark:text-gray-300 text-center outline-none border-b border-transparent hover:border-yellow-300 dark:hover:border-gray-600 focus:border-yellow-500"
+                      className="w-12 bg-transparent text-gray-900 text-center outline-none border-b border-transparent hover:border-yellow-300 focus:border-yellow-500"
                       value={snap.food99.delivery}
                       onChangeValue={(val) =>
                         handleUpdatePricing(product.id, 'food99.delivery', val)
                       }
                     />
                   </td>
-                  <td className="p-3 text-center bg-yellow-50/30 dark:bg-yellow-900/5">
+                  <td className="p-3 text-center bg-yellow-50/30">
                     <TableNumberCellInput
                       ariaLabel={`${product.name} 99Food Antecipação %`}
-                      className="w-10 bg-transparent text-gray-900 dark:text-gray-300 text-center outline-none border-b border-transparent hover:border-yellow-300 dark:hover:border-gray-600 focus:border-yellow-500"
+                      className="w-10 bg-transparent text-gray-900 text-center outline-none border-b border-transparent hover:border-yellow-300 focus:border-yellow-500"
                       value={snap.food99.anticipation}
                       onChangeValue={(val) =>
                         handleUpdatePricing(product.id, 'food99.anticipation', val)
                       }
                     />
                   </td>
-                  <td className="p-3 text-center bg-yellow-50/30 dark:bg-yellow-900/5">
+                  <td className="p-3 text-center bg-yellow-50/30">
                     <TableNumberCellInput
                       ariaLabel={`${product.name} 99Food Cupom R$`}
-                      className="w-12 bg-transparent text-gray-900 dark:text-gray-300 text-center outline-none border-b border-transparent hover:border-yellow-300 dark:hover:border-gray-600 focus:border-yellow-500"
+                      className="w-12 bg-transparent text-gray-900 text-center outline-none border-b border-transparent hover:border-yellow-300 focus:border-yellow-500"
                       value={snap.food99.coupon}
                       onChangeValue={(val) => handleUpdatePricing(product.id, 'food99.coupon', val)}
                     />
                   </td>
-                  <td className="p-3 text-center font-bold text-base text-white bg-[#FBC02D] border-x border-yellow-300 dark:border-yellow-700">
+                  <td className="p-3 text-center font-bold text-base text-white bg-[#FBC02D] border-x border-yellow-300">
                     <div className="flex items-center justify-center gap-1.5 text-black">
                       <Food99Logo className="w-4 h-4 shrink-0" />
                       <span>{formatMoney(snap.food99.price)}</span>
@@ -678,51 +678,51 @@ const Pricing: React.FC<PricingPageProps> = ({
                   </td>
 
                   {/* Keeta */}
-                  <td className="p-3 text-center bg-green-50/30 dark:bg-green-900/5">
+                  <td className="p-3 text-center bg-green-50/30">
                     <TableNumberCellInput
                       ariaLabel={`${product.name} Keeta Taxa %`}
-                      className="w-10 bg-transparent text-gray-900 dark:text-gray-300 text-center outline-none border-b border-transparent hover:border-green-300 dark:hover:border-gray-600 focus:border-green-500"
+                      className="w-10 bg-transparent text-gray-900 text-center outline-none border-b border-transparent hover:border-green-300 focus:border-green-500"
                       value={snap.keeta.fee}
                       onChangeValue={(val) => handleUpdatePricing(product.id, 'keeta.fee', val)}
                     />
                   </td>
-                  <td className="p-3 text-center bg-green-50/30 dark:bg-green-900/5">
+                  <td className="p-3 text-center bg-green-50/30">
                     <TableNumberCellInput
                       ariaLabel={`${product.name} Keeta Online %`}
-                      className="w-10 bg-transparent text-gray-900 dark:text-gray-300 text-center outline-none border-b border-transparent hover:border-green-300 dark:hover:border-gray-600 focus:border-green-500"
+                      className="w-10 bg-transparent text-gray-900 text-center outline-none border-b border-transparent hover:border-green-300 focus:border-green-500"
                       value={snap.keeta.onlinePayment}
                       onChangeValue={(val) =>
                         handleUpdatePricing(product.id, 'keeta.onlinePayment', val)
                       }
                     />
                   </td>
-                  <td className="p-3 text-center bg-green-50/30 dark:bg-green-900/5">
+                  <td className="p-3 text-center bg-green-50/30">
                     <TableNumberCellInput
                       ariaLabel={`${product.name} Keeta Entrega R$`}
-                      className="w-12 bg-transparent text-gray-900 dark:text-gray-300 text-center outline-none border-b border-transparent hover:border-green-300 dark:hover:border-gray-600 focus:border-green-500"
+                      className="w-12 bg-transparent text-gray-900 text-center outline-none border-b border-transparent hover:border-green-300 focus:border-green-500"
                       value={snap.keeta.delivery}
                       onChangeValue={(val) => handleUpdatePricing(product.id, 'keeta.delivery', val)}
                     />
                   </td>
-                  <td className="p-3 text-center bg-green-50/30 dark:bg-green-900/5">
+                  <td className="p-3 text-center bg-green-50/30">
                     <TableNumberCellInput
                       ariaLabel={`${product.name} Keeta Antecipação %`}
-                      className="w-10 bg-transparent text-gray-900 dark:text-gray-300 text-center outline-none border-b border-transparent hover:border-green-300 dark:hover:border-gray-600 focus:border-green-500"
+                      className="w-10 bg-transparent text-gray-900 text-center outline-none border-b border-transparent hover:border-green-300 focus:border-green-500"
                       value={snap.keeta.anticipation}
                       onChangeValue={(val) =>
                         handleUpdatePricing(product.id, 'keeta.anticipation', val)
                       }
                     />
                   </td>
-                  <td className="p-3 text-center bg-green-50/30 dark:bg-green-900/5">
+                  <td className="p-3 text-center bg-green-50/30">
                     <TableNumberCellInput
                       ariaLabel={`${product.name} Keeta Cupom R$`}
-                      className="w-12 bg-transparent text-gray-900 dark:text-gray-300 text-center outline-none border-b border-transparent hover:border-green-300 dark:hover:border-gray-600 focus:border-green-500"
+                      className="w-12 bg-transparent text-gray-900 text-center outline-none border-b border-transparent hover:border-green-300 focus:border-green-500"
                       value={snap.keeta.coupon}
                       onChangeValue={(val) => handleUpdatePricing(product.id, 'keeta.coupon', val)}
                     />
                   </td>
-                  <td className="p-3 text-center font-bold text-base text-white bg-[#43A047] border-x border-green-300 dark:border-green-700">
+                  <td className="p-3 text-center font-bold text-base text-white bg-[#43A047] border-x border-green-300">
                     <div className="flex items-center justify-center gap-1.5">
                       <KeetaLogo className="w-4 h-4 shrink-0" />
                       <span>{formatMoney(snap.keeta.price)}</span>
@@ -743,7 +743,7 @@ const Pricing: React.FC<PricingPageProps> = ({
       <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <h2 className="text-3xl font-bold text-gray-900 dark:text-white uppercase tracking-tight">
+            <h2 className="text-3xl font-bold text-gray-900 uppercase tracking-tight">
               Precificação
             </h2>
             <button
@@ -756,7 +756,7 @@ const Pricing: React.FC<PricingPageProps> = ({
               <HelpCircle size={20} />
             </button>
           </div>
-          <p className="text-gray-500 dark:text-gray-400 mt-1">
+          <p className="text-gray-500 mt-1">
             Sugestão de preços baseada no seu CMV, CFI da Empresa e metas de lucro por canal.
           </p>
         </div>
@@ -765,7 +765,7 @@ const Pricing: React.FC<PricingPageProps> = ({
           {/* View Mode Switcher (Produtos) */}
           {currentSection === 'products' && (
             <div
-              className="inline-flex items-center p-1 rounded-xl bg-gray-100 dark:bg-gray-900 border border-gray-200 dark:border-gray-800"
+              className="inline-flex items-center p-1 rounded-xl bg-gray-100 border border-gray-200"
               role="tablist"
               aria-label="Modo de visualização da precificação"
             >
@@ -776,8 +776,8 @@ const Pricing: React.FC<PricingPageProps> = ({
                 onClick={() => setViewMode('product')}
                 className={`px-3.5 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all cursor-pointer ${
                   viewMode === 'product'
-                    ? 'bg-white dark:bg-gray-800 text-gray-900 dark:text-white shadow-sm'
-                    : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
+                    ? 'bg-white text-gray-900 shadow-sm'
+                    : 'text-gray-600 hover:text-gray-900'
                 }`}
               >
                 <LayoutGrid size={15} className={viewMode === 'product' ? 'text-brand-red' : ''} />
@@ -790,8 +790,8 @@ const Pricing: React.FC<PricingPageProps> = ({
                 onClick={() => setViewMode('table')}
                 className={`px-3.5 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all cursor-pointer ${
                   viewMode === 'table'
-                    ? 'bg-white dark:bg-gray-800 text-gray-900 dark:text-white shadow-sm'
-                    : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
+                    ? 'bg-white text-gray-900 shadow-sm'
+                    : 'text-gray-600 hover:text-gray-900'
                 }`}
               >
                 <Table2 size={15} className={viewMode === 'table' ? 'text-brand-red' : ''} />
@@ -805,9 +805,9 @@ const Pricing: React.FC<PricingPageProps> = ({
               type="button"
               data-testid="pricing-open-global-config"
               onClick={() => setShowGlobalConfigModal(true)}
-              className="px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 hover:bg-gray-50 dark:hover:bg-gray-800 text-xs font-bold text-gray-700 dark:text-gray-200 flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-sm transition-colors cursor-pointer"
+              className="px-3.5 py-2.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-bold text-gray-700 flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-sm transition-colors cursor-pointer"
             >
-              <Settings size={15} className="text-gray-500 dark:text-gray-400" />
+              <Settings size={15} className="text-gray-500" />
               <span>Taxas Globais</span>
             </button>
             <ContextualHelp
@@ -848,7 +848,7 @@ const Pricing: React.FC<PricingPageProps> = ({
             </span>
           </button>
 
-          <div className="bg-white dark:bg-gray-900 px-3.5 py-2 rounded-xl border border-gray-200 dark:border-gray-800 text-sm flex items-center gap-3 shadow-sm">
+          <div className="bg-white px-3.5 py-2 rounded-xl border border-gray-200 text-sm flex items-center gap-3 shadow-sm">
             <div>
               <span className="block text-[10px] text-gray-500 uppercase font-bold">
                 CFI Total (Fixo+Var)
@@ -862,7 +862,7 @@ const Pricing: React.FC<PricingPageProps> = ({
       </div>
 
       {/* Navegação Interna Unificada: Produtos | Combos */}
-      <div className="flex items-center justify-between border-b border-gray-200 dark:border-gray-800 gap-4">
+      <div className="flex items-center justify-between border-b border-gray-200 gap-4">
         <div
           className="flex items-center gap-6"
           role="tablist"
@@ -877,7 +877,7 @@ const Pricing: React.FC<PricingPageProps> = ({
             className={`pb-3.5 px-1.5 text-sm font-bold uppercase tracking-wider flex items-center gap-2 transition-all relative cursor-pointer ${
               currentSection === 'products'
                 ? 'text-brand-red'
-                : 'text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200'
+                : 'text-gray-500 hover:text-gray-800'
             }`}
           >
             <Package size={16} />
@@ -896,7 +896,7 @@ const Pricing: React.FC<PricingPageProps> = ({
             className={`pb-3.5 px-1.5 text-sm font-bold uppercase tracking-wider flex items-center gap-2 transition-all relative cursor-pointer ${
               currentSection === 'combos'
                 ? 'text-brand-red'
-                : 'text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200'
+                : 'text-gray-500 hover:text-gray-800'
             }`}
           >
             <ShoppingBag size={16} />
@@ -917,7 +917,7 @@ const Pricing: React.FC<PricingPageProps> = ({
       </div>
 
       {showHelp && (
-        <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-500/30 p-4 rounded-xl relative animate-fade-in shadow-sm">
+        <div className="bg-blue-50 border border-blue-200 p-4 rounded-xl relative animate-fade-in shadow-sm">
           <button
             type="button"
             onClick={() => setShowHelp(false)}
@@ -926,10 +926,10 @@ const Pricing: React.FC<PricingPageProps> = ({
           >
             <X size={16} />
           </button>
-          <h4 className="font-bold text-blue-700 dark:text-blue-300 mb-1.5">
+          <h4 className="font-bold text-blue-700 mb-1.5">
             Como usar esta tela?
           </h4>
-          <p className="text-sm text-blue-800 dark:text-blue-200 leading-relaxed">
+          <p className="text-sm text-blue-800 leading-relaxed">
             Em <strong>Produtos</strong>, você alterna entre a <strong>Visão por Produto</strong> e a <strong>Visão em Tabela</strong> (incluindo ajustes em lote). Em <strong>Combos</strong>, você monta combinações fixas, escolha livre ou turbinadas e abre o simulador oficial dos 5 canais. Em <strong>Taxas Globais</strong>, centraliza as taxas dos aplicativos e as margens padrão para novos cadastros.
           </p>
         </div>
@@ -968,22 +968,22 @@ const Pricing: React.FC<PricingPageProps> = ({
       {currentSection === 'products' && viewMode === 'table' && (
         <div className="space-y-6">
           {/* CARD DE AJUSTE MASSIVO DE COLUNAS */}
-          <div className="bg-gradient-to-r from-purple-900/5 via-brand-red-[2%] to-purple-900/5 dark:from-purple-950/10 dark:via-red-950/5 dark:to-purple-950/10 border border-purple-200/40 dark:border-purple-800/20 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
+          <div className="bg-gradient-to-r from-purple-900/5 via-brand-red-[2%] to-purple-900/5 border border-purple-200/40 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
               <div className="space-y-1">
-                <h3 className="text-xs font-black text-purple-900 dark:text-purple-300 uppercase tracking-widest flex items-center gap-2">
+                <h3 className="text-xs font-black text-purple-900 uppercase tracking-widest flex items-center gap-2">
                   <Sparkles
                     size={16}
-                    className="text-purple-600 dark:text-purple-400 animate-pulse shrink-0"
+                    className="text-purple-600 animate-pulse shrink-0"
                   />
                   Ajuste em Massa (Colunas Completas)
                 </h3>
-                <p className="text-xs text-slate-600 dark:text-gray-400 leading-relaxed">
+                <p className="text-xs text-slate-600 leading-relaxed">
                   Deseja alterar um percentual de lucro ou uma taxa de entrega de todos os lanches simultaneamente? Basta selecionar o campo, preencher o novo valor e clicar no botão.
                 </p>
               </div>
               {bulkStatusMsg && (
-                <span className="bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/30 px-3.5 py-1.5 rounded-xl text-[10px] font-black leading-tight animate-fade-in uppercase tracking-wider shadow-sm shrink-0">
+                <span className="bg-emerald-100 text-emerald-700 border border-emerald-200 px-3.5 py-1.5 rounded-xl text-[10px] font-black leading-tight animate-fade-in uppercase tracking-wider shadow-sm shrink-0">
                   ✓ {bulkStatusMsg}
                 </span>
               )}
@@ -992,7 +992,7 @@ const Pricing: React.FC<PricingPageProps> = ({
             <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
               <div className="md:col-span-5 space-y-1">
                 <div className="flex items-center gap-1 px-0.5">
-                  <label className="text-[9px] uppercase font-bold tracking-wider text-gray-500 dark:text-gray-400">
+                  <label className="text-[9px] uppercase font-bold tracking-wider text-gray-500">
                     Coluna para Alteração
                   </label>
                   <ContextualHelp
@@ -1004,7 +1004,7 @@ const Pricing: React.FC<PricingPageProps> = ({
                 <select
                   value={selectedBulkKey}
                   onChange={(e) => setSelectedBulkKey(e.target.value)}
-                  className="w-full bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 text-gray-900 dark:text-white rounded-xl px-4 py-3 text-xs focus:ring-2 focus:ring-purple-500 outline-none font-bold uppercase cursor-pointer"
+                  className="w-full bg-white border border-gray-200 text-gray-900 rounded-xl px-4 py-3 text-xs focus:ring-2 focus:ring-purple-500 outline-none font-bold uppercase cursor-pointer"
                 >
                   {bulkColumnsList.map((col) => (
                     <option key={col.key} value={col.key}>
@@ -1016,7 +1016,7 @@ const Pricing: React.FC<PricingPageProps> = ({
 
               <div className="md:col-span-3 space-y-1">
                 <div className="flex items-center gap-1 px-0.5">
-                  <label className="text-[9px] uppercase font-bold tracking-wider text-gray-500 dark:text-gray-400">
+                  <label className="text-[9px] uppercase font-bold tracking-wider text-gray-500">
                     Novo Valor ({bulkColumnsList.find((c) => c.key === selectedBulkKey)?.unit})
                   </label>
                   <ContextualHelp
@@ -1037,7 +1037,7 @@ const Pricing: React.FC<PricingPageProps> = ({
                     placeholder="Ex: 12 ou 0"
                     value={bulkValString}
                     onChange={(e) => setBulkValString(e.target.value)}
-                    className={`w-full bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 text-gray-900 dark:text-white rounded-xl ${
+                    className={`w-full bg-white border border-gray-200 text-gray-900 rounded-xl ${
                       bulkColumnsList.find((c) => c.key === selectedBulkKey)?.unit === 'R$'
                         ? 'pl-9'
                         : 'pl-4'
@@ -1056,8 +1056,8 @@ const Pricing: React.FC<PricingPageProps> = ({
                   disabled={!bulkValString}
                   className={`flex-1 uppercase text-[10px] font-black tracking-widest py-3.5 px-4 rounded-xl flex items-center justify-center gap-2 transition duration-200 border shadow-sm ${
                     bulkValString
-                      ? 'bg-purple-600 dark:bg-purple-700 hover:bg-purple-700 dark:hover:bg-purple-600 hover:border-purple-700 text-white border-transparent cursor-pointer'
-                      : 'bg-gray-100 dark:bg-gray-800 text-gray-400 border-gray-200 dark:border-gray-800 cursor-not-allowed'
+                      ? 'bg-purple-600 hover:bg-purple-700 hover:border-purple-700 text-white border-transparent cursor-pointer'
+                      : 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
                   }`}
                 >
                   <Calculator size={14} />
@@ -1072,21 +1072,21 @@ const Pricing: React.FC<PricingPageProps> = ({
             </div>
 
             {bulkErrorMsg && (
-              <div className="p-3 bg-red-100 border border-red-200 text-red-700 dark:bg-red-950/20 dark:border-red-900/30 dark:text-red-400 rounded-xl text-[11px] font-bold flex items-center gap-2 animate-fade-in">
+              <div className="p-3 bg-red-100 border border-red-200 text-red-700 rounded-xl text-[11px] font-bold flex items-center gap-2 animate-fade-in">
                 <AlertTriangle size={14} className="shrink-0" />
                 <span>{bulkErrorMsg}</span>
               </div>
             )}
 
-            <div className="p-3 bg-amber-50 dark:bg-amber-950/20 rounded-xl border border-amber-200/50 dark:border-amber-900/20 text-amber-800 dark:text-amber-400 text-[10px] leading-relaxed flex items-start gap-2">
-              <Info size={14} className="shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+            <div className="p-3 bg-amber-50 rounded-xl border border-amber-200/50 text-amber-800 text-[10px] leading-relaxed flex items-start gap-2">
+              <Info size={14} className="shrink-0 mt-0.5 text-amber-600" />
               <span>
                 <strong>Autonomia Total:</strong> Isso atualiza a coluna inteira para os produtos em lote. A qualquer momento, você ainda pode clicar diretamente nas caixas da tabela de preços abaixo e digitar valores específicos para qualquer produto individualmente!
               </span>
             </div>
           </div>
 
-          <div className="md:hidden flex items-center gap-2 justify-center bg-brand-red/5 dark:bg-brand-red/10 border border-brand-red/10 dark:border-brand-red/20 text-brand-red dark:text-red-400 py-2 px-3 rounded-lg text-[11px] font-bold select-none shadow-sm mb-3">
+          <div className="md:hidden flex items-center gap-2 justify-center bg-brand-red/5 border border-brand-red/10 text-brand-red py-2 px-3 rounded-lg text-[11px] font-bold select-none shadow-sm mb-3">
             <span className="animate-bounce">↔</span>
             <span>DESLIZE AS TABELAS PARA A DIREITA PARA COMPARAR OS CANAIS DE VENDA</span>
           </div>
@@ -1128,22 +1128,22 @@ const Pricing: React.FC<PricingPageProps> = ({
       {/* MODAL DE CONFIRMAÇÃO DE AJUSTE MASSIVO */}
       {showBulkConfirmModal && (
         <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-fade-in">
-          <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl w-full max-w-md shadow-2xl p-6 space-y-4 text-left">
+          <div className="bg-white border border-gray-200 rounded-2xl w-full max-w-lg shadow-2xl p-6 space-y-4 text-left">
             <div className="flex items-start gap-3">
-              <span className="p-2.5 bg-purple-50 dark:bg-purple-950/50 text-purple-600 dark:text-purple-400 rounded-xl shrink-0">
+              <span className="p-2.5 bg-purple-50 text-purple-600 rounded-xl shrink-0">
                 <Sparkles size={20} />
               </span>
               <div className="space-y-1">
-                <h3 className="text-sm font-black text-gray-950 dark:text-white uppercase tracking-wider">
+                <h3 className="text-sm font-black text-gray-950 uppercase tracking-wider">
                   Confirmar Alteração em Lote
                 </h3>
-                <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
+                <p className="text-xs text-gray-500 leading-relaxed">
                   Deseja mesmo alterar a coluna{' '}
-                  <strong className="text-purple-600 dark:text-purple-400 font-bold font-sans">
+                  <strong className="text-purple-600 font-bold font-sans">
                     "{bulkColumnsList.find((c) => c.key === selectedBulkKey)?.label || 'selecionada'}"
                   </strong>{' '}
                   para o valor{' '}
-                  <strong className="text-gray-900 dark:text-white font-mono">
+                  <strong className="text-gray-900 font-mono">
                     {parseFloat(bulkValString)}
                     {bulkColumnsList.find((c) => c.key === selectedBulkKey)?.unit}
                   </strong>
@@ -1152,17 +1152,17 @@ const Pricing: React.FC<PricingPageProps> = ({
               </div>
             </div>
 
-            <div className="p-4 bg-amber-50 dark:bg-amber-950/20 rounded-xl border border-amber-200/50 dark:border-amber-900/10 space-y-2">
-              <h4 className="text-[10px] font-black uppercase text-amber-800 dark:text-amber-400 tracking-wider flex items-center gap-1.5 font-sans">
-                <AlertTriangle size={14} className="text-amber-600 dark:text-amber-400 shrink-0" />
+            <div className="p-4 bg-amber-50 rounded-xl border border-amber-200/50 space-y-2">
+              <h4 className="text-[10px] font-black uppercase text-amber-800 tracking-wider flex items-center gap-1.5 font-sans">
+                <AlertTriangle size={14} className="text-amber-600 shrink-0" />
                 Aviso Importante
               </h4>
-              <p className="text-[11px] leading-relaxed text-amber-700 dark:text-amber-300 font-sans">
+              <p className="text-[11px] leading-relaxed text-amber-700 font-sans">
                 Esta ação irá alterar o valor de <strong className="font-bold">TODOS</strong> os{' '}
                 {sortedProducts.length || 0} lanches e produtos cadastrados no sistema de forma
                 simultânea.
               </p>
-              <p className="text-[10px] leading-relaxed text-amber-600/80 dark:text-amber-400/80 font-sans">
+              <p className="text-[10px] leading-relaxed text-amber-600/80 font-sans">
                 *Você ainda pode ajustar linhas específicas manualmente na tabela de preços se precisar de exceções.
               </p>
             </div>
@@ -1171,14 +1171,14 @@ const Pricing: React.FC<PricingPageProps> = ({
               <button
                 type="button"
                 onClick={() => setShowBulkConfirmModal(false)}
-                className="flex-1 py-3 px-4 bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 font-bold rounded-xl text-xs uppercase tracking-wide transition cursor-pointer"
+                className="flex-1 py-3 px-4 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold rounded-xl text-xs uppercase tracking-wide transition cursor-pointer"
               >
                 Cancelar
               </button>
               <button
                 type="button"
                 onClick={handleConfirmBulkUpdate}
-                className="flex-1 py-3 px-4 bg-purple-600 hover:bg-purple-700 dark:bg-purple-700 dark:hover:bg-purple-600 text-white font-bold rounded-xl text-xs uppercase tracking-wide shadow-md shadow-purple-500/10 hover:shadow-lg transition cursor-pointer"
+                className="flex-1 py-3 px-4 bg-purple-600 hover:bg-purple-700 text-white font-bold rounded-xl text-xs uppercase tracking-wide shadow-md shadow-purple-500/10 hover:shadow-lg transition cursor-pointer"
               >
                 Confirmar e Aplicar
               </button>

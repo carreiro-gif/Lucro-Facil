@@ -374,17 +374,17 @@ const Dashboard: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-3xl font-bold text-gray-900 dark:text-white uppercase mb-1">Dashboard</h2>
-          <p className="text-gray-500 dark:text-gray-400">Radiografia completa da saúde financeira da sua loja.</p>
+          <h2 className="text-3xl font-bold text-gray-900 uppercase mb-1">Dashboard</h2>
+          <p className="text-gray-500">Radiografia completa da saúde financeira da sua loja.</p>
         </div>
 
         {/* Seletor de Mês e Ano do Dashboard */}
-        <div className="flex flex-wrap items-center gap-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 p-1.5 rounded-xl shadow-sm">
+        <div className="flex flex-wrap items-center gap-2 bg-white border border-gray-200 p-1.5 rounded-xl shadow-sm">
           <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider pl-2 flex items-center gap-1.5">
             <Calendar size={14} className="text-brand-yellow" />
             Mês:
           </span>
-          <div className="flex items-center bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg px-2 py-1">
+          <div className="flex items-center bg-gray-50 border border-gray-200 rounded-lg px-2 py-1">
             <button
               type="button"
               onClick={() => {
@@ -392,7 +392,7 @@ const Dashboard: React.FC = () => {
                 const prev = new Date(y, m - 2, 1);
                 setSelectedMonth(`${prev.getFullYear()}-${String(prev.getMonth() + 1).padStart(2, '0')}`);
               }}
-              className="p-0.5 text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white transition"
+              className="p-0.5 text-gray-500 hover:text-gray-900 transition"
               title="Mês anterior"
             >
               <ChevronLeft size={16} />
@@ -401,7 +401,7 @@ const Dashboard: React.FC = () => {
               type="month"
               value={selectedMonth}
               onChange={(e) => setSelectedMonth(e.target.value)}
-              className="bg-transparent text-gray-900 dark:text-white text-xs font-bold px-2 py-0.5 border-none focus:outline-none cursor-pointer"
+              className="bg-transparent text-gray-900 text-xs font-bold px-2 py-0.5 border-none focus:outline-none cursor-pointer"
             />
             <button
               type="button"
@@ -410,19 +410,19 @@ const Dashboard: React.FC = () => {
                 const next = new Date(y, m, 1);
                 setSelectedMonth(`${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}`);
               }}
-              className="p-0.5 text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white transition"
+              className="p-0.5 text-gray-500 hover:text-gray-900 transition"
               title="Próximo mês"
             >
               <ChevronRight size={16} />
             </button>
           </div>
           {revEntry?.isManual && (
-            <span className="text-[10px] font-black uppercase px-2 py-1 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30">
+            <span className="text-[10px] font-black uppercase px-2 py-1 rounded bg-amber-500/10 text-amber-600 border border-amber-500/30">
               Manual
             </span>
           )}
           {revEntry?.source && !revEntry.isManual && (
-            <span className="text-[10px] font-black uppercase px-2 py-1 rounded bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/30">
+            <span className="text-[10px] font-black uppercase px-2 py-1 rounded bg-purple-500/10 text-purple-600 border border-purple-500/30">
               {revEntry.source}
             </span>
           )}
@@ -432,17 +432,17 @@ const Dashboard: React.FC = () => {
       {/* Xande Alerts Panel */}
       <div className="flex flex-col gap-3">
          {ifoodSubscriptionExpense && (
-            <div className="bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/50 p-4 rounded-xl flex items-center justify-between shadow-sm animate-in zoom-in-95">
+            <div className="bg-red-50 border border-red-200 p-4 rounded-xl flex items-center justify-between shadow-sm animate-in zoom-in-95">
               <div className="flex items-center gap-3">
-                <div className="p-2 bg-red-100 dark:bg-red-900/50 rounded-full text-red-600 dark:text-red-400">
+                <div className="p-2 bg-red-100 rounded-full text-red-600">
                   <Receipt size={20} />
                 </div>
                 <div>
-                  <h4 className="font-bold text-red-800 dark:text-red-300 text-sm flex items-center gap-2">
+                  <h4 className="font-bold text-red-800 text-sm flex items-center gap-2">
                     Mensalidade iFood Adicionada
-                    <span className="text-[10px] bg-red-100 dark:bg-red-900/50 text-red-800 dark:text-red-300 px-2 py-0.5 rounded-full font-bold">Automático</span>
+                    <span className="text-[10px] bg-red-100 text-red-800 px-2 py-0.5 rounded-full font-bold">Automático</span>
                   </h4>
-                  <p className="text-xs text-red-700 dark:text-red-400/80">
+                  <p className="text-xs text-red-700">
                     O faturamento do canal iFood ultrapassou o limite de cobrança no mês ({selectedMonth}). A mensalidade de <strong>{formatMoney(ifoodSubscriptionExpense.value)}</strong> foi adicionada às suas Despesas Fixas.
                   </p>
                 </div>
@@ -458,19 +458,19 @@ const Dashboard: React.FC = () => {
 
          {overdueReceivablesCount > 0 && (
             <div 
-              className="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 p-4 rounded-xl flex items-center justify-between shadow-sm animate-in zoom-in-95 cursor-pointer hover:bg-amber-100/10 dark:hover:bg-amber-950/50 transition" 
+              className="bg-amber-50 border border-amber-200 p-4 rounded-xl flex items-center justify-between shadow-sm animate-in zoom-in-95 cursor-pointer hover:bg-amber-100/10 transition" 
               onClick={navigateToOverdueReceivables}
             >
               <div className="flex items-center gap-3">
-                <div className="p-2 bg-amber-100 dark:bg-amber-900/50 rounded-full text-amber-600 dark:text-amber-400">
+                <div className="p-2 bg-amber-100 rounded-full text-amber-600">
                   <AlertTriangle size={20} className="animate-pulse" />
                 </div>
                 <div>
-                  <h4 className="font-bold text-amber-800 dark:text-amber-300 text-sm flex items-center gap-2">
+                  <h4 className="font-bold text-amber-800 text-sm flex items-center gap-2">
                     ⚠️ ATENÇÃO! RECEBIMENTOS VENCIDOS
-                    <span className="text-[10px] bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300 px-2.5 py-0.5 rounded-full font-bold">Urgente</span>
+                    <span className="text-[10px] bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-full font-bold">Urgente</span>
                   </h4>
-                  <p className="text-xs text-amber-700 dark:text-amber-400/80">
+                  <p className="text-xs text-amber-700">
                     Você tem <strong>{overdueReceivablesCount}</strong> {overdueReceivablesCount === 1 ? 'recebimento vencido' : 'recebimentos vencidos'}, totalizando <strong>{formatMoney(overdueReceivablesAmount)}</strong>.
                   </p>
                 </div>
@@ -483,19 +483,19 @@ const Dashboard: React.FC = () => {
 
          {overdueExpensesCount > 0 && (
             <div 
-              className="bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/50 p-4 rounded-xl flex items-center justify-between shadow-sm animate-in zoom-in-95 cursor-pointer hover:bg-red-100/10 dark:hover:bg-red-950/50 transition" 
+              className="bg-red-50 border border-red-200 p-4 rounded-xl flex items-center justify-between shadow-sm animate-in zoom-in-95 cursor-pointer hover:bg-red-100/10 transition" 
               onClick={navigateToOverdueExpenses}
             >
               <div className="flex items-center gap-3">
-                <div className="p-2 bg-red-100 dark:bg-red-900/50 rounded-full text-red-600 dark:text-red-400">
+                <div className="p-2 bg-red-100 rounded-full text-red-600">
                   <AlertTriangle size={20} className="animate-pulse" />
                 </div>
                 <div>
-                  <h4 className="font-bold text-red-800 dark:text-red-300 text-sm flex items-center gap-2">
+                  <h4 className="font-bold text-red-800 text-sm flex items-center gap-2">
                     Despesas Vencidas em Aberto
-                    <span className="text-[10px] bg-red-100 dark:bg-red-900/50 text-red-800 dark:text-red-300 px-2.5 py-0.5 rounded-full font-bold">Urgente</span>
+                    <span className="text-[10px] bg-red-100 text-red-800 px-2.5 py-0.5 rounded-full font-bold">Urgente</span>
                   </h4>
-                  <p className="text-xs text-red-700 dark:text-red-400/80">Você possui <strong>{overdueExpensesCount}</strong> {overdueExpensesCount === 1 ? 'despesa vencida' : 'despesas vencidas'} que ainda não foram pagas. Clique para regularizar e evitar juros!</p>
+                  <p className="text-xs text-red-700">Você possui <strong>{overdueExpensesCount}</strong> {overdueExpensesCount === 1 ? 'despesa vencida' : 'despesas vencidas'} que ainda não foram pagas. Clique para regularizar e evitar juros!</p>
                 </div>
               </div>
               <button className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-bold transition flex items-center gap-2 shadow-md shrink-0">
@@ -505,14 +505,14 @@ const Dashboard: React.FC = () => {
          )}
 
          {(realCmvResult.salesCount > 0 ? realCmvResult.cmvPercent > 35 : avgCmvPercent > 35) && (
-           <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 p-4 rounded-xl flex items-center justify-between shadow-sm animate-in zoom-in-95">
+           <div className="bg-amber-50 border border-amber-200 p-4 rounded-xl flex items-center justify-between shadow-sm animate-in zoom-in-95">
              <div className="flex items-center gap-3">
-               <div className="p-2 bg-amber-100 dark:bg-amber-900/50 rounded-full text-amber-600 dark:text-amber-400">
+               <div className="p-2 bg-amber-100 rounded-full text-amber-600">
                  <AlertTriangle size={20} />
                </div>
                <div>
-                 <h4 className="font-bold text-amber-800 dark:text-amber-300 text-sm">Alerta de CMV Alto</h4>
-                 <p className="text-xs text-amber-700 dark:text-amber-400/80">Seu CMV médio das fichas técnicas está alto ({avgCmvPercent.toFixed(1)}%). Recomendamos revisar suas fichas técnicas ou negociar com fornecedores.</p>
+                 <h4 className="font-bold text-amber-800 text-sm">Alerta de CMV Alto</h4>
+                 <p className="text-xs text-amber-700">Seu CMV médio das fichas técnicas está alto ({avgCmvPercent.toFixed(1)}%). Recomendamos revisar suas fichas técnicas ou negociar com fornecedores.</p>
                </div>
              </div>
              <button onClick={() => navigateTo('products')} className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-bold transition flex items-center gap-2">
@@ -522,14 +522,14 @@ const Dashboard: React.FC = () => {
          )}
          
          {isRevenueDroppingSignificantly && (
-           <div className="bg-orange-50 dark:bg-orange-950/30 border border-orange-200 dark:border-orange-900/50 p-4 rounded-xl flex items-center justify-between shadow-sm animate-in zoom-in-95">
+           <div className="bg-orange-50 border border-orange-200 p-4 rounded-xl flex items-center justify-between shadow-sm animate-in zoom-in-95">
              <div className="flex items-center gap-3">
-               <div className="p-2 bg-orange-100 dark:bg-orange-900/50 rounded-full text-orange-600 dark:text-orange-400">
+               <div className="p-2 bg-orange-100 rounded-full text-orange-600">
                  <TrendingDown size={20} />
                </div>
                <div>
-                 <h4 className="font-bold text-orange-800 dark:text-orange-300 text-sm">Queda Significativa no Faturamento</h4>
-                 <p className="text-xs text-orange-700 dark:text-orange-400/80">Seu faturamento caiu {Math.abs(((monthRevenue - avg3Months) / avg3Months) * 100).toFixed(0)}% em relação à média dos últimos 3 meses.</p>
+                 <h4 className="font-bold text-orange-800 text-sm">Queda Significativa no Faturamento</h4>
+                 <p className="text-xs text-orange-700">Seu faturamento caiu {Math.abs(((monthRevenue - avg3Months) / avg3Months) * 100).toFixed(0)}% em relação à média dos últimos 3 meses.</p>
                </div>
              </div>
              <button onClick={() => navigateTo('smart-offers')} className="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-lg text-xs font-bold transition flex items-center gap-2">
@@ -539,14 +539,14 @@ const Dashboard: React.FC = () => {
          )}
 
          {gapToBe > 0 && monthRevenue > 0 && (
-           <div className="bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/50 p-4 rounded-xl flex items-center justify-between shadow-sm animate-in zoom-in-95">
+           <div className="bg-red-50 border border-red-200 p-4 rounded-xl flex items-center justify-between shadow-sm animate-in zoom-in-95">
              <div className="flex items-center gap-3">
-               <div className="p-2 bg-red-100 dark:bg-red-900/50 rounded-full text-red-600 dark:text-red-400">
+               <div className="p-2 bg-red-100 rounded-full text-red-600">
                  <Target size={20} />
                </div>
                <div>
-                 <h4 className="font-bold text-red-800 dark:text-red-300 text-sm">Atenção ao Ponto de Equilíbrio</h4>
-                 <p className="text-xs text-red-700 dark:text-red-400/80">Ainda faltam {formatMoney(gapToBe)} para você conseguir pagar todas as despesas deste mês.</p>
+                 <h4 className="font-bold text-red-800 text-sm">Atenção ao Ponto de Equilíbrio</h4>
+                 <p className="text-xs text-red-700">Ainda faltam {formatMoney(gapToBe)} para você conseguir pagar todas as despesas deste mês.</p>
                </div>
              </div>
              <button onClick={() => navigateTo('sales-import')} className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-bold transition flex items-center gap-2">
@@ -556,13 +556,13 @@ const Dashboard: React.FC = () => {
          )}
 
          {(realCmvResult.salesCount > 0 ? realCmvResult.cmvPercent <= 35 : avgCmvPercent <= 35) && !isRevenueDroppingSignificantly && gapToBe === 0 && monthRevenue > 0 && (
-           <div className="bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/50 p-4 rounded-xl flex items-center gap-3 shadow-sm animate-in zoom-in-95">
-             <div className="p-2 bg-emerald-100 dark:bg-emerald-900/50 rounded-full text-emerald-600 dark:text-emerald-400">
+           <div className="bg-emerald-50 border border-emerald-200 p-4 rounded-xl flex items-center gap-3 shadow-sm animate-in zoom-in-95">
+             <div className="p-2 bg-emerald-100 rounded-full text-emerald-600">
                <CheckCircle size={20} />
              </div>
              <div>
-               <h4 className="font-bold text-emerald-800 dark:text-emerald-300 text-sm">Excelente Desempenho! 🚀</h4>
-               <p className="text-xs text-emerald-700 dark:text-emerald-400/80">Sua loja já superou o ponto de equilíbrio, o CMV está saudável e o faturamento estável. Parabéns!</p>
+               <h4 className="font-bold text-emerald-800 text-sm">Excelente Desempenho! 🚀</h4>
+               <p className="text-xs text-emerald-700">Sua loja já superou o ponto de equilíbrio, o CMV está saudável e o faturamento estável. Parabéns!</p>
              </div>
            </div>
          )}
@@ -571,88 +571,88 @@ const Dashboard: React.FC = () => {
       {/* Row 1 Top Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {/* Faturamento do Mês Atual */}
-        <div className="p-6 rounded-2xl border bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-800 shadow-sm transition-transform hover:scale-105 duration-300 relative overflow-hidden">
+        <div className="p-6 rounded-2xl border bg-white border-gray-200 shadow-sm transition-transform hover:scale-105 duration-300 relative overflow-hidden">
             <div className="flex justify-between items-start mb-4 relative z-10">
-              <div className="p-3 rounded-xl bg-gray-50 dark:bg-gray-800 text-gray-500 dark:text-gray-400 shadow-[inset_0_2px_4px_rgba(0,0,0,0.05)] border border-gray-200 dark:border-gray-700">
+              <div className="p-3 rounded-xl bg-gray-50 text-gray-500 shadow-[inset_0_2px_4px_rgba(0,0,0,0.05)] border border-gray-200">
                 <DollarSign size={24} />
               </div>
               {revenueTrend !== 0 && (
-                 <span className={`text-[10px] font-black px-2 py-1 rounded-full uppercase flex items-center gap-1 ${revenueTrend > 0 ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400' : 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400'}`}>
+                 <span className={`text-[10px] font-black px-2 py-1 rounded-full uppercase flex items-center gap-1 ${revenueTrend > 0 ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
                    {revenueTrend > 0 ? <TrendingUp size={12}/> : <TrendingDown size={12}/>}
                    {Math.abs(revenueTrend).toFixed(1)}%
                  </span>
               )}
             </div>
             <div className="flex items-center justify-between mb-1 relative z-10">
-              <p className="text-gray-500 dark:text-gray-400 text-[10px] font-black tracking-widest uppercase">
+              <p className="text-gray-500 text-[10px] font-black tracking-widest uppercase">
                 Faturamento Consolidado ({selectedMonth})
               </p>
               <div className="flex items-center gap-1">
                 {brendiRevenueTotal > 0 && (
-                  <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300">
+                  <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-purple-100 text-purple-800">
                     Brendi ao Vivo
                   </span>
                 )}
                 {revEntry?.isManual ? (
-                  <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                  <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">
                     Manual
                   </span>
                 ) : revEntry?.source ? (
-                  <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300">
+                  <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-purple-100 text-purple-800">
                     {revEntry.source}
                   </span>
                 ) : null}
               </div>
             </div>
-            <h3 className="text-3xl font-black text-gray-900 dark:text-white relative z-10">{formatMoney(monthRevenue)}</h3>
+            <h3 className="text-3xl font-black text-gray-900 relative z-10">{formatMoney(monthRevenue)}</h3>
         </div>
 
         {/* Resultado / Lucro do Período */}
-        <div className={`p-6 rounded-2xl border bg-white dark:bg-gray-900 ${realProfit >= 0 ? 'border-emerald-400 dark:border-emerald-500/50' : 'border-red-400 dark:border-red-500/50'} shadow-sm transition-transform hover:scale-105 duration-300 relative`}>
+        <div className={`p-6 rounded-2xl border bg-white ${realProfit >= 0 ? 'border-emerald-400' : 'border-red-400'} shadow-sm transition-transform hover:scale-105 duration-300 relative`}>
             <div className="flex justify-between items-start mb-4">
-              <div className={`p-3 rounded-xl border ${realProfit >= 0 ? 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800' : 'bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 border-red-200 dark:border-red-800'} shadow-[inset_0_2px_4px_rgba(0,0,0,0.05)]`}>
+              <div className={`p-3 rounded-xl border ${realProfit >= 0 ? 'bg-emerald-50 text-emerald-600 border-emerald-200' : 'bg-red-50 text-red-600 border-red-200'} shadow-[inset_0_2px_4px_rgba(0,0,0,0.05)]`}>
                 <TrendingUp size={24} />
               </div>
-              <span className={`text-[10px] font-black px-2 py-1 rounded-full uppercase ${realProfit >= 0 ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400' : 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400'}`}>
+              <span className={`text-[10px] font-black px-2 py-1 rounded-full uppercase ${realProfit >= 0 ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
                 {profitMargin.toFixed(1)}% Margem
               </span>
             </div>
-            <p className="text-gray-500 dark:text-gray-400 text-[10px] font-black tracking-widest uppercase mb-1">
+            <p className="text-gray-500 text-[10px] font-black tracking-widest uppercase mb-1">
               Resultado do Período ({selectedMonth})
             </p>
-            <h3 className={`text-3xl font-black ${realProfit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
+            <h3 className={`text-3xl font-black ${realProfit >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
               {formatMoney(realProfit)}
             </h3>
 
             <button 
               type="button" 
               onClick={() => setShowProfitBreakdown(!showProfitBreakdown)} 
-              className="mt-3 text-[11px] font-bold text-brand-red dark:text-brand-orange hover:underline flex items-center gap-1"
+              className="mt-3 text-[11px] font-bold text-brand-red hover:underline flex items-center gap-1"
             >
               <span>{showProfitBreakdown ? 'Ocultar Detalhamento' : 'Ver Detalhamento do Resultado'}</span>
               <ChevronRight size={14} className={`transform transition-transform ${showProfitBreakdown ? 'rotate-90' : ''}`} />
             </button>
 
             {showProfitBreakdown && (
-              <div className="mt-3 pt-3 border-t border-gray-100 dark:border-gray-800 space-y-1.5 text-xs">
-                <div className="flex justify-between text-gray-600 dark:text-gray-300">
+              <div className="mt-3 pt-3 border-t border-gray-100 space-y-1.5 text-xs">
+                <div className="flex justify-between text-gray-600">
                   <span>RECEITA REAL:</span>
-                  <span className="font-bold text-gray-900 dark:text-white">{formatMoney(monthRevenue)}</span>
+                  <span className="font-bold text-gray-900">{formatMoney(monthRevenue)}</span>
                 </div>
-                <div className="flex justify-between text-gray-600 dark:text-gray-300">
+                <div className="flex justify-between text-gray-600">
                   <span>(-) CMV REAL:</span>
                   <span className="font-bold text-red-500">-{formatMoney(totalCmvValue)}</span>
                 </div>
-                <div className="flex justify-between text-gray-600 dark:text-gray-300">
+                <div className="flex justify-between text-gray-600">
                   <span>(-) CUSTOS VARIÁVEIS REGISTRADOS:</span>
                   <span className="font-bold text-amber-500">-{formatMoney(monthVariableCosts)}</span>
                 </div>
-                <div className="flex justify-between text-gray-600 dark:text-gray-300">
+                <div className="flex justify-between text-gray-600">
                   <span>(-) CUSTOS FIXOS REGISTRADOS:</span>
                   <span className="font-bold text-amber-500">-{formatMoney(monthFixedCosts)}</span>
                 </div>
-                <div className="pt-2 border-t border-gray-200 dark:border-gray-700 flex justify-between font-black text-sm">
-                  <span className="text-gray-900 dark:text-white">RESULTADO CALCULADO:</span>
+                <div className="pt-2 border-t border-gray-200 flex justify-between font-black text-sm">
+                  <span className="text-gray-900">RESULTADO CALCULADO:</span>
                   <span className={realProfit >= 0 ? "text-emerald-500" : "text-red-500"}>
                     {formatMoney(realProfit)}
                   </span>
@@ -662,25 +662,25 @@ const Dashboard: React.FC = () => {
         </div>
 
         {/* CMV Real do Período */}
-        <div className={`p-6 rounded-2xl border bg-white dark:bg-gray-900 shadow-sm transition-transform hover:scale-105 duration-300 ${
-            realCmvResult.salesCount === 0 ? 'border-gray-200 dark:border-gray-800' :
-            realCmvResult.cmvPercent <= 35 ? 'border-emerald-400 dark:border-emerald-500/50' : 
-            realCmvResult.cmvPercent <= 38 ? 'border-amber-400 dark:border-amber-500/50' : 'border-red-400 dark:border-red-500/50'
+        <div className={`p-6 rounded-2xl border bg-white shadow-sm transition-transform hover:scale-105 duration-300 ${
+            realCmvResult.salesCount === 0 ? 'border-gray-200' :
+            realCmvResult.cmvPercent <= 35 ? 'border-emerald-400' : 
+            realCmvResult.cmvPercent <= 38 ? 'border-amber-400' : 'border-red-400'
         }`}>
             <div className="flex justify-between items-start mb-4">
               <div className={`p-3 rounded-xl border shadow-[inset_0_2px_4px_rgba(0,0,0,0.05)] ${
-                realCmvResult.salesCount === 0 ? 'bg-gray-50 dark:bg-gray-800 text-gray-500 dark:text-gray-400 border-gray-200 dark:border-gray-700' :
-                realCmvResult.cmvPercent <= 35 ? 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800' : 
-                realCmvResult.cmvPercent <= 38 ? 'bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-800' : 
-                                                 'bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 border-red-200 dark:border-red-800'
+                realCmvResult.salesCount === 0 ? 'bg-gray-50 text-gray-500 border-gray-200' :
+                realCmvResult.cmvPercent <= 35 ? 'bg-emerald-50 text-emerald-600 border-emerald-200' : 
+                realCmvResult.cmvPercent <= 38 ? 'bg-amber-50 text-amber-600 border-amber-200' : 
+                                                 'bg-red-50 text-red-600 border-red-200'
               }`}>
                 <UtensilsCrossed size={24} />
               </div>
               {realCmvResult.salesCount > 0 && (
                 <span className={`text-[10px] font-black px-2 py-1 rounded-full uppercase flex items-center gap-1 ${
                   realCmvResult.coveragePercent === 100 
-                    ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400' 
-                    : 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400'
+                    ? 'bg-emerald-100 text-emerald-700' 
+                    : 'bg-amber-100 text-amber-700'
                 }`}>
                   {realCmvResult.coveragePercent === 100 
                     ? '100% Cobertura' 
@@ -689,7 +689,7 @@ const Dashboard: React.FC = () => {
               )}
             </div>
 
-            <p className="text-gray-500 dark:text-gray-400 text-[10px] font-black tracking-widest uppercase mb-1">
+            <p className="text-gray-500 text-[10px] font-black tracking-widest uppercase mb-1">
               CMV Real ({selectedMonth})
             </p>
 
@@ -697,17 +697,17 @@ const Dashboard: React.FC = () => {
               <>
                 <div className="flex items-baseline justify-between">
                   <h3 className={`text-3xl font-black ${
-                    realCmvResult.cmvPercent <= 35 ? 'text-emerald-600 dark:text-emerald-400' :
-                    realCmvResult.cmvPercent <= 38 ? 'text-amber-600 dark:text-amber-400' : 'text-red-600 dark:text-red-400'
+                    realCmvResult.cmvPercent <= 35 ? 'text-emerald-600' :
+                    realCmvResult.cmvPercent <= 38 ? 'text-amber-600' : 'text-red-600'
                   }`}>
                     {realCmvResult.cmvPercent.toFixed(2)}%
                   </h3>
-                  <span className="text-xs font-bold text-gray-500 dark:text-gray-400">
+                  <span className="text-xs font-bold text-gray-500">
                     {formatMoney(realCmvResult.totalCmv)}
                   </span>
                 </div>
 
-                <p className="text-[10px] uppercase font-bold mt-2 text-gray-400 dark:text-gray-500 pb-2 border-b border-gray-100 dark:border-gray-800">
+                <p className="text-[10px] uppercase font-bold mt-2 text-gray-400 pb-2 border-b border-gray-100">
                   {realCmvResult.coveragePercent === 100 
                     ? `Baseado em ${realCmvResult.salesCount} vendas reais`
                     : `CMV Real • Cobertura: ${realCmvResult.coveragePercent.toFixed(1)}%`}
@@ -715,36 +715,36 @@ const Dashboard: React.FC = () => {
 
                 {/* Detalhamento auditável discreto */}
                 <details className="mt-2 group">
-                  <summary className="text-[10px] font-bold text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300 cursor-pointer uppercase py-1 list-none flex items-center justify-between">
+                  <summary className="text-[10px] font-bold text-gray-500 hover:text-gray-700 cursor-pointer uppercase py-1 list-none flex items-center justify-between">
                     <span>Detalhamento Real</span>
                     <span className="transition-transform group-open:rotate-180">▼</span>
                   </summary>
-                  <div className="flex flex-col gap-1 mt-2 text-[10px] bg-gray-50 dark:bg-gray-800/60 p-2 rounded-lg">
-                    <div className="flex justify-between text-gray-600 dark:text-gray-400">
+                  <div className="flex flex-col gap-1 mt-2 text-[10px] bg-gray-50 p-2 rounded-lg">
+                    <div className="flex justify-between text-gray-600">
                       <span>Custo Total de Insumos:</span>
-                      <strong className="text-gray-900 dark:text-white">{formatMoney(realCmvResult.totalCmv)}</strong>
+                      <strong className="text-gray-900">{formatMoney(realCmvResult.totalCmv)}</strong>
                     </div>
-                    <div className="flex justify-between text-gray-600 dark:text-gray-400">
+                    <div className="flex justify-between text-gray-600">
                       <span>Receita com CMV:</span>
-                      <strong className="text-gray-900 dark:text-white">{formatMoney(realCmvResult.matchedRevenue)}</strong>
+                      <strong className="text-gray-900">{formatMoney(realCmvResult.matchedRevenue)}</strong>
                     </div>
                     {realCmvResult.pendingRevenue > 0 && (
-                      <div className="flex justify-between text-amber-600 dark:text-amber-400">
+                      <div className="flex justify-between text-amber-600">
                         <span>Receita Pendente:</span>
                         <strong>{formatMoney(realCmvResult.pendingRevenue)}</strong>
                       </div>
                     )}
-                    <div className="flex justify-between text-gray-600 dark:text-gray-400">
+                    <div className="flex justify-between text-gray-600">
                       <span>Vendas Analisadas:</span>
-                      <strong className="text-gray-900 dark:text-white">{realCmvResult.salesCount} ({realCmvResult.completeSalesCount} completos)</strong>
+                      <strong className="text-gray-900">{realCmvResult.salesCount} ({realCmvResult.completeSalesCount} completos)</strong>
                     </div>
                   </div>
                 </details>
               </>
             ) : (
               <div className="mt-2">
-                <h3 className="text-3xl font-black text-gray-400 dark:text-gray-600">—</h3>
-                <p className="text-xs font-semibold text-gray-400 dark:text-gray-500 mt-2 leading-tight">
+                <h3 className="text-3xl font-black text-gray-400">—</h3>
+                <p className="text-xs font-semibold text-gray-400 mt-2 leading-tight">
                   Sem dados reais de vendas para este período
                 </p>
               </div>
@@ -755,46 +755,46 @@ const Dashboard: React.FC = () => {
       {/* Row 2 Top Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {/* Ponto de Equilíbrio */}
-        <div className="p-6 rounded-2xl border bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-800 shadow-sm transition-transform hover:scale-105 duration-300">
+        <div className="p-6 rounded-2xl border bg-white border-gray-200 shadow-sm transition-transform hover:scale-105 duration-300">
             <div className="flex justify-between items-start mb-4">
-              <div className="p-3 rounded-xl bg-gray-50 dark:bg-gray-800 text-gray-500 dark:text-gray-400 shadow-[inset_0_2px_4px_rgba(0,0,0,0.05)] border border-gray-200 dark:border-gray-700">
+              <div className="p-3 rounded-xl bg-gray-50 text-gray-500 shadow-[inset_0_2px_4px_rgba(0,0,0,0.05)] border border-gray-200">
                 <Target size={24} />
               </div>
-              <span className={`text-[10px] font-black px-2 py-1 rounded-full uppercase ${gapToBe > 0 ? 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400'}`}>
+              <span className={`text-[10px] font-black px-2 py-1 rounded-full uppercase ${gapToBe > 0 ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'}`}>
                 {gapToBe > 0 ? 'Falta Faturar' : 'Meta Batida'}
               </span>
             </div>
-            <p className="text-gray-500 dark:text-gray-400 text-[10px] font-black tracking-widest uppercase mb-1">Ponto de Equilíbrio</p>
-            <h3 className="text-3xl font-black text-gray-900 dark:text-white">R$ {breakEvenR$.toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</h3>
+            <p className="text-gray-500 text-[10px] font-black tracking-widest uppercase mb-1">Ponto de Equilíbrio</p>
+            <h3 className="text-3xl font-black text-gray-900">R$ {breakEvenR$.toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</h3>
         </div>
 
         {/* CFI da Empresa */}
-        <div className="p-6 rounded-2xl border bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-800 shadow-sm transition-transform hover:scale-105 duration-300">
+        <div className="p-6 rounded-2xl border bg-white border-gray-200 shadow-sm transition-transform hover:scale-105 duration-300">
             <div className="flex justify-between items-start mb-4">
-              <div className="p-3 rounded-xl bg-gray-50 dark:bg-gray-800 text-gray-500 dark:text-gray-400 shadow-[inset_0_2px_4px_rgba(0,0,0,0.05)] border border-gray-200 dark:border-gray-700">
+              <div className="p-3 rounded-xl bg-gray-50 text-gray-500 shadow-[inset_0_2px_4px_rgba(0,0,0,0.05)] border border-gray-200">
                 <Dna size={24} />
               </div>
             </div>
-            <p className="text-gray-500 dark:text-gray-400 text-[10px] font-black tracking-widest uppercase mb-1">CFI da Empresa</p>
-            <h3 className="text-3xl font-black text-gray-900 dark:text-white">{formatPercent(totalCfiPercent)}</h3>
+            <p className="text-gray-500 text-[10px] font-black tracking-widest uppercase mb-1">CFI da Empresa</p>
+            <h3 className="text-3xl font-black text-gray-900">{formatPercent(totalCfiPercent)}</h3>
         </div>
 
         {/* Ticket Médio Estimado */}
-        <div className="p-6 rounded-2xl border bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-800 shadow-sm transition-transform hover:scale-105 duration-300">
+        <div className="p-6 rounded-2xl border bg-white border-gray-200 shadow-sm transition-transform hover:scale-105 duration-300">
             <div className="flex justify-between items-start mb-4">
-              <div className="p-3 rounded-xl bg-gray-50 dark:bg-gray-800 text-gray-500 dark:text-gray-400 shadow-[inset_0_2px_4px_rgba(0,0,0,0.05)] border border-gray-200 dark:border-gray-700">
+              <div className="p-3 rounded-xl bg-gray-50 text-gray-500 shadow-[inset_0_2px_4px_rgba(0,0,0,0.05)] border border-gray-200">
                 <Receipt size={24} />
               </div>
               {orderCount === 0 && (
-                <button onClick={() => navigateTo('break-even')} className="text-[9px] font-black px-2 py-1 rounded-full uppercase bg-yellow-100 text-yellow-700 dark:bg-yellow-900/40 dark:text-yellow-400 hover:underline">
+                <button onClick={() => navigateTo('break-even')} className="text-[9px] font-black px-2 py-1 rounded-full uppercase bg-yellow-100 text-yellow-700 hover:underline">
                   Cadastrar Pedidos
                 </button>
               )}
             </div>
-            <p className="text-gray-500 dark:text-gray-400 text-[10px] font-black tracking-widest uppercase mb-1">Ticket Médio Estimado</p>
-            <h3 className="text-3xl font-black text-gray-900 dark:text-white">{orderCount > 0 ? formatMoney(estimatedTicket) : '--'}</h3>
+            <p className="text-gray-500 text-[10px] font-black tracking-widest uppercase mb-1">Ticket Médio Estimado</p>
+            <h3 className="text-3xl font-black text-gray-900">{orderCount > 0 ? formatMoney(estimatedTicket) : '--'}</h3>
             {orderCount > 0 && (
-              <p className="text-[10px] uppercase font-bold mt-1 text-gray-400 dark:text-gray-500">
+              <p className="text-[10px] uppercase font-bold mt-1 text-gray-400">
                 Base: {orderCount} pedidos {validBrendiOrders.length > 0 ? `(${validBrendiOrders.length} da Brendi)` : ''}
               </p>
             )}
@@ -802,37 +802,37 @@ const Dashboard: React.FC = () => {
       </div>
 
       {/* Painel de Pedidos Brendi em Tempo Real */}
-      <div className="bg-white dark:bg-gray-900 border border-purple-200 dark:border-purple-900/40 rounded-2xl p-5 md:p-6 shadow-sm overflow-hidden relative">
+      <div className="bg-white border border-purple-200 rounded-2xl p-5 md:p-6 shadow-sm overflow-hidden relative">
         <div className="absolute top-0 right-0 w-96 h-96 bg-purple-500/5 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20"></div>
 
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-gray-100 dark:border-gray-800 relative z-10">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-gray-100 relative z-10">
           <div className="flex items-start sm:items-center gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-purple-100 dark:bg-purple-950/60 border border-purple-200 dark:border-purple-900/50 flex items-center justify-center shrink-0 shadow-sm">
+            <div className="w-12 h-12 rounded-2xl bg-purple-100 border border-purple-200 flex items-center justify-center shrink-0 shadow-sm">
               <BrendiLogo className="w-7 h-7" />
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="font-black text-gray-900 dark:text-white uppercase text-base">
+                <h3 className="font-black text-gray-900 uppercase text-base">
                   Pedidos Brendi em Tempo Real
                 </h3>
                 {isBrendiSyncing ? (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-300 dark:border-blue-800">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-blue-100 text-blue-800 border border-blue-300">
                     <RefreshCw className="w-2.5 h-2.5 animate-spin" />
                     Sincronizando
                   </span>
                 ) : validBrendiOrders.length > 0 || brendiOrders.length > 0 ? (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-800 border border-emerald-300">
                     <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
                     OpenDelivery Ao Vivo
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-purple-100 text-purple-800 dark:bg-purple-950/60 dark:text-purple-300 border border-purple-300 dark:border-purple-800">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-purple-100 text-purple-800 border border-purple-300">
                     <Radio className="w-2.5 h-2.5 text-purple-600" />
                     Webhook Conectado
                   </span>
                 )}
               </div>
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+              <p className="text-xs text-gray-500 mt-0.5">
                 Recepção instantânea de vendas do seu PDV, Balcão, Delivery Próprio, iFood e 99Food via OpenDelivery.
               </p>
             </div>
@@ -850,7 +850,7 @@ const Dashboard: React.FC = () => {
             </button>
             <button
               onClick={() => navigateTo('integrations')}
-              className="flex items-center gap-1.5 px-3 py-2.5 bg-gray-50 dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-700 font-bold text-xs uppercase tracking-wider rounded-xl transition cursor-pointer"
+              className="flex items-center gap-1.5 px-3 py-2.5 bg-gray-50 hover:bg-gray-100 text-gray-700 border border-gray-200 font-bold text-xs uppercase tracking-wider rounded-xl transition cursor-pointer"
               title="Configurar Store UUID e Chave de Webhook"
             >
               <Settings size={14} />
@@ -861,45 +861,45 @@ const Dashboard: React.FC = () => {
 
         {/* 4 Mini Metrics for Brendi */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5 my-5 relative z-10">
-          <div className="p-3.5 rounded-xl bg-purple-50/50 dark:bg-purple-950/20 border border-purple-100 dark:border-purple-900/30">
-            <p className="text-[10px] font-black uppercase tracking-wider text-purple-700 dark:text-purple-300 mb-1 flex items-center gap-1">
+          <div className="p-3.5 rounded-xl bg-purple-50/50 border border-purple-100">
+            <p className="text-[10px] font-black uppercase tracking-wider text-purple-700 mb-1 flex items-center gap-1">
               <Clock size={12} />
               Pedidos Hoje
             </p>
             <div className="flex items-baseline gap-1.5">
-              <span className="text-2xl font-black text-gray-900 dark:text-white">
+              <span className="text-2xl font-black text-gray-900">
                 {todayBrendiOrders.length}
               </span>
               <span className="text-xs font-bold text-gray-500">pedidos</span>
             </div>
-            <p className="text-[11px] font-bold text-purple-600 dark:text-purple-400 mt-1">
+            <p className="text-[11px] font-bold text-purple-600 mt-1">
               {formatMoney(todayBrendiRevenue)} hoje
             </p>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-blue-50/50 dark:bg-blue-950/20 border border-blue-100 dark:border-blue-900/30">
-            <p className="text-[10px] font-black uppercase tracking-wider text-blue-700 dark:text-blue-300 mb-1 flex items-center gap-1">
+          <div className="p-3.5 rounded-xl bg-blue-50/50 border border-blue-100">
+            <p className="text-[10px] font-black uppercase tracking-wider text-blue-700 mb-1 flex items-center gap-1">
               <ShoppingBag size={12} />
               Pedidos no Mês ({selectedMonth})
             </p>
             <div className="flex items-baseline gap-1.5">
-              <span className="text-2xl font-black text-gray-900 dark:text-white">
+              <span className="text-2xl font-black text-gray-900">
                 {validBrendiOrders.length}
               </span>
               <span className="text-xs font-bold text-gray-500">pedidos</span>
             </div>
-            <p className="text-[11px] font-bold text-blue-600 dark:text-blue-400 mt-1">
+            <p className="text-[11px] font-bold text-blue-600 mt-1">
               Total recebido
             </p>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-100 dark:border-emerald-900/30">
-            <p className="text-[10px] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-300 mb-1 flex items-center gap-1">
+          <div className="p-3.5 rounded-xl bg-emerald-50/50 border border-emerald-100">
+            <p className="text-[10px] font-black uppercase tracking-wider text-emerald-700 mb-1 flex items-center gap-1">
               <DollarSign size={12} />
               Faturamento Brendi ({selectedMonth})
             </p>
             <div className="flex items-baseline gap-1.5">
-              <span className="text-2xl font-black text-emerald-600 dark:text-emerald-400">
+              <span className="text-2xl font-black text-emerald-600">
                 {formatMoney(brendiRevenueTotal)}
               </span>
             </div>
@@ -908,13 +908,13 @@ const Dashboard: React.FC = () => {
             </p>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-amber-50/50 dark:bg-amber-950/20 border border-amber-100 dark:border-amber-900/30">
-            <p className="text-[10px] font-black uppercase tracking-wider text-amber-700 dark:text-amber-300 mb-1 flex items-center gap-1">
+          <div className="p-3.5 rounded-xl bg-amber-50/50 border border-amber-100">
+            <p className="text-[10px] font-black uppercase tracking-wider text-amber-700 mb-1 flex items-center gap-1">
               <Receipt size={12} />
               Ticket Médio Brendi
             </p>
             <div className="flex items-baseline gap-1.5">
-              <span className="text-2xl font-black text-gray-900 dark:text-white">
+              <span className="text-2xl font-black text-gray-900">
                 {validBrendiOrders.length > 0 ? formatMoney(brendiRevenueTotal / validBrendiOrders.length) : '--'}
               </span>
             </div>
@@ -927,14 +927,14 @@ const Dashboard: React.FC = () => {
         {/* Mini-Feed of Recent Brendi Orders */}
         <div className="space-y-2.5 relative z-10">
           <div className="flex items-center justify-between">
-            <h4 className="text-xs font-black uppercase tracking-wider text-gray-700 dark:text-gray-300 flex items-center gap-1.5">
+            <h4 className="text-xs font-black uppercase tracking-wider text-gray-700 flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-purple-500"></span>
               Últimos Pedidos Recebidos da Brendi
             </h4>
             {latestBrendiOrders.length > 0 && (
               <button
                 onClick={() => navigateTo('sales-import', 'brendi')}
-                className="text-[11px] font-black text-purple-600 dark:text-purple-400 hover:underline uppercase flex items-center gap-1 cursor-pointer"
+                className="text-[11px] font-black text-purple-600 hover:underline uppercase flex items-center gap-1 cursor-pointer"
               >
                 Ver todos os {brendiOrders.length} pedidos
                 <ArrowRight size={12} />
@@ -943,7 +943,7 @@ const Dashboard: React.FC = () => {
           </div>
 
           {latestBrendiOrders.length > 0 ? (
-            <div className="divide-y divide-gray-100 dark:divide-gray-800 border border-gray-100 dark:border-gray-800 rounded-xl overflow-hidden bg-gray-50/50 dark:bg-gray-950/30">
+            <div className="divide-y divide-gray-100 border border-gray-100 rounded-xl overflow-hidden bg-gray-50/50">
               {latestBrendiOrders.map((ord) => {
                 const orderDate = ord.createdAt ? new Date(ord.createdAt) : new Date();
                 const timeFormatted = orderDate.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
@@ -956,9 +956,9 @@ const Dashboard: React.FC = () => {
                 const extraCount = (ord.items || []).length - 2;
 
                 return (
-                  <div key={ord.id} className="p-3 sm:p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 hover:bg-purple-50/40 dark:hover:bg-purple-950/10 transition">
+                  <div key={ord.id} className="p-3 sm:p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 hover:bg-purple-50/40 transition">
                     <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 flex items-center justify-center shrink-0 shadow-xs">
+                      <div className="w-8 h-8 rounded-lg bg-white border border-gray-200 flex items-center justify-center shrink-0 shadow-xs">
                         {isIfood ? (
                           <IFoodLogo className="w-5 h-5" />
                         ) : is99 ? (
@@ -969,14 +969,14 @@ const Dashboard: React.FC = () => {
                       </div>
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="font-bold text-gray-900 dark:text-white text-xs">
+                          <span className="font-bold text-gray-900 text-xs">
                             #{String(ord.orderId || ord.id).slice(-6)}
                           </span>
                           <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-full border ${
-                            isIfood ? 'bg-red-50 text-red-700 border-red-200 dark:bg-red-950/50 dark:text-red-300 dark:border-red-900/50' :
-                            is99 ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-900/50' :
-                            isDelivery ? 'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/50 dark:text-purple-300 dark:border-purple-900/50' :
-                            'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700'
+                            isIfood ? 'bg-red-50 text-red-700 border-red-200' :
+                            is99 ? 'bg-amber-50 text-amber-700 border-amber-200' :
+                            isDelivery ? 'bg-purple-50 text-purple-700 border-purple-200' :
+                            'bg-slate-100 text-slate-700 border-slate-200'
                           }`}>
                             {ord.channel || 'Brendi Balcão'}
                           </span>
@@ -984,20 +984,20 @@ const Dashboard: React.FC = () => {
                             {dateFormatted} às {timeFormatted}
                           </span>
                         </div>
-                        <p className="text-[11px] text-gray-500 dark:text-gray-400 truncate max-w-md mt-0.5">
-                          {ord.customerName ? <strong className="text-gray-700 dark:text-gray-300">{ord.customerName}: </strong> : null}
+                        <p className="text-[11px] text-gray-500 truncate max-w-md mt-0.5">
+                          {ord.customerName ? <strong className="text-gray-700">{ord.customerName}: </strong> : null}
                           {itemsSummary || '1 item'} {extraCount > 0 ? `(+${extraCount})` : ''}
                         </p>
                       </div>
                     </div>
 
                     <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
-                      <span className="text-sm font-black text-gray-900 dark:text-white">
+                      <span className="text-sm font-black text-gray-900">
                         {formatMoney(Number(ord.total || 0))}
                       </span>
                       <button
                         onClick={() => navigateTo('sales-import', 'brendi')}
-                        className="p-1.5 rounded-lg text-gray-400 hover:text-purple-600 dark:hover:text-purple-400 hover:bg-purple-50 dark:hover:bg-purple-900/30 transition cursor-pointer"
+                        className="p-1.5 rounded-lg text-gray-400 hover:text-purple-600 hover:bg-purple-50 transition cursor-pointer"
                         title="Ver detalhes no Feed Brendi"
                       >
                         <ChevronRight size={16} />
@@ -1008,15 +1008,15 @@ const Dashboard: React.FC = () => {
               })}
             </div>
           ) : (
-            <div className="p-6 rounded-xl border border-dashed border-gray-200 dark:border-gray-800 text-center bg-gray-50/30 dark:bg-gray-950/20 space-y-3">
-              <div className="w-10 h-10 rounded-full bg-purple-100 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 flex items-center justify-center mx-auto">
+            <div className="p-6 rounded-xl border border-dashed border-gray-200 text-center bg-gray-50/30 space-y-3">
+              <div className="w-10 h-10 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center mx-auto">
                 <Radio size={20} />
               </div>
               <div className="space-y-1">
-                <p className="text-xs font-bold text-gray-800 dark:text-gray-200">
+                <p className="text-xs font-bold text-gray-800">
                   Aguardando pedidos em tempo real da Brendi
                 </p>
-                <p className="text-[11px] text-gray-500 dark:text-gray-400 max-w-md mx-auto">
+                <p className="text-[11px] text-gray-500 max-w-md mx-auto">
                   Assim que um pedido for concluído no seu PDV ou aplicativo de delivery conectado à Brendi, ele entrará aqui automaticamente via OpenDelivery.
                 </p>
               </div>
@@ -1029,7 +1029,7 @@ const Dashboard: React.FC = () => {
                 </button>
                 <button
                   onClick={() => navigateTo('integrations')}
-                  className="px-3 py-1.5 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg text-xs font-bold transition cursor-pointer"
+                  className="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-xs font-bold transition cursor-pointer"
                 >
                   Ver Configuração de Webhook
                 </button>
@@ -1040,9 +1040,9 @@ const Dashboard: React.FC = () => {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 bg-white dark:bg-gray-900 p-6 rounded-2xl border border-gray-200 dark:border-gray-800 shadow-sm flex flex-col">
+        <div className="lg:col-span-2 bg-white p-6 rounded-2xl border border-gray-200 shadow-sm flex flex-col">
            <div className="flex justify-between items-center mb-6">
-             <h3 className="font-bold text-gray-900 dark:text-white uppercase text-sm">Faturamento Mensal</h3>
+             <h3 className="font-bold text-gray-900 uppercase text-sm">Faturamento Mensal</h3>
              <div className="flex items-center gap-3">
                <div className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-emerald-500"></span><span className="text-[10px] text-gray-500 uppercase font-bold">Acima Equilíbrio</span></div>
                <div className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-amber-400"></span><span className="text-[10px] text-gray-500 uppercase font-bold">Mês Atual</span></div>
@@ -1080,15 +1080,15 @@ const Dashboard: React.FC = () => {
                              const cmvPctToUse = (data.month === selectedMonth && realCmvResult.salesCount > 0) ? (realCmvResult.cmvPercent / 100) : (avgCmvPercent / 100);
                              const estProfitRaw = data.month === selectedMonth ? realProfit : (data.revenue - (data.revenue * cmvPctToUse) - monthFixedCosts);
                              return (
-                                 <div className="bg-gray-900 border border-gray-700 p-4 rounded-xl shadow-xl min-w-[200px]">
+                                 <div className="bg-white border border-gray-200 p-4 rounded-xl shadow-xl min-w-[200px]">
                                      <p className="text-xs text-gray-400 font-bold mb-1 uppercase tracking-widest">{data.month}</p>
-                                     <p className="text-2xl font-black text-white">{formatMoney(data.revenue)}</p>
-                                     <div className={`mt-3 text-[10px] font-black uppercase px-2 py-1 rounded w-fit inline-block ${isProfit ? 'bg-emerald-900/50 text-emerald-400' : 'bg-red-900/50 text-red-400'}`}>
+                                     <p className="text-2xl font-black text-gray-900">{formatMoney(data.revenue)}</p>
+                                     <div className={`mt-3 text-[10px] font-black uppercase px-2 py-1 rounded w-fit inline-block ${isProfit ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`}>
                                          {isProfit ? 'Bateu Ponto Equilíbrio' : 'Abaixo do Equilíbrio'}
                                      </div>
-                                     <div className="mt-3 block border-t border-gray-800 pt-3">
+                                     <div className="mt-3 block border-t border-gray-200 pt-3">
                                          <p className="text-[10px] text-gray-400 uppercase font-bold">Lucro Líquido Real (Mês)</p>
-                                         <p className={`text-sm font-black ${estProfitRaw >= 0 ? "text-emerald-400" : "text-red-400"}`}>{formatMoney(estProfitRaw)}</p>
+                                         <p className={`text-sm font-black ${estProfitRaw >= 0 ? "text-emerald-600" : "text-red-600"}`}>{formatMoney(estProfitRaw)}</p>
                                      </div>
                                  </div>
                              )
@@ -1110,23 +1110,23 @@ const Dashboard: React.FC = () => {
            </div>
         </div>
 
-        <div className="lg:col-span-1 bg-white dark:bg-gray-900 p-6 rounded-2xl border border-gray-200 dark:border-gray-800 shadow-sm flex flex-col justify-between">
+        <div className="lg:col-span-1 bg-white p-6 rounded-2xl border border-gray-200 shadow-sm flex flex-col justify-between">
             <div>
                 <div className="flex justify-between items-start mb-6">
-                   <h3 className="font-bold text-gray-900 dark:text-white uppercase text-sm">Meta de Faturamento (Mensal)</h3>
-                   <button onClick={() => setIsEditingGoal(!isEditingGoal)} className="text-gray-400 hover:text-brand-red p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 transition">
+                   <h3 className="font-bold text-gray-900 uppercase text-sm">Meta de Faturamento (Mensal)</h3>
+                   <button onClick={() => setIsEditingGoal(!isEditingGoal)} className="text-gray-400 hover:text-brand-red p-1 rounded hover:bg-gray-100 transition">
                        <Settings size={16} />
                    </button>
                 </div>
 
                 {isEditingGoal ? (
-                    <div className="flex items-center gap-2 mb-6 bg-gray-50 dark:bg-gray-800 p-3 rounded-xl border border-gray-200 dark:border-gray-700">
+                    <div className="flex items-center gap-2 mb-6 bg-gray-50 p-3 rounded-xl border border-gray-200">
                         <span className="text-gray-500 font-bold text-sm">R$</span>
                         <input 
                             type="number"
                             value={tempGoal}
                             onChange={(e) => setTempGoal(e.target.value)}
-                            className="w-full bg-transparent p-1 rounded font-bold text-gray-900 dark:text-white outline-none"
+                            className="w-full bg-transparent p-1 rounded font-bold text-gray-900 outline-none"
                             placeholder="Digite a meta"
                         />
                         <button onClick={handleSaveGoal} className="px-3 py-1.5 bg-brand-red text-white text-xs font-bold rounded-lg hover:bg-red-700 transition shadow-sm">OK</button>
@@ -1135,17 +1135,17 @@ const Dashboard: React.FC = () => {
                     <div className="mb-8">
                        <div className="flex justify-between items-end mb-2">
                            <span className="text-xs text-brand-red font-black uppercase tracking-widest">Realizado</span>
-                           <span className="text-xs text-emerald-600 dark:text-emerald-400 font-black uppercase tracking-widest">Meta</span>
+                           <span className="text-xs text-emerald-600 font-black uppercase tracking-widest">Meta</span>
                        </div>
                        <div className="flex justify-between items-baseline mb-4">
-                           <span className="text-3xl font-black text-gray-900 dark:text-white leading-none">{formatMoney(monthRevenue)}</span>
-                           <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400">
+                           <span className="text-3xl font-black text-gray-900 leading-none">{formatMoney(monthRevenue)}</span>
+                           <span className="text-sm font-bold text-emerald-600">
                              {monthlyGoal !== null ? formatMoney(monthlyGoal) : 'Não definida'}
                            </span>
                        </div>
                        {monthlyGoal !== null ? (
                          <>
-                           <div className="w-full bg-gray-100 dark:bg-gray-800 rounded-full h-4 mb-2 overflow-hidden shadow-inner">
+                           <div className="w-full bg-gray-100 rounded-full h-4 mb-2 overflow-hidden shadow-inner">
                                <div className="bg-brand-red h-full rounded-full transition-all duration-1000 relative" style={{ width: `${goalProgress}%` }}>
                                    <div className="absolute inset-0 bg-white/20 w-full h-full" style={{backgroundImage: 'linear-gradient(45deg,rgba(255,255,255,.15) 25%,transparent 25%,transparent 50%,rgba(255,255,255,.15) 50%,rgba(255,255,255,.15) 75%,transparent 75%,transparent)', backgroundSize: '1rem 1rem'}}></div>
                                </div>
@@ -1153,8 +1153,8 @@ const Dashboard: React.FC = () => {
                            <p className="text-[11px] font-black text-right text-brand-red uppercase">{goalProgress.toFixed(1)}% atingido</p>
                          </>
                        ) : (
-                         <div className="bg-slate-50 dark:bg-slate-800/10 p-4 rounded-xl border border-dashed border-gray-200 dark:border-gray-800 text-center">
-                           <p className="text-xs text-gray-500 dark:text-gray-400 font-medium leading-relaxed font-sans">
+                         <div className="bg-slate-50 p-4 rounded-xl border border-dashed border-gray-200 text-center">
+                           <p className="text-xs text-gray-500 font-medium leading-relaxed font-sans">
                              Defina sua meta de faturamento mensal clicando no ícone de configurações acima para acompanhar o ritmo das suas vendas!
                            </p>
                          </div>
@@ -1163,21 +1163,21 @@ const Dashboard: React.FC = () => {
                 )}
             </div>
 
-            <div className="bg-blue-50 dark:bg-slate-800/40 p-5 rounded-xl border border-blue-100 dark:border-slate-700 shadow-sm mt-4">
+            <div className="bg-blue-50 p-5 rounded-xl border border-blue-100 shadow-sm mt-4">
                <div className="flex items-center gap-2 mb-4">
-                 <div className="p-1.5 bg-blue-100 dark:bg-blue-900/50 text-blue-600 dark:text-blue-400 rounded-lg">
+                 <div className="p-1.5 bg-blue-100 text-blue-600 rounded-lg">
                     <Target size={16} />
                  </div>
-                 <h4 className="text-[11px] font-black uppercase tracking-widest text-blue-800 dark:text-blue-300">Ritmo da Operação</h4>
+                 <h4 className="text-[11px] font-black uppercase tracking-widest text-blue-800">Ritmo da Operação</h4>
                </div>
                
-               <div className="flex justify-between items-center mb-3 border-b border-blue-200/50 dark:border-slate-600/50 pb-3">
-                   <span className="text-xs font-bold text-blue-900 dark:text-blue-200">Dias Restantes no Mês</span>
-                   <span className="text-xs font-black text-blue-900 dark:text-blue-100 bg-white dark:bg-slate-900/50 px-2 py-0.5 rounded">{daysLeft} dias</span>
+               <div className="flex justify-between items-center mb-3 border-b border-blue-200/50 pb-3">
+                   <span className="text-xs font-bold text-blue-900">Dias Restantes no Mês</span>
+                   <span className="text-xs font-black text-blue-900 bg-white px-2 py-0.5 rounded">{daysLeft} dias</span>
                </div>
                <div className="flex justify-between items-center">
-                   <span className="text-xs font-bold text-blue-900 dark:text-blue-200 leading-tight pr-4">Faturamento Diário Necessário<br/><span className="font-normal text-[10px] opacity-80">(Para bater a meta)</span></span>
-                   <span className="text-sm font-black text-brand-red bg-white dark:bg-slate-900/50 px-2 py-1 rounded shadow-sm">
+                   <span className="text-xs font-bold text-blue-900 leading-tight pr-4">Faturamento Diário Necessário<br/><span className="font-normal text-[10px] opacity-80">(Para bater a meta)</span></span>
+                   <span className="text-sm font-black text-brand-red bg-white px-2 py-1 rounded shadow-sm">
                      {monthlyGoal !== null ? `${formatMoney(dailyNeeded)}/dia` : '--'}
                    </span>
                </div>
@@ -1186,17 +1186,17 @@ const Dashboard: React.FC = () => {
       </div>
 
       {/* Ranking de Vendas e Rentabilidade CTA */}
-      <div className="bg-gradient-to-r from-amber-500/10 via-brand-red/10 to-purple-500/10 border border-amber-500/30 dark:border-amber-500/20 rounded-2xl p-5 md:p-6 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mt-8">
+      <div className="bg-gradient-to-r from-amber-500/10 via-brand-red/10 to-purple-500/10 border border-amber-500/30 rounded-2xl p-5 md:p-6 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mt-8">
         <div className="flex items-start gap-4">
-          <div className="p-3 bg-amber-500/20 text-amber-600 dark:text-amber-400 rounded-2xl border border-amber-500/30 shrink-0">
+          <div className="p-3 bg-amber-500/20 text-amber-600 rounded-2xl border border-amber-500/30 shrink-0">
             <Trophy className="h-7 w-7" />
           </div>
           <div>
             <div className="flex items-center gap-2">
               <span className="text-[10px] font-black uppercase tracking-widest bg-amber-500 text-white px-2 py-0.5 rounded">NOVO</span>
-              <h3 className="font-black text-gray-900 dark:text-white uppercase text-base">Ranking de Vendas & Rentabilidade Real</h3>
+              <h3 className="font-black text-gray-900 uppercase text-base">Ranking de Vendas & Rentabilidade Real</h3>
             </div>
-            <p className="text-xs text-gray-600 dark:text-gray-400 mt-1 max-w-2xl leading-relaxed">
+            <p className="text-xs text-gray-600 mt-1 max-w-2xl leading-relaxed">
               Classificação dos produtos mais vendidos da sua loja ao menos vendido, cálculo de <strong>lucro líquido real em R$</strong> deduzindo o CMV de insumos e custos fixos/CFI, identificação de Campeões Magros e diagnósticos do que reformular.
             </p>
           </div>
@@ -1212,7 +1212,7 @@ const Dashboard: React.FC = () => {
           </button>
           <button
             onClick={() => navigateTo('sales-import')}
-            className="flex-1 md:flex-initial flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 font-bold text-xs uppercase tracking-wider rounded-xl transition cursor-pointer"
+            className="flex-1 md:flex-initial flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-white hover:bg-gray-100 text-gray-700 border border-gray-200 font-bold text-xs uppercase tracking-wider rounded-xl transition cursor-pointer"
           >
             <span>Integrar Vendas</span>
           </button>
@@ -1220,20 +1220,20 @@ const Dashboard: React.FC = () => {
       </div>
 
       {/* Operational Summary */}
-      <h3 className="font-bold text-gray-900 dark:text-white uppercase text-sm mt-8 mb-4 border-b border-gray-200 dark:border-gray-800 pb-2">Resumo Operacional</h3>
+      <h3 className="font-bold text-gray-900 uppercase text-sm mt-8 mb-4 border-b border-gray-200 pb-2">Resumo Operacional</h3>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 p-5 rounded-xl flex items-center gap-4 shadow-sm group hover:border-brand-red transition cursor-pointer" onClick={() => navigateTo('products')}>
-             <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 text-gray-500 dark:text-gray-400 group-hover:text-brand-red group-hover:bg-red-50 dark:group-hover:bg-red-900/20 dark:group-hover:border-red-900/50 transition">
+          <div className="bg-white border border-gray-200 p-5 rounded-xl flex items-center gap-4 shadow-sm group hover:border-brand-red transition cursor-pointer" onClick={() => navigateTo('products')}>
+             <div className="p-3 bg-gray-50 rounded-xl border border-gray-100 text-gray-500 group-hover:text-brand-red group-hover:bg-red-50 transition">
                 <UtensilsCrossed size={20} />
              </div>
              <div>
-                <p className="text-xl font-black text-gray-900 dark:text-white leading-none">{productsWithFicha} <span className="text-sm text-gray-400 font-bold">/ {products.length}</span></p>
+                <p className="text-xl font-black text-gray-900 leading-none">{productsWithFicha} <span className="text-sm text-gray-400 font-bold">/ {products.length}</span></p>
                 <p className="text-[10px] uppercase font-bold text-gray-500 mt-1 tracking-wider">Fichas Completas</p>
              </div>
           </div>
 
           <div 
-            className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 p-5 rounded-xl flex items-center gap-4 shadow-sm group hover:border-blue-500 transition cursor-pointer relative" 
+            className="bg-white border border-gray-200 p-5 rounded-xl flex items-center gap-4 shadow-sm group hover:border-blue-500 transition cursor-pointer relative" 
             onClick={navigateToOverdueExpenses}
           >
              {overdueExpensesCount > 0 && (
@@ -1242,43 +1242,43 @@ const Dashboard: React.FC = () => {
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
                 </span>
              )}
-             <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 text-gray-500 dark:text-gray-400 group-hover:text-blue-500 group-hover:bg-blue-50 dark:group-hover:bg-blue-900/20 dark:group-hover:border-blue-900/50 transition">
+             <div className="p-3 bg-gray-50 rounded-xl border border-gray-100 text-gray-500 group-hover:text-blue-500 group-hover:bg-blue-50 transition">
                 <Receipt size={20} />
              </div>
              <div>
-                <p className="text-xl font-black text-gray-900 dark:text-white leading-none">{expenses.length}</p>
+                <p className="text-xl font-black text-gray-900 leading-none">{expenses.length}</p>
                 <p className="text-[10px] uppercase font-bold text-gray-500 mt-1 tracking-wider">Despesas Registradas</p>
              </div>
           </div>
 
-          <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 p-5 rounded-xl flex items-center gap-4 shadow-sm group hover:border-emerald-500 transition cursor-pointer" onClick={() => navigateTo('ingredients')}>
-             <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 text-gray-500 dark:text-gray-400 group-hover:text-emerald-500 group-hover:bg-emerald-50 dark:group-hover:bg-emerald-900/20 dark:group-hover:border-emerald-900/50 transition">
+          <div className="bg-white border border-gray-200 p-5 rounded-xl flex items-center gap-4 shadow-sm group hover:border-emerald-500 transition cursor-pointer" onClick={() => navigateTo('ingredients')}>
+             <div className="p-3 bg-gray-50 rounded-xl border border-gray-100 text-gray-500 group-hover:text-emerald-500 group-hover:bg-emerald-50 transition">
                 <Beef size={20} />
              </div>
              <div>
-                <p className="text-xl font-black text-gray-900 dark:text-white leading-none">{ingredients.length}</p>
+                <p className="text-xl font-black text-gray-900 leading-none">{ingredients.length}</p>
                 <p className="text-[10px] uppercase font-bold text-gray-500 mt-1 tracking-wider">Insumos Base</p>
              </div>
           </div>
 
-          <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 p-5 rounded-xl flex items-center gap-4 shadow-sm">
+          <div className="bg-white border border-gray-200 p-5 rounded-xl flex items-center gap-4 shadow-sm">
              {missingFicha > 0 ? (
                  <>
-                   <div className="p-3 bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-900/30 rounded-xl text-red-500">
+                   <div className="p-3 bg-red-50 border border-red-100 rounded-xl text-red-500">
                       <AlertTriangle size={20} />
                    </div>
                    <div>
-                      <p className="text-xl font-black text-red-600 dark:text-red-400 leading-none">{missingFicha}</p>
+                      <p className="text-xl font-black text-red-600 leading-none">{missingFicha}</p>
                       <p className="text-[10px] uppercase font-bold text-red-500 mt-1 tracking-wider">Sem Ficha/CMV 0</p>
                    </div>
                  </>
              ) : (
                 <>
-                   <div className="p-3 bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-100 dark:border-emerald-900/30 rounded-xl text-emerald-500">
+                   <div className="p-3 bg-emerald-50 border border-emerald-100 rounded-xl text-emerald-500">
                       <CheckCircle size={20} />
                    </div>
                    <div>
-                      <p className="text-xl font-black text-emerald-600 dark:text-emerald-400 leading-none">100% OK</p>
+                      <p className="text-xl font-black text-emerald-600 leading-none">100% OK</p>
                       <p className="text-[10px] uppercase font-bold text-emerald-500 mt-1 tracking-wider">Cardápio Precificado</p>
                    </div>
                 </>

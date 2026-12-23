@@ -334,9 +334,9 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
         aria-modal="true"
         aria-labelledby="catalog-product-modal-title"
         onClick={(e) => e.stopPropagation()}
-        className="bg-white dark:bg-slate-900 border border-[#cfe2e8] dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden"
+        className="bg-white border border-[#cfe2e8] rounded-2xl shadow-2xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden"
       >
-        <div className="px-5 py-4 border-b border-[#e2edf0] dark:border-slate-800 flex items-center justify-between gap-3 shrink-0">
+        <div className="px-5 py-4 border-b border-[#e2edf0] flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#7c3aed] to-[#9333ea] text-white flex items-center justify-center shrink-0">
               {catalogMode === 'simple_resale' ? (
@@ -348,11 +348,11 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
             <div className="min-w-0">
               <h3
                 id="catalog-product-modal-title"
-                className="text-base sm:text-lg font-bold text-[#0f2e38] dark:text-white truncate"
+                className="text-base sm:text-lg font-bold text-[#0f2e38] truncate"
               >
                 {editingProduct ? `Editar: ${editingProduct.name}` : 'Novo produto no cardápio'}
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-slate-500">
                 Salva diretamente no cadastro oficial da loja.
               </p>
             </div>
@@ -361,7 +361,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Fechar modal"
-            className="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
           >
             <X size={18} />
           </button>
@@ -373,7 +373,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
           className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-6"
         >
           {errorMsg && (
-            <div className="rounded-xl border border-rose-200 dark:border-rose-900/50 bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300 px-4 py-3 text-xs font-medium flex items-center gap-2">
+            <div className="rounded-xl border border-rose-200 bg-rose-50 text-rose-700 px-4 py-3 text-xs font-medium flex items-center gap-2">
               <AlertTriangle size={15} className="shrink-0" />
               <span>{errorMsg}</span>
             </div>
@@ -382,7 +382,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
           {/* Tipo de cadastro */}
           <div className="space-y-2">
             <div className="flex items-center gap-1.5">
-              <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <span className="text-xs font-semibold text-slate-700">
                 Tipo de cadastro
               </span>
               <ContextualHelp
@@ -397,14 +397,14 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                 onClick={() => setCatalogMode('with_ficha')}
                 className={`p-3.5 rounded-xl border text-left transition-all flex items-start gap-3 cursor-pointer ${
                   catalogMode === 'with_ficha'
-                    ? 'bg-[#e8f4f6] dark:bg-teal-950/40 border-[#0f5261] dark:border-teal-500 text-[#0f2e38] dark:text-white'
-                    : 'bg-white dark:bg-slate-800/50 border-[#d6e4e8] dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
+                    ? 'bg-[#e8f4f6] border-[#0f5261] text-[#0f2e38]'
+                    : 'bg-white border-[#d6e4e8] text-slate-600 hover:bg-slate-50'
                 }`}
               >
-                <ChefHat size={18} className="shrink-0 mt-0.5 text-[#0f5261] dark:text-teal-300" />
+                <ChefHat size={18} className="shrink-0 mt-0.5 text-[#0f5261]" />
                 <div>
                   <span className="text-sm font-bold block">Com ficha técnica</span>
-                  <span className="text-xs text-slate-500 dark:text-slate-400 block">
+                  <span className="text-xs text-slate-500 block">
                     CMV calculado pela receita e insumos
                   </span>
                 </div>
@@ -415,14 +415,14 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                 onClick={() => setCatalogMode('simple_resale')}
                 className={`p-3.5 rounded-xl border text-left transition-all flex items-start gap-3 cursor-pointer ${
                   catalogMode === 'simple_resale'
-                    ? 'bg-[#e8f4f6] dark:bg-teal-950/40 border-[#0f5261] dark:border-teal-500 text-[#0f2e38] dark:text-white'
-                    : 'bg-white dark:bg-slate-800/50 border-[#d6e4e8] dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
+                    ? 'bg-[#e8f4f6] border-[#0f5261] text-[#0f2e38]'
+                    : 'bg-white border-[#d6e4e8] text-slate-600 hover:bg-slate-50'
                 }`}
               >
-                <Package size={18} className="shrink-0 mt-0.5 text-[#0f5261] dark:text-teal-300" />
+                <Package size={18} className="shrink-0 mt-0.5 text-[#0f5261]" />
                 <div>
                   <span className="text-sm font-bold block">Sem ficha técnica</span>
-                  <span className="text-xs text-slate-500 dark:text-slate-400 block">
+                  <span className="text-xs text-slate-500 block">
                     Revenda com custo unitário direto
                   </span>
                 </div>
@@ -433,7 +433,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
           {/* Dados básicos */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5 sm:col-span-2">
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block">
+              <label className="text-xs font-semibold text-slate-700 block">
                 Nome do produto
               </label>
               <input
@@ -442,19 +442,19 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Ex.: X-Salada Artesanal"
-                className="w-full bg-[#f7fbfc] dark:bg-slate-800 border border-[#cfe2e8] dark:border-slate-700 text-[#0f2e38] dark:text-white rounded-xl px-3.5 py-2.5 text-sm font-medium outline-none focus:ring-2 focus:ring-[#0f5261]/25 focus:border-[#0f5261]"
+                className="w-full bg-[#f7fbfc] border border-[#cfe2e8] text-[#0f2e38] rounded-xl px-3.5 py-2.5 text-sm font-medium outline-none focus:ring-2 focus:ring-[#0f5261]/25 focus:border-[#0f5261]"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block">
+              <label className="text-xs font-semibold text-slate-700 block">
                 Categoria do cardápio
               </label>
               <div className="flex gap-2">
                 <select
                   value={categoryId || '__none__'}
                   onChange={(e) => handleCategoryChange(e.target.value)}
-                  className="flex-1 bg-[#f7fbfc] dark:bg-slate-800 border border-[#cfe2e8] dark:border-slate-700 text-[#0f2e38] dark:text-white rounded-xl px-3 py-2.5 text-sm outline-none focus:border-[#0f5261]"
+                  className="flex-1 bg-[#f7fbfc] border border-[#cfe2e8] text-[#0f2e38] rounded-xl px-3 py-2.5 text-sm outline-none focus:border-[#0f5261]"
                 >
                   {sortedCategories.map((cat) => (
                     <option key={cat.id} value={cat.id}>
@@ -467,7 +467,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                   type="button"
                   onClick={onOpenCategories}
                   title="Gerenciar categorias"
-                  className="px-3 rounded-xl border border-[#cfe2e8] dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-[#f2f8fa] dark:hover:bg-slate-700 transition-colors cursor-pointer"
+                  className="px-3 rounded-xl border border-[#cfe2e8] bg-white text-slate-600 hover:bg-[#f2f8fa] transition-colors cursor-pointer"
                 >
                   <Plus size={16} />
                 </button>
@@ -476,7 +476,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
 
             <div className="space-y-1.5">
               <div className="flex items-center gap-1.5">
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label className="text-xs font-semibold text-slate-700">
                   Preço praticado na loja (R$)
                 </label>
                 <ContextualHelp
@@ -492,12 +492,12 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                 value={fixedPriceStore}
                 onChange={(e) => setFixedPriceStore(e.target.value)}
                 placeholder="Ex.: 28.90 (opcional)"
-                className="w-full bg-[#f7fbfc] dark:bg-slate-800 border border-[#cfe2e8] dark:border-slate-700 text-[#0f2e38] dark:text-white rounded-xl px-3.5 py-2.5 text-sm tabular-nums outline-none focus:border-[#0f5261]"
+                className="w-full bg-[#f7fbfc] border border-[#cfe2e8] text-[#0f2e38] rounded-xl px-3.5 py-2.5 text-sm tabular-nums outline-none focus:border-[#0f5261]"
               />
             </div>
 
             <div className="space-y-1.5 sm:col-span-2">
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block">
+              <label className="text-xs font-semibold text-slate-700 block">
                 URL da foto (opcional)
               </label>
               <input
@@ -505,15 +505,15 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                 value={photoUrl}
                 onChange={(e) => setPhotoUrl(e.target.value)}
                 placeholder="https://..."
-                className="w-full bg-[#f7fbfc] dark:bg-slate-800 border border-[#cfe2e8] dark:border-slate-700 text-[#0f2e38] dark:text-white rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-[#0f5261]"
+                className="w-full bg-[#f7fbfc] border border-[#cfe2e8] text-[#0f2e38] rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-[#0f5261]"
               />
             </div>
           </div>
 
           {/* Custo direto (somente revenda) */}
           {catalogMode === 'simple_resale' && (
-            <div className="bg-[#f2f8fa] dark:bg-slate-800/60 border border-[#cfe2e8] dark:border-slate-700 rounded-xl p-4 space-y-2">
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-200 block">
+            <div className="bg-[#f2f8fa] border border-[#cfe2e8] rounded-xl p-4 space-y-2">
+              <label className="text-xs font-semibold text-slate-700 block">
                 Custo unitário direto (R$)
               </label>
               <input
@@ -523,9 +523,9 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                 value={directUnitCost}
                 onChange={(e) => setDirectUnitCost(e.target.value)}
                 placeholder="Ex.: 3.50"
-                className="w-full sm:w-56 bg-white dark:bg-slate-900 border border-[#cfe2e8] dark:border-slate-700 text-[#0f2e38] dark:text-white rounded-xl px-3.5 py-2.5 text-sm font-semibold tabular-nums outline-none focus:border-[#0f5261]"
+                className="w-full sm:w-56 bg-white border border-[#cfe2e8] text-[#0f2e38] rounded-xl px-3.5 py-2.5 text-sm font-semibold tabular-nums outline-none focus:border-[#0f5261]"
               />
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-slate-500">
                 Usado diretamente como CMV oficial para itens de revenda sem receita.
               </p>
             </div>
@@ -534,9 +534,9 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
           {/* Ficha técnica (somente with_ficha) */}
           {catalogMode === 'with_ficha' && (
             <div className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-[#f2f8fa] dark:bg-slate-800/50 border border-[#cfe2e8] dark:border-slate-700 rounded-xl p-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-[#f2f8fa] border border-[#cfe2e8] rounded-xl p-4">
                 <div className="space-y-1">
-                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block">
+                  <label className="text-xs font-semibold text-slate-700 block">
                     Rendimento da receita (opcional)
                   </label>
                   <input
@@ -546,11 +546,11 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                     value={yieldQuantity}
                     onChange={(e) => setYieldQuantity(e.target.value)}
                     placeholder="Ex.: 1 (padrão)"
-                    className="w-full bg-white dark:bg-slate-900 border border-[#cfe2e8] dark:border-slate-700 text-[#0f2e38] dark:text-white rounded-xl px-3 py-2 text-sm tabular-nums outline-none focus:border-[#0f5261]"
+                    className="w-full bg-white border border-[#cfe2e8] text-[#0f2e38] rounded-xl px-3 py-2 text-sm tabular-nums outline-none focus:border-[#0f5261]"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block">
+                  <label className="text-xs font-semibold text-slate-700 block">
                     Unidade de rendimento (opcional)
                   </label>
                   <input
@@ -558,13 +558,13 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                     value={yieldUnit}
                     onChange={(e) => setYieldUnit(e.target.value)}
                     placeholder="Ex.: porções, unidades"
-                    className="w-full bg-white dark:bg-slate-900 border border-[#cfe2e8] dark:border-slate-700 text-[#0f2e38] dark:text-white rounded-xl px-3 py-2 text-sm outline-none focus:border-[#0f5261]"
+                    className="w-full bg-white border border-[#cfe2e8] text-[#0f2e38] rounded-xl px-3 py-2 text-sm outline-none focus:border-[#0f5261]"
                   />
                 </div>
               </div>
 
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <h4 className="text-sm font-bold text-[#0f2e38] dark:text-white">
+                <h4 className="text-sm font-bold text-[#0f2e38]">
                   Composição da ficha técnica
                 </h4>
                 <select
@@ -573,7 +573,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                     handleAddIngredient(e.target.value);
                     e.target.value = '';
                   }}
-                  className="bg-[#f2f8fa] dark:bg-slate-800 border border-[#cfe2e8] dark:border-slate-700 text-[#0f2e38] dark:text-white text-xs font-semibold py-2 px-3 rounded-xl outline-none focus:border-[#0f5261] cursor-pointer"
+                  className="bg-[#f2f8fa] border border-[#cfe2e8] text-[#0f2e38] text-xs font-semibold py-2 px-3 rounded-xl outline-none focus:border-[#0f5261] cursor-pointer"
                 >
                   <option value="">+ Adicionar insumo</option>
                   {[...(ingredients || [])]
@@ -586,9 +586,9 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                 </select>
               </div>
 
-              <div className="border border-[#cfe2e8] dark:border-slate-800 rounded-xl overflow-x-auto">
+              <div className="border border-[#cfe2e8] rounded-xl overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[#f2f8fa] dark:bg-slate-800/80 text-slate-600 dark:text-slate-300">
+                  <thead className="bg-[#f2f8fa] text-slate-600">
                     <tr>
                       <th className="px-3 py-2.5 font-semibold">Insumo</th>
                       <th className="px-3 py-2.5 font-semibold text-center">Unid.</th>
@@ -597,13 +597,13 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                       <th className="px-3 py-2.5 w-10"></th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#e6eff2] dark:divide-slate-800">
+                  <tbody className="divide-y divide-[#e6eff2]">
                     {recipeItems.map((item, idx) => {
                       const ing = ingredients.find((i) => i.id === item.ingredientId);
                       if (!ing) {
                         return (
                           <tr key={idx}>
-                            <td colSpan={4} className="px-3 py-2.5 text-rose-600 dark:text-rose-400">
+                            <td colSpan={4} className="px-3 py-2.5 text-rose-600">
                               Insumo não localizado ({item.ingredientId})
                             </td>
                             <td className="px-3 py-2.5 text-center">
@@ -628,7 +628,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                       const compatUnits = getCompatibleRecipeUnits(ing.unit);
                       return (
                         <tr key={idx}>
-                          <td className="px-3 py-2 font-medium text-[#0f2e38] dark:text-slate-100">
+                          <td className="px-3 py-2 font-medium text-[#0f2e38]">
                             {ing.name}
                           </td>
                           <td className="px-3 py-2 text-center">
@@ -640,7 +640,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                                     recipeUnit: e.target.value as MeasureUnit,
                                   })
                                 }
-                                className="bg-[#f7fbfc] dark:bg-slate-800 border border-[#cfe2e8] dark:border-slate-700 rounded-lg px-1.5 py-1 text-xs"
+                                className="bg-[#f7fbfc] border border-[#cfe2e8] rounded-lg px-1.5 py-1 text-xs"
                               >
                                 {compatUnits.map((u) => (
                                   <option key={u} value={u}>
@@ -663,10 +663,10 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                                   quantity: parseFloat(e.target.value) || 0,
                                 })
                               }
-                              className="w-20 text-center bg-[#f7fbfc] dark:bg-slate-800 border border-[#cfe2e8] dark:border-slate-700 rounded-lg px-2 py-1 text-xs tabular-nums"
+                              className="w-20 text-center bg-[#f7fbfc] border border-[#cfe2e8] rounded-lg px-2 py-1 text-xs tabular-nums"
                             />
                           </td>
-                          <td className="px-3 py-2 text-right font-semibold tabular-nums text-[#0f2e38] dark:text-slate-100">
+                          <td className="px-3 py-2 text-right font-semibold tabular-nums text-[#0f2e38]">
                             {line.subtotal !== null ? formatMoney(line.subtotal) : '—'}
                           </td>
                           <td className="px-3 py-2 text-center">
@@ -686,7 +686,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                       <tr>
                         <td
                           colSpan={5}
-                          className="px-4 py-8 text-center text-slate-500 dark:text-slate-400"
+                          className="px-4 py-8 text-center text-slate-500"
                         >
                           Nenhum insumo adicionado ainda. Use o seletor acima para montar a receita.
                         </td>
@@ -701,7 +701,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
           {/* Observações */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block">
+              <label className="text-xs font-semibold text-slate-700 block">
                 Observações de preparo (opcional)
               </label>
               <textarea
@@ -709,11 +709,11 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                 value={prepNotes}
                 onChange={(e) => setPrepNotes(e.target.value)}
                 placeholder="Ex.: selar o pão na manteiga"
-                className="w-full bg-[#f7fbfc] dark:bg-slate-800 border border-[#cfe2e8] dark:border-slate-700 text-[#0f2e38] dark:text-white rounded-xl px-3 py-2 text-xs outline-none focus:border-[#0f5261]"
+                className="w-full bg-[#f7fbfc] border border-[#cfe2e8] text-[#0f2e38] rounded-xl px-3 py-2 text-xs outline-none focus:border-[#0f5261]"
               />
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block">
+              <label className="text-xs font-semibold text-slate-700 block">
                 Anotações internas (opcional)
               </label>
               <textarea
@@ -721,12 +721,12 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Ex.: revisão de fornecedor pendente"
-                className="w-full bg-[#f7fbfc] dark:bg-slate-800 border border-[#cfe2e8] dark:border-slate-700 text-[#0f2e38] dark:text-white rounded-xl px-3 py-2 text-xs outline-none focus:border-[#0f5261]"
+                className="w-full bg-[#f7fbfc] border border-[#cfe2e8] text-[#0f2e38] rounded-xl px-3 py-2 text-xs outline-none focus:border-[#0f5261]"
               />
             </div>
           </div>
 
-          <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer">
+          <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
             <input
               type="checkbox"
               checked={isActive}
@@ -737,10 +737,10 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
           </label>
         </form>
 
-        <div className="px-5 py-4 border-t border-[#e2edf0] dark:border-slate-800 bg-[#f7fbfc] dark:bg-slate-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
+        <div className="px-5 py-4 border-t border-[#e2edf0] bg-[#f7fbfc] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2">
-            <span className="text-xs text-slate-500 dark:text-slate-400">CMV oficial:</span>
-            <span className="text-base font-bold text-[#0f5261] dark:text-teal-300 tabular-nums">
+            <span className="text-xs text-slate-500">CMV oficial:</span>
+            <span className="text-base font-bold text-[#0f5261] tabular-nums">
               {liveCmv > 0 ? formatMoney(liveCmv) : 'Pendente'}
             </span>
           </div>
@@ -749,7 +749,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-[#cfe2e8] dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+              className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-white border border-[#cfe2e8] text-slate-700 text-xs font-semibold hover:bg-slate-50 transition-colors cursor-pointer"
             >
               Cancelar
             </button>
@@ -848,11 +848,11 @@ export const CategoriesManagerModal: React.FC<CategoriesManagerModalProps> = ({
         role="dialog"
         aria-modal="true"
         onClick={(e) => e.stopPropagation()}
-        className="bg-white dark:bg-slate-900 border border-[#cfe2e8] dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-lg max-h-[85vh] flex flex-col overflow-hidden"
+        className="bg-white border border-[#cfe2e8] rounded-2xl shadow-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden"
       >
-        <div className="px-5 py-4 border-b border-[#e2edf0] dark:border-slate-800 flex items-center justify-between gap-3 shrink-0">
+        <div className="px-5 py-4 border-b border-[#e2edf0] flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2">
-            <h3 className="text-lg font-bold text-[#0f2e38] dark:text-white">
+            <h3 className="text-lg font-bold text-[#0f2e38]">
               Gerenciar categorias
             </h3>
             <ContextualHelp
@@ -865,14 +865,14 @@ export const CategoriesManagerModal: React.FC<CategoriesManagerModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Fechar modal"
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
           >
             <X size={18} />
           </button>
         </div>
 
         <div className="px-5 pt-4 shrink-0">
-          <div className="grid grid-cols-2 gap-1 p-1 bg-[#eef5f7] dark:bg-slate-800 rounded-xl">
+          <div className="grid grid-cols-2 gap-1 p-1 bg-[#eef5f7] rounded-xl">
             <button
               type="button"
               onClick={() => {
@@ -882,7 +882,7 @@ export const CategoriesManagerModal: React.FC<CategoriesManagerModalProps> = ({
               className={`py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
                 scope === 'products'
                   ? 'bg-[#0f5261] text-white'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-[#0f2e38] dark:hover:text-white'
+                  : 'text-slate-600 hover:text-[#0f2e38]'
               }`}
             >
               Produtos ({sortedMenu.length})
@@ -896,7 +896,7 @@ export const CategoriesManagerModal: React.FC<CategoriesManagerModalProps> = ({
               className={`py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
                 scope === 'combos'
                   ? 'bg-[#0f5261] text-white'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-[#0f2e38] dark:hover:text-white'
+                  : 'text-slate-600 hover:text-[#0f2e38]'
               }`}
             >
               Combos ({comboCategories.length})
@@ -914,7 +914,7 @@ export const CategoriesManagerModal: React.FC<CategoriesManagerModalProps> = ({
                 ? 'Nova categoria de produto...'
                 : 'Nova categoria de combo...'
             }
-            className="flex-1 bg-[#f7fbfc] dark:bg-slate-800 border border-[#cfe2e8] dark:border-slate-700 text-[#0f2e38] dark:text-white rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-[#0f5261]"
+            className="flex-1 bg-[#f7fbfc] border border-[#cfe2e8] text-[#0f2e38] rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-[#0f5261]"
           />
           <button
             type="submit"
@@ -930,7 +930,7 @@ export const CategoriesManagerModal: React.FC<CategoriesManagerModalProps> = ({
             sortedMenu.map((cat, idx) => (
               <div
                 key={cat.id}
-                className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border border-[#e2edf0] dark:border-slate-800 bg-[#f9fcfd] dark:bg-slate-800/40"
+                className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border border-[#e2edf0] bg-[#f9fcfd]"
               >
                 {editingKey === cat.id ? (
                   <div className="flex-1 flex items-center gap-2">
@@ -938,7 +938,7 @@ export const CategoriesManagerModal: React.FC<CategoriesManagerModalProps> = ({
                       type="text"
                       value={editingValue}
                       onChange={(e) => setEditingValue(e.target.value)}
-                      className="flex-1 bg-white dark:bg-slate-900 border border-[#0f5261] rounded-lg px-2.5 py-1.5 text-sm outline-none"
+                      className="flex-1 bg-white border border-[#0f5261] rounded-lg px-2.5 py-1.5 text-sm outline-none"
                     />
                     <button
                       type="button"
@@ -956,7 +956,7 @@ export const CategoriesManagerModal: React.FC<CategoriesManagerModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setEditingKey(null)}
-                      className="p-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer"
+                      className="p-1.5 rounded-lg bg-slate-200 text-slate-700 cursor-pointer"
                       aria-label="Cancelar edição"
                     >
                       <X size={14} />
@@ -964,7 +964,7 @@ export const CategoriesManagerModal: React.FC<CategoriesManagerModalProps> = ({
                   </div>
                 ) : (
                   <>
-                    <span className="text-sm font-medium text-[#0f2e38] dark:text-slate-100 truncate">
+                    <span className="text-sm font-medium text-[#0f2e38] truncate">
                       {cat.name}
                     </span>
                     <div className="flex items-center gap-1 shrink-0">
@@ -1023,7 +1023,7 @@ export const CategoriesManagerModal: React.FC<CategoriesManagerModalProps> = ({
             comboCategories.map((catName) => (
               <div
                 key={catName}
-                className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border border-[#e2edf0] dark:border-slate-800 bg-[#f9fcfd] dark:bg-slate-800/40"
+                className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border border-[#e2edf0] bg-[#f9fcfd]"
               >
                 {editingKey === catName ? (
                   <div className="flex-1 flex items-center gap-2">
@@ -1031,7 +1031,7 @@ export const CategoriesManagerModal: React.FC<CategoriesManagerModalProps> = ({
                       type="text"
                       value={editingValue}
                       onChange={(e) => setEditingValue(e.target.value)}
-                      className="flex-1 bg-white dark:bg-slate-900 border border-[#0f5261] rounded-lg px-2.5 py-1.5 text-sm outline-none"
+                      className="flex-1 bg-white border border-[#0f5261] rounded-lg px-2.5 py-1.5 text-sm outline-none"
                     />
                     <button
                       type="button"
@@ -1049,7 +1049,7 @@ export const CategoriesManagerModal: React.FC<CategoriesManagerModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setEditingKey(null)}
-                      className="p-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer"
+                      className="p-1.5 rounded-lg bg-slate-200 text-slate-700 cursor-pointer"
                       aria-label="Cancelar edição"
                     >
                       <X size={14} />
@@ -1057,7 +1057,7 @@ export const CategoriesManagerModal: React.FC<CategoriesManagerModalProps> = ({
                   </div>
                 ) : (
                   <>
-                    <span className="text-sm font-medium text-[#0f2e38] dark:text-slate-100 truncate">
+                    <span className="text-sm font-medium text-[#0f2e38] truncate">
                       {catName}
                     </span>
                     <div className="flex items-center gap-1 shrink-0">
@@ -1139,7 +1139,7 @@ const renderChannelIcon = (key: string) => {
     case 'keeta':
       return <KeetaLogo className="w-5 h-5 shrink-0" />;
     default:
-      return <Store size={15} className="text-[#0f5261] dark:text-teal-300 shrink-0" />;
+      return <Store size={15} className="text-[#0f5261] shrink-0" />;
   }
 };
 
@@ -1190,11 +1190,11 @@ export const CatalogDetailsModal: React.FC<CatalogDetailsModalProps> = ({
         role="dialog"
         aria-modal="true"
         onClick={(e) => e.stopPropagation()}
-        className="bg-white dark:bg-slate-900 border border-[#cfe2e8] dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden"
+        className="bg-white border border-[#cfe2e8] rounded-2xl shadow-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden"
       >
-        <div className="px-5 py-4 border-b border-[#e2edf0] dark:border-slate-800 flex items-center justify-between gap-3 shrink-0">
+        <div className="px-5 py-4 border-b border-[#e2edf0] flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-12 h-12 rounded-xl bg-[#f2f8fa] dark:bg-slate-800 border border-[#cfe2e8] dark:border-slate-700 overflow-hidden flex items-center justify-center shrink-0">
+            <div className="w-12 h-12 rounded-xl bg-[#f2f8fa] border border-[#cfe2e8] overflow-hidden flex items-center justify-center shrink-0">
               {photo.hasPhoto && photo.photoUrl ? (
                 <img
                   src={photo.photoUrl}
@@ -1209,10 +1209,10 @@ export const CatalogDetailsModal: React.FC<CatalogDetailsModalProps> = ({
               )}
             </div>
             <div className="min-w-0">
-              <h3 className="text-lg font-bold text-[#0f2e38] dark:text-white truncate">
+              <h3 className="text-lg font-bold text-[#0f2e38] truncate">
                 {item.name}
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-slate-500">
                 {isProduct
                   ? `${target.resolved.category.categoryName} · ${resolveCompositionModeLabel(target.resolved.compositionMode).label} · ${resolveProductStatusDisplay(target.resolved).label}`
                   : `${item.category || 'Combos'} · Combo comercial`}
@@ -1223,7 +1223,7 @@ export const CatalogDetailsModal: React.FC<CatalogDetailsModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Fechar detalhes"
-            className="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+            className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
           >
             <X size={18} />
           </button>
@@ -1232,15 +1232,15 @@ export const CatalogDetailsModal: React.FC<CatalogDetailsModalProps> = ({
         <div className="flex-1 overflow-y-auto p-5 space-y-5">
           {/* CMV e Canais */}
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-            <div className="rounded-xl bg-[#f0f7fa] dark:bg-slate-800/70 border border-[#d6e7ee] dark:border-slate-700 p-3">
-              <span className="text-xs text-slate-500 dark:text-slate-400 block">
+            <div className="rounded-xl bg-[#f0f7fa] border border-[#d6e7ee] p-3">
+              <span className="text-xs text-slate-500 block">
                 CMV oficial
               </span>
-              <span className="text-base font-bold text-[#0f2e38] dark:text-white tabular-nums block">
+              <span className="text-base font-bold text-[#0f2e38] tabular-nums block">
                 {unitCmv !== null ? formatMoney(unitCmv) : 'Pendente'}
               </span>
               {cmvPercent !== null && (
-                <span className="text-xs text-[#0f5261] dark:text-teal-300 tabular-nums">
+                <span className="text-xs text-[#0f5261] tabular-nums">
                   {formatPercent(cmvPercent)} da loja
                 </span>
               )}
@@ -1249,13 +1249,13 @@ export const CatalogDetailsModal: React.FC<CatalogDetailsModalProps> = ({
             {channels.map((ch) => (
               <div
                 key={ch.key}
-                className="rounded-xl bg-[#f9fcfd] dark:bg-slate-800/40 border border-[#e2edf0] dark:border-slate-800 p-3"
+                className="rounded-xl bg-[#f9fcfd] border border-[#e2edf0] p-3"
               >
-                <div className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400">
+                <div className="flex items-center gap-1.5 text-xs text-slate-600">
                   {renderChannelIcon(ch.key)}
                   <span className="truncate">{ch.label}</span>
                 </div>
-                <span className="text-sm font-bold text-[#0f2e38] dark:text-white tabular-nums block mt-1">
+                <span className="text-sm font-bold text-[#0f2e38] tabular-nums block mt-1">
                   {ch.isConfigured && ch.practicedPrice !== null
                     ? formatMoney(ch.practicedPrice)
                     : 'Sem preço'}
@@ -1277,7 +1277,7 @@ export const CatalogDetailsModal: React.FC<CatalogDetailsModalProps> = ({
                 {target.resolved.integrity.blockingIssues.map((msg, idx) => (
                   <div
                     key={`b_${idx}`}
-                    className="rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/50 px-3.5 py-2.5 text-xs text-rose-700 dark:text-rose-300 flex items-center gap-2"
+                    className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs text-rose-700 flex items-center gap-2"
                   >
                     <AlertTriangle size={14} className="shrink-0" />
                     <span>{msg}</span>
@@ -1286,7 +1286,7 @@ export const CatalogDetailsModal: React.FC<CatalogDetailsModalProps> = ({
                 {target.resolved.integrity.warnings.map((msg, idx) => (
                   <div
                     key={`w_${idx}`}
-                    className="rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 px-3.5 py-2.5 text-xs text-amber-800 dark:text-amber-300 flex items-center gap-2"
+                    className="rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-xs text-amber-800 flex items-center gap-2"
                   >
                     <Info size={14} className="shrink-0" />
                     <span>{msg}</span>
@@ -1300,7 +1300,7 @@ export const CatalogDetailsModal: React.FC<CatalogDetailsModalProps> = ({
             target.resolved.compositionMode === 'with_ficha' &&
             (target.product.ingredients || []).length > 0 && (
               <div className="space-y-2">
-                <h4 className="text-xs font-bold text-[#0f2e38] dark:text-white">
+                <h4 className="text-xs font-bold text-[#0f2e38]">
                   Ingredientes da ficha técnica
                   {target.resolved.yield.hasExplicitYield && (
                     <span className="font-normal text-slate-500 ml-1">
@@ -1311,16 +1311,16 @@ export const CatalogDetailsModal: React.FC<CatalogDetailsModalProps> = ({
                     </span>
                   )}
                 </h4>
-                <div className="border border-[#e2edf0] dark:border-slate-800 rounded-xl overflow-hidden">
+                <div className="border border-[#e2edf0] rounded-xl overflow-hidden">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-[#f2f8fa] dark:bg-slate-800/80 text-slate-600 dark:text-slate-300">
+                    <thead className="bg-[#f2f8fa] text-slate-600">
                       <tr>
                         <th className="px-3 py-2 font-semibold">Insumo</th>
                         <th className="px-3 py-2 font-semibold text-center">Qtd.</th>
                         <th className="px-3 py-2 font-semibold text-right">Subtotal</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#edf3f5] dark:divide-slate-800">
+                    <tbody className="divide-y divide-[#edf3f5]">
                       {(target.product.ingredients || []).map((ri, idx) => {
                         const ing = ingredients.find((i) => i.id === ri.ingredientId);
                         if (!ing) {
@@ -1340,10 +1340,10 @@ export const CatalogDetailsModal: React.FC<CatalogDetailsModalProps> = ({
                         });
                         return (
                           <tr key={idx}>
-                            <td className="px-3 py-2 text-[#0f2e38] dark:text-slate-100">
+                            <td className="px-3 py-2 text-[#0f2e38]">
                               {ing.name}
                             </td>
-                            <td className="px-3 py-2 text-center tabular-nums text-slate-600 dark:text-slate-300">
+                            <td className="px-3 py-2 text-center tabular-nums text-slate-600">
                               {ri.quantity} {line.displayUnit}
                             </td>
                             <td className="px-3 py-2 text-right tabular-nums font-semibold">
@@ -1361,10 +1361,10 @@ export const CatalogDetailsModal: React.FC<CatalogDetailsModalProps> = ({
           {/* Itens do combo */}
           {!isProduct && (
             <div className="space-y-2">
-              <h4 className="text-xs font-bold text-[#0f2e38] dark:text-white">
+              <h4 className="text-xs font-bold text-[#0f2e38]">
                 Itens incluídos no combo
               </h4>
-              <div className="border border-[#e2edf0] dark:border-slate-800 rounded-xl divide-y divide-[#edf3f5] dark:divide-slate-800">
+              <div className="border border-[#e2edf0] rounded-xl divide-y divide-[#edf3f5]">
                 {(target.combo.items || []).map((ci, idx) => {
                   const linked = products.find((p) => p.id === ci.productId);
                   return (
@@ -1372,7 +1372,7 @@ export const CatalogDetailsModal: React.FC<CatalogDetailsModalProps> = ({
                       key={idx}
                       className="px-3.5 py-2.5 flex items-center justify-between text-xs"
                     >
-                      <span className="font-medium text-[#0f2e38] dark:text-slate-100">
+                      <span className="font-medium text-[#0f2e38]">
                         {linked?.name || `Produto (${ci.productId})`}
                       </span>
                       <span className="tabular-nums text-slate-500">
@@ -1394,21 +1394,21 @@ export const CatalogDetailsModal: React.FC<CatalogDetailsModalProps> = ({
           {isProduct && (target.product.prepNotes || target.product.notes) && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               {target.product.prepNotes && (
-                <div className="rounded-xl bg-[#f7fbfc] dark:bg-slate-800/50 border border-[#e2edf0] dark:border-slate-800 p-3">
-                  <span className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+                <div className="rounded-xl bg-[#f7fbfc] border border-[#e2edf0] p-3">
+                  <span className="font-semibold text-slate-700 block mb-1">
                     Observações de preparo
                   </span>
-                  <p className="text-slate-600 dark:text-slate-400">
+                  <p className="text-slate-600">
                     {target.product.prepNotes}
                   </p>
                 </div>
               )}
               {target.product.notes && (
-                <div className="rounded-xl bg-[#f7fbfc] dark:bg-slate-800/50 border border-[#e2edf0] dark:border-slate-800 p-3">
-                  <span className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+                <div className="rounded-xl bg-[#f7fbfc] border border-[#e2edf0] p-3">
+                  <span className="font-semibold text-slate-700 block mb-1">
                     Anotações internas
                   </span>
-                  <p className="text-slate-600 dark:text-slate-400">
+                  <p className="text-slate-600">
                     {target.product.notes}
                   </p>
                 </div>
@@ -1417,11 +1417,11 @@ export const CatalogDetailsModal: React.FC<CatalogDetailsModalProps> = ({
           )}
         </div>
 
-        <div className="px-5 py-4 border-t border-[#e2edf0] dark:border-slate-800 flex justify-end gap-2.5 shrink-0">
+        <div className="px-5 py-4 border-t border-[#e2edf0] flex justify-end gap-2.5 shrink-0">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer"
+            className="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold hover:bg-slate-200 cursor-pointer"
           >
             Fechar
           </button>
@@ -1487,15 +1487,15 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({
         aria-modal="true"
         data-testid="catalog-confirm-delete-modal"
         onClick={(e) => e.stopPropagation()}
-        className="bg-white dark:bg-slate-900 border border-[#cfe2e8] dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-4"
+        className="bg-white border border-[#cfe2e8] rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-4"
       >
         <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-rose-100 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
             <AlertTriangle size={20} />
           </div>
           <div className="min-w-0 space-y-1">
-            <h3 className="text-base font-bold text-[#0f2e38] dark:text-white">{title}</h3>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+            <h3 className="text-base font-bold text-[#0f2e38]">{title}</h3>
+            <p className="text-xs text-slate-600 leading-relaxed">
               {description}
             </p>
           </div>
@@ -1504,7 +1504,7 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({
           <button
             type="button"
             onClick={onCancel}
-            className="px-4 py-2 rounded-xl border border-[#cfe2e8] dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 cursor-pointer"
+            className="px-4 py-2 rounded-xl border border-[#cfe2e8] bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
           >
             Cancelar
           </button>
@@ -1649,18 +1649,18 @@ export const BulkRenameModal: React.FC<BulkRenameModalProps> = ({
         aria-modal="true"
         data-testid="catalog-bulk-rename-modal"
         onClick={(e) => e.stopPropagation()}
-        className="relative bg-white dark:bg-slate-900 border border-[#cfe2e8] dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden"
+        className="relative bg-white border border-[#cfe2e8] rounded-2xl shadow-2xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden"
       >
-        <div className="px-5 py-4 border-b border-[#e2edf0] dark:border-slate-800 flex items-center justify-between gap-3 shrink-0">
+        <div className="px-5 py-4 border-b border-[#e2edf0] flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center shrink-0">
               <Edit3 size={18} />
             </div>
             <div className="min-w-0">
-              <h3 className="text-base sm:text-lg font-bold text-[#0f2e38] dark:text-white truncate">
+              <h3 className="text-base sm:text-lg font-bold text-[#0f2e38] truncate">
                 Renomear Produtos
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-slate-500">
                 Central de nomes — alterações refletem automaticamente em todas as telas do sistema.
               </p>
             </div>
@@ -1669,25 +1669,25 @@ export const BulkRenameModal: React.FC<BulkRenameModalProps> = ({
             type="button"
             onClick={handleRequestClose}
             aria-label="Fechar modal"
-            className="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+            className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
           >
             <X size={18} />
           </button>
         </div>
 
-        <div className="px-5 py-3.5 border-b border-[#e2edf0] dark:border-slate-800 bg-[#f7fbfc] dark:bg-slate-900/60 flex flex-col sm:flex-row sm:items-center gap-3 shrink-0">
-          <div className="flex items-center gap-2 flex-1 bg-white dark:bg-slate-800 border border-[#cfe2e8] dark:border-slate-700 rounded-xl px-3 py-2">
+        <div className="px-5 py-3.5 border-b border-[#e2edf0] bg-[#f7fbfc] flex flex-col sm:flex-row sm:items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2 flex-1 bg-white border border-[#cfe2e8] rounded-xl px-3 py-2">
             <Search size={15} className="text-slate-400 shrink-0" />
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Buscar produto ou categoria..."
-              className="flex-1 bg-transparent text-sm text-[#0f2e38] dark:text-white outline-none min-w-0"
+              className="flex-1 bg-transparent text-sm text-[#0f2e38] outline-none min-w-0"
             />
           </div>
           <div className="flex items-center gap-2 shrink-0 text-xs">
-            <span className="font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
+            <span className="font-semibold text-slate-600 tabular-nums">
               {modifiedList.length > 0
                 ? `${modifiedList.length} ${modifiedList.length === 1 ? 'alterado' : 'alterados'}`
                 : `${products.length} cadastrados`}
@@ -1702,7 +1702,7 @@ export const BulkRenameModal: React.FC<BulkRenameModalProps> = ({
                   });
                   setEditedNames(resetMap);
                 }}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-rose-600 hover:underline cursor-pointer"
               >
                 <RotateCcw size={12} />
                 <span>Desfazer</span>
@@ -1719,8 +1719,8 @@ export const BulkRenameModal: React.FC<BulkRenameModalProps> = ({
           ) : (
             groupedEntries.map(({ catName, prods }) => (
               <div key={catName} className="space-y-2">
-                <div className="flex items-center justify-between border-b border-[#e2edf0] dark:border-slate-800 pb-1.5">
-                  <h4 className="text-xs font-bold text-[#0f5261] dark:text-teal-300 uppercase tracking-wide">
+                <div className="flex items-center justify-between border-b border-[#e2edf0] pb-1.5">
+                  <h4 className="text-xs font-bold text-[#0f5261] uppercase tracking-wide">
                     {catName}
                   </h4>
                   <span className="text-[11px] text-slate-400 tabular-nums">
@@ -1736,8 +1736,8 @@ export const BulkRenameModal: React.FC<BulkRenameModalProps> = ({
                         key={prod.id}
                         className={`rounded-xl border p-3 transition-colors ${
                           isModified
-                            ? 'bg-amber-50/70 dark:bg-amber-950/20 border-amber-300 dark:border-amber-700/60'
-                            : 'bg-[#f9fcfd] dark:bg-slate-800/40 border-[#e2edf0] dark:border-slate-800'
+                            ? 'bg-amber-50/70 border-amber-300'
+                            : 'bg-[#f9fcfd] border-[#e2edf0]'
                         }`}
                       >
                         <div className="flex items-center gap-2">
@@ -1748,7 +1748,7 @@ export const BulkRenameModal: React.FC<BulkRenameModalProps> = ({
                               setEditedNames((prev) => ({ ...prev, [prod.id]: e.target.value }))
                             }
                             aria-label={`Renomear ${prod.name}`}
-                            className="flex-1 bg-white dark:bg-slate-900 border border-[#cfe2e8] dark:border-slate-700 rounded-lg px-3 py-2 text-sm font-medium text-[#0f2e38] dark:text-white outline-none focus:border-amber-500"
+                            className="flex-1 bg-white border border-[#cfe2e8] rounded-lg px-3 py-2 text-sm font-medium text-[#0f2e38] outline-none focus:border-amber-500"
                           />
                           {isModified && (
                             <button
@@ -1757,14 +1757,14 @@ export const BulkRenameModal: React.FC<BulkRenameModalProps> = ({
                                 setEditedNames((prev) => ({ ...prev, [prod.id]: prod.name }))
                               }
                               title="Desfazer alteração deste item"
-                              className="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-white dark:hover:bg-slate-800 cursor-pointer"
+                              className="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-white cursor-pointer"
                             >
                               <RotateCcw size={14} />
                             </button>
                           )}
                         </div>
                         {isModified && (
-                          <div className="flex items-center gap-1.5 mt-1.5 text-[11px] text-amber-800 dark:text-amber-300">
+                          <div className="flex items-center gap-1.5 mt-1.5 text-[11px] text-amber-800">
                             <span className="line-through text-slate-400 truncate max-w-[180px]">
                               {prod.name}
                             </span>
@@ -1781,8 +1781,8 @@ export const BulkRenameModal: React.FC<BulkRenameModalProps> = ({
           )}
         </div>
 
-        <div className="px-5 py-4 border-t border-[#e2edf0] dark:border-slate-800 bg-[#f7fbfc] dark:bg-slate-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
-          <span className="text-xs text-slate-500 dark:text-slate-400">
+        <div className="px-5 py-4 border-t border-[#e2edf0] bg-[#f7fbfc] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
+          <span className="text-xs text-slate-500">
             {modifiedList.length > 0
               ? `${modifiedList.length} ${modifiedList.length === 1 ? 'produto será atualizado' : 'produtos serão atualizados'}.`
               : 'Edite o nome de qualquer produto para salvar em lote.'}
@@ -1791,7 +1791,7 @@ export const BulkRenameModal: React.FC<BulkRenameModalProps> = ({
             <button
               type="button"
               onClick={handleRequestClose}
-              className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl border border-[#cfe2e8] dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
+              className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl border border-[#cfe2e8] bg-white text-xs font-semibold text-slate-700 cursor-pointer"
             >
               Cancelar
             </button>
@@ -1809,26 +1809,26 @@ export const BulkRenameModal: React.FC<BulkRenameModalProps> = ({
 
         {isConfirmingSave && (
           <div className="absolute inset-0 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4 z-20">
-            <div className="bg-white dark:bg-slate-900 border border-[#cfe2e8] dark:border-slate-700 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+            <div className="bg-white border border-[#cfe2e8] rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
               <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
                   <AlertTriangle size={20} />
                 </div>
                 <div>
-                  <h4 className="text-base font-bold text-[#0f2e38] dark:text-white">
+                  <h4 className="text-base font-bold text-[#0f2e38]">
                     Confirmar renomeação em lote?
                   </h4>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  <p className="text-xs text-slate-500 mt-0.5">
                     Os novos nomes serão atualizados imediatamente em Precificação, Combos, Lucro Atual e Relatórios.
                   </p>
                 </div>
               </div>
-              <div className="max-h-40 overflow-y-auto space-y-1.5 rounded-xl border border-[#e2edf0] dark:border-slate-800 bg-[#f7fbfc] dark:bg-slate-950/40 p-2.5">
+              <div className="max-h-40 overflow-y-auto space-y-1.5 rounded-xl border border-[#e2edf0] bg-[#f7fbfc] p-2.5">
                 {modifiedList.map(({ product, newName }) => (
                   <div key={product.id} className="flex items-center justify-between gap-2 text-xs">
                     <span className="line-through text-slate-400 truncate">{product.name}</span>
                     <ArrowRight size={11} className="text-amber-500 shrink-0" />
-                    <span className="font-semibold text-[#0f2e38] dark:text-white truncate">
+                    <span className="font-semibold text-[#0f2e38] truncate">
                       {newName}
                     </span>
                   </div>
@@ -1838,7 +1838,7 @@ export const BulkRenameModal: React.FC<BulkRenameModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsConfirmingSave(false)}
-                  className="px-4 py-2 rounded-xl border border-[#cfe2e8] dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
+                  className="px-4 py-2 rounded-xl border border-[#cfe2e8] text-xs font-semibold text-slate-700 cursor-pointer"
                 >
                   Voltar
                 </button>
@@ -1856,16 +1856,16 @@ export const BulkRenameModal: React.FC<BulkRenameModalProps> = ({
 
         {showUnsavedConfirm && (
           <div className="absolute inset-0 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4 z-20">
-            <div className="bg-white dark:bg-slate-900 border border-[#cfe2e8] dark:border-slate-700 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+            <div className="bg-white border border-[#cfe2e8] rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
               <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
                   <AlertTriangle size={20} />
                 </div>
                 <div>
-                  <h4 className="text-base font-bold text-[#0f2e38] dark:text-white">
+                  <h4 className="text-base font-bold text-[#0f2e38]">
                     Descartar alterações?
                   </h4>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  <p className="text-xs text-slate-500 mt-0.5">
                     Você tem {modifiedList.length}{' '}
                     {modifiedList.length === 1 ? 'alteração não salva' : 'alterações não salvas'}.
                   </p>
@@ -1958,17 +1958,17 @@ export const CategoriesPanelInline: React.FC<CategoriesPanelInlineProps> = ({
       className="grid grid-cols-1 lg:grid-cols-2 gap-4"
     >
       {/* Coluna 1: Categorias de Produtos (menuCategories) */}
-      <div className="bg-white dark:bg-slate-900 border border-[#cfe2e8] dark:border-slate-800 rounded-2xl p-5 space-y-4">
+      <div className="bg-white border border-[#cfe2e8] rounded-2xl p-5 space-y-4">
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-[#eef6f8] dark:bg-teal-950/40 text-[#0f5261] dark:text-teal-300 flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-[#eef6f8] text-[#0f5261] flex items-center justify-center shrink-0">
               <Tag size={17} />
             </div>
             <div className="min-w-0">
-              <h2 className="text-sm font-bold text-[#0f2e38] dark:text-white">
+              <h2 className="text-sm font-bold text-[#0f2e38]">
                 Categorias de Produtos ({sortedMenu.length})
               </h2>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              <p className="text-[11px] text-slate-500">
                 Organiza produtos com e sem ficha técnica (separadas dos combos).
               </p>
             </div>
@@ -1986,7 +1986,7 @@ export const CategoriesPanelInline: React.FC<CategoriesPanelInlineProps> = ({
             value={newProdCat}
             onChange={(e) => setNewProdCat(e.target.value)}
             placeholder="Nova categoria de produto..."
-            className="flex-1 bg-[#f7fbfc] dark:bg-slate-800 border border-[#cfe2e8] dark:border-slate-700 text-[#0f2e38] dark:text-white rounded-xl px-3 py-2 text-sm outline-none focus:border-[#0f5261]"
+            className="flex-1 bg-[#f7fbfc] border border-[#cfe2e8] text-[#0f2e38] rounded-xl px-3 py-2 text-sm outline-none focus:border-[#0f5261]"
           />
           <button
             type="submit"
@@ -2001,7 +2001,7 @@ export const CategoriesPanelInline: React.FC<CategoriesPanelInlineProps> = ({
           {sortedMenu.map((cat, idx) => (
             <div
               key={cat.id}
-              className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border border-[#e2edf0] dark:border-slate-800 bg-[#f9fcfd] dark:bg-slate-800/40"
+              className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border border-[#e2edf0] bg-[#f9fcfd]"
             >
               {editingProdId === cat.id ? (
                 <div className="flex-1 flex items-center gap-2">
@@ -2009,7 +2009,7 @@ export const CategoriesPanelInline: React.FC<CategoriesPanelInlineProps> = ({
                     type="text"
                     value={editingProdVal}
                     onChange={(e) => setEditingProdVal(e.target.value)}
-                    className="flex-1 bg-white dark:bg-slate-900 border border-[#0f5261] rounded-lg px-2.5 py-1.5 text-sm outline-none"
+                    className="flex-1 bg-white border border-[#0f5261] rounded-lg px-2.5 py-1.5 text-sm outline-none"
                   />
                   <button
                     type="button"
@@ -2027,7 +2027,7 @@ export const CategoriesPanelInline: React.FC<CategoriesPanelInlineProps> = ({
                   <button
                     type="button"
                     onClick={() => setEditingProdId(null)}
-                    className="p-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer"
+                    className="p-1.5 rounded-lg bg-slate-200 text-slate-700 cursor-pointer"
                     aria-label="Cancelar edição"
                   >
                     <X size={14} />
@@ -2036,7 +2036,7 @@ export const CategoriesPanelInline: React.FC<CategoriesPanelInlineProps> = ({
               ) : (
                 <>
                   <div className="min-w-0">
-                    <span className="text-sm font-medium text-[#0f2e38] dark:text-slate-100 block truncate">
+                    <span className="text-sm font-medium text-[#0f2e38] block truncate">
                       {cat.name}
                     </span>
                     <span className="text-[11px] text-slate-500 tabular-nums">
@@ -2096,17 +2096,17 @@ export const CategoriesPanelInline: React.FC<CategoriesPanelInlineProps> = ({
       </div>
 
       {/* Coluna 2: Categorias de Combos (comboCategories) */}
-      <div className="bg-white dark:bg-slate-900 border border-[#d6c9f0] dark:border-violet-900/50 rounded-2xl p-5 space-y-4">
+      <div className="bg-white border border-[#d6c9f0] rounded-2xl p-5 space-y-4">
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-[#f6f3fe] dark:bg-violet-950/40 text-violet-700 dark:text-violet-300 flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-[#f6f3fe] text-violet-700 flex items-center justify-center shrink-0">
               <Layers size={17} />
             </div>
             <div className="min-w-0">
-              <h2 className="text-sm font-bold text-[#0f2e38] dark:text-white">
+              <h2 className="text-sm font-bold text-[#0f2e38]">
                 Categorias de Combos ({comboCategories.length})
               </h2>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              <p className="text-[11px] text-slate-500">
                 Estrutura própria para agrupar combos comerciais sem afetar produtos.
               </p>
             </div>
@@ -2124,7 +2124,7 @@ export const CategoriesPanelInline: React.FC<CategoriesPanelInlineProps> = ({
             value={newComboCat}
             onChange={(e) => setNewComboCat(e.target.value)}
             placeholder="Nova categoria de combo..."
-            className="flex-1 bg-[#f7fbfc] dark:bg-slate-800 border border-[#d6c9f0] dark:border-violet-800/70 text-[#0f2e38] dark:text-white rounded-xl px-3 py-2 text-sm outline-none focus:border-violet-600"
+            className="flex-1 bg-[#f7fbfc] border border-[#d6c9f0] text-[#0f2e38] rounded-xl px-3 py-2 text-sm outline-none focus:border-violet-600"
           />
           <button
             type="submit"
@@ -2139,7 +2139,7 @@ export const CategoriesPanelInline: React.FC<CategoriesPanelInlineProps> = ({
           {comboCategories.map((catName) => (
             <div
               key={catName}
-              className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border border-[#ece6f8] dark:border-slate-800 bg-[#fbfaff] dark:bg-slate-800/40"
+              className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border border-[#ece6f8] bg-[#fbfaff]"
             >
               {editingComboName === catName ? (
                 <div className="flex-1 flex items-center gap-2">
@@ -2147,7 +2147,7 @@ export const CategoriesPanelInline: React.FC<CategoriesPanelInlineProps> = ({
                     type="text"
                     value={editingComboVal}
                     onChange={(e) => setEditingComboVal(e.target.value)}
-                    className="flex-1 bg-white dark:bg-slate-900 border border-violet-600 rounded-lg px-2.5 py-1.5 text-sm outline-none"
+                    className="flex-1 bg-white border border-violet-600 rounded-lg px-2.5 py-1.5 text-sm outline-none"
                   />
                   <button
                     type="button"
@@ -2165,7 +2165,7 @@ export const CategoriesPanelInline: React.FC<CategoriesPanelInlineProps> = ({
                   <button
                     type="button"
                     onClick={() => setEditingComboName(null)}
-                    className="p-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer"
+                    className="p-1.5 rounded-lg bg-slate-200 text-slate-700 cursor-pointer"
                     aria-label="Cancelar edição"
                   >
                     <X size={14} />
@@ -2174,7 +2174,7 @@ export const CategoriesPanelInline: React.FC<CategoriesPanelInlineProps> = ({
               ) : (
                 <>
                   <div className="min-w-0">
-                    <span className="text-sm font-medium text-[#0f2e38] dark:text-slate-100 block truncate">
+                    <span className="text-sm font-medium text-[#0f2e38] block truncate">
                       {catName}
                     </span>
                     <span className="text-[11px] text-slate-500 tabular-nums">

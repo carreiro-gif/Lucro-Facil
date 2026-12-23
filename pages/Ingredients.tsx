@@ -227,7 +227,7 @@ const Ingredients: React.FC = () => {
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
            <div className="flex items-center gap-2">
-            <h2 className="text-3xl font-bold text-gray-900 dark:text-white uppercase tracking-wide">Insumos / Sub-receitas</h2>
+            <h2 className="text-3xl font-bold text-gray-900 uppercase tracking-wide">Insumos / Sub-receitas</h2>
             <button 
                 onClick={() => setShowHelp(!showHelp)} 
                 className="text-gray-400 hover:text-brand-red transition-colors"
@@ -236,7 +236,7 @@ const Ingredients: React.FC = () => {
                 <HelpCircle size={20} />
             </button>
            </div>
-           <p className="text-gray-500 dark:text-gray-400 text-sm">Gerencie matérias-primas, sub-receitas, classificações por categoria e custos reais.</p>
+           <p className="text-gray-500 text-sm">Gerencie matérias-primas, sub-receitas, classificações por categoria e custos reais.</p>
         </div>
         
         <div className="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto">
@@ -247,7 +247,7 @@ const Ingredients: React.FC = () => {
                     placeholder="Buscar insumo..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    className="w-full bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 text-gray-900 dark:text-white rounded-xl pl-10 pr-4 py-2 text-sm focus:ring-2 focus:ring-brand-red outline-none shadow-sm"
+                    className="w-full bg-white border border-gray-200 text-gray-900 rounded-xl pl-10 pr-4 py-2 text-sm focus:ring-2 focus:ring-brand-red outline-none shadow-sm"
                 />
             </div>
             
@@ -272,15 +272,15 @@ const Ingredients: React.FC = () => {
       </div>
 
       {showHelp && (
-        <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-500/30 p-4 rounded-xl relative animate-fade-in shadow-sm">
+        <div className="bg-blue-50 border border-blue-200 p-4 rounded-xl relative animate-fade-in shadow-sm">
             <button onClick={() => setShowHelp(false)} className="absolute top-2 right-2 text-blue-400 hover:text-blue-300"><X size={16}/></button>
-            <h4 className="font-bold text-blue-700 dark:text-blue-300 mb-2 flex items-center gap-2 text-sm uppercase tracking-wider">
+            <h4 className="font-bold text-blue-700 mb-2 flex items-center gap-2 text-sm uppercase tracking-wider">
                 <Info size={16}/> Gestão de Insumos & Categorias
             </h4>
-            <p className="text-xs text-blue-800 dark:text-blue-200 leading-relaxed space-y-1">
+            <p className="text-xs text-blue-800 leading-relaxed space-y-1">
               <span>• Cadastre os ingredientes com perdas estimadas para ter o custo de rendimento real de cada item aplicados na Ficha Técnica.</span><br />
               <span>• Utilize a classificação por <strong>Categorias de Insumos</strong> para organizar melhor o seu estoque e visualizar quais itens compõem cada conjunto.</span><br />
-              <span>• <strong>Migração facilitada</strong>: Use a aba <strong className="text-amber-600 dark:text-amber-400">"Sem Categoria"</strong> no filtro horizontal para listar rapidamente itens sem categoria e editá-los um a um para adicionar sua respectiva classificação sem afetar o CMV dos lanches!</span>
+              <span>• <strong>Migração facilitada</strong>: Use a aba <strong className="text-amber-600">"Sem Categoria"</strong> no filtro horizontal para listar rapidamente itens sem categoria e editá-los um a um para adicionar sua respectiva classificação sem afetar o CMV dos lanches!</span>
             </p>
         </div>
       )}
@@ -289,13 +289,13 @@ const Ingredients: React.FC = () => {
       <div className="flex flex-wrap gap-2 pb-2">
          <button 
              onClick={() => setSelectedCategoryFilter('all')}
-             className={`px-4 py-2 rounded-xl text-[10px] font-black transition-all uppercase tracking-wider ${selectedCategoryFilter === 'all' ? 'bg-brand-red text-white shadow-md shadow-red-900/20' : 'bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-850 hover:bg-gray-50 dark:hover:bg-gray-800/50'}`}
+             className={`px-4 py-2 rounded-xl text-[10px] font-black transition-all uppercase tracking-wider ${selectedCategoryFilter === 'all' ? 'bg-brand-red text-white shadow-md shadow-red-900/20' : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-50'}`}
          >
              Todos ({ (ingredients || []).length })
          </button>
          <button 
              onClick={() => setSelectedCategoryFilter('none')}
-             className={`px-4 py-2 rounded-xl text-[10px] font-black transition-all uppercase tracking-wider border ${selectedCategoryFilter === 'none' ? 'bg-amber-500 text-white border-transparent shadow-md shadow-amber-900/10' : 'bg-white dark:bg-gray-900 text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-900/30 hover:bg-amber-50 dark:hover:bg-amber-950/20'}`}
+             className={`px-4 py-2 rounded-xl text-[10px] font-black transition-all uppercase tracking-wider border ${selectedCategoryFilter === 'none' ? 'bg-amber-500 text-white border-transparent shadow-md shadow-amber-900/10' : 'bg-white text-amber-600 border-amber-200 hover:bg-amber-50'}`}
          >
              Sem Categoria ({ (ingredients || []).filter(i => !i.categoryId).length })
          </button>
@@ -305,7 +305,7 @@ const Ingredients: React.FC = () => {
                  <button 
                      key={cat.id}
                      onClick={() => setSelectedCategoryFilter(cat.id)}
-                     className={`px-4 py-2 rounded-xl text-[10px] font-black transition-all uppercase tracking-wider ${selectedCategoryFilter === cat.id ? 'bg-purple-600 text-white shadow-md shadow-purple-900/20' : 'bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-850 hover:bg-gray-50 dark:hover:bg-gray-800/50'}`}
+                     className={`px-4 py-2 rounded-xl text-[10px] font-black transition-all uppercase tracking-wider ${selectedCategoryFilter === cat.id ? 'bg-purple-600 text-white shadow-md shadow-purple-900/20' : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-50'}`}
                  >
                      {cat.name} ({count})
                  </button>
@@ -314,15 +314,15 @@ const Ingredients: React.FC = () => {
       </div>
 
       {/* Main Table */}
-      <div className="md:hidden flex items-center gap-2 justify-center bg-brand-red/5 dark:bg-brand-red/10 border border-brand-red/10 dark:border-brand-red/20 text-brand-red dark:text-red-400 py-2 px-3 rounded-lg text-[11px] font-bold select-none shadow-sm mb-3">
+      <div className="md:hidden flex items-center gap-2 justify-center bg-brand-red/5 border border-brand-red/10 text-brand-red py-2 px-3 rounded-lg text-[11px] font-bold select-none shadow-sm mb-3">
         <span className="animate-bounce">↔</span>
         <span>DESLIZE A TABELA PARA OS LADOS PARA VER TODOS OS DADOS</span>
       </div>
 
-      <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl overflow-hidden shadow-lg">
+      <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-lg">
         <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
-                <thead className="bg-gray-50 dark:bg-[#0f111a] text-gray-500 dark:text-gray-400 text-[10px] uppercase font-bold tracking-wider border-b border-gray-200 dark:border-gray-800">
+                <thead className="bg-gray-50 text-gray-500 text-[10px] uppercase font-bold tracking-wider border-b border-gray-200">
                     <tr>
                         <th className="px-6 py-4 w-16 text-center">Item</th>
                         <th className="px-6 py-4">Insumo / Categoria</th>
@@ -338,15 +338,15 @@ const Ingredients: React.FC = () => {
                     {ingredientGroups.map((group) => (
                         <React.Fragment key={group.id}>
                             {/* Category Header Row */}
-                            <tr className="bg-gray-50/70 dark:bg-[#161a29]/40 border-y border-gray-150 dark:border-gray-800/85">
+                            <tr className="bg-gray-50/70 border-y border-gray-150">
                                 <td colSpan={8} className="px-6 py-3">
                                     <div className="flex items-center justify-between">
                                         <div className="flex items-center gap-2.5">
                                             <span className={`w-2.5 h-2.5 rounded-full ${group.colorClass} shadow-sm`} />
-                                            <span className="font-extrabold text-xs uppercase tracking-wider text-gray-950 dark:text-white">
+                                            <span className="font-extrabold text-xs uppercase tracking-wider text-gray-950">
                                                 {group.name}
                                             </span>
-                                            <span className="bg-gray-200/60 dark:bg-gray-800/80 text-gray-600 dark:text-gray-400 px-2 py-0.5 rounded-full text-[9px] font-black border border-gray-300/10 dark:border-gray-700/30">
+                                            <span className="bg-gray-200/60 text-gray-600 px-2 py-0.5 rounded-full text-[9px] font-black border border-gray-300/10">
                                                 {group.items.length} {group.items.length === 1 ? 'insumo' : 'insumos'}
                                             </span>
                                         </div>
@@ -354,14 +354,14 @@ const Ingredients: React.FC = () => {
                                             <div className="flex items-center gap-1.5 no-print">
                                                 <button 
                                                     onClick={() => reorderIngredientCategory(group.id, 'up')}
-                                                    className="bg-white hover:bg-gray-100 dark:bg-gray-800 dark:hover:bg-gray-700 border border-gray-200 dark:border-gray-750 text-gray-500 dark:text-gray-400 hover:text-purple-600 dark:hover:text-purple-400 p-1 rounded-lg transition shadow-sm"
+                                                    className="bg-white hover:bg-gray-100 border border-gray-200 text-gray-500 hover:text-purple-600 p-1 rounded-lg transition shadow-sm"
                                                     title="Mover para cima"
                                                 >
                                                     <ChevronUp size={14} />
                                                 </button>
                                                 <button 
                                                     onClick={() => reorderIngredientCategory(group.id, 'down')}
-                                                    className="bg-white hover:bg-gray-100 dark:bg-gray-800 dark:hover:bg-gray-700 border border-gray-200 dark:border-gray-750 text-gray-500 dark:text-gray-400 hover:text-purple-600 dark:hover:text-purple-400 p-1 rounded-lg transition shadow-sm"
+                                                    className="bg-white hover:bg-gray-100 border border-gray-200 text-gray-500 hover:text-purple-600 p-1 rounded-lg transition shadow-sm"
                                                     title="Mover para baixo"
                                                 >
                                                     <ChevronDown size={14} />
@@ -372,10 +372,10 @@ const Ingredients: React.FC = () => {
                                 </td>
                             </tr>
                             {group.items.map((ing, idx) => (
-                                <tr key={ing.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/50 transition group border-b border-gray-105 dark:border-gray-800/60">
+                                <tr key={ing.id} className="hover:bg-gray-50 transition group border-b border-gray-105">
                                     <td className="px-6 py-4 text-gray-400 font-mono text-xs text-center">{idx + 1}</td>
                                     <td className="px-6 py-4">
-                                        <span className="font-bold text-gray-950 dark:text-gray-50 uppercase text-xs block">{ing.name}</span>
+                                        <span className="font-bold text-gray-950 uppercase text-xs block">{ing.name}</span>
                                         <div className="flex flex-wrap items-center gap-1.5 mt-1">
                                             {ing.isSubRecipe && (
                                                 <span 
@@ -409,22 +409,22 @@ const Ingredients: React.FC = () => {
                                             })()}
                                         </div>
                                     </td>
-                                    <td className="px-6 py-4 text-center text-gray-600 dark:text-gray-350 font-semibold text-xs">{ing.packageQuantity}</td>
+                                    <td className="px-6 py-4 text-center text-gray-600 font-semibold text-xs">{ing.packageQuantity}</td>
                                     <td className="px-6 py-4 text-center">
-                                        <span className="bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 px-2 py-0.5 rounded text-[10px] font-black border border-gray-200/35 dark:border-gray-700">
+                                        <span className="bg-gray-100 text-gray-500 px-2 py-0.5 rounded text-[10px] font-black border border-gray-200/35">
                                             {ing.unit}
                                         </span>
                                     </td>
-                                    <td className="px-6 py-4 text-right font-mono text-xs text-gray-900 dark:text-white font-semibold">R$ {ing.price.toFixed(2)}</td>
+                                    <td className="px-6 py-4 text-right font-mono text-xs text-gray-900 font-semibold">R$ {ing.price.toFixed(2)}</td>
                                     <td className="px-6 py-4 text-center text-red-500 font-bold text-xs">
                                         {ing.lossPercent > 0 ? formatPercent(ing.lossPercent) : '-'}
                                     </td>
-                                    <td className="px-6 py-4 text-right font-black text-gray-950 dark:text-gray-50 font-mono bg-gray-50/50 dark:bg-gray-800/30">
+                                    <td className="px-6 py-4 text-right font-black text-gray-950 font-mono bg-gray-50/50">
                                         R$ {getIngredientRealCost(ing).toFixed(4)}
                                     </td>
                                     <td className="px-6 py-4 text-center">
                                         <div className="flex justify-center gap-3">
-                                            <button onClick={() => handleEdit(ing)} className="text-blue-500 dark:text-blue-400 hover:scale-110 transition shrink-0 p-1"><Edit2 size={15} /></button>
+                                            <button onClick={() => handleEdit(ing)} className="text-blue-500 hover:scale-110 transition shrink-0 p-1"><Edit2 size={15} /></button>
                                             <button 
                                               onClick={() => {
                                                 if (window.confirm(`Tem certeza que deseja excluir o insumo "${ing.name}"? Isso pode impactar as fichas técnicas que o utilizam!`)) {
@@ -456,73 +456,73 @@ const Ingredients: React.FC = () => {
       {/* Editor Modal Padronizado */}
       {isModalOpen && (
         <div 
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-fade-in"
           onClick={closeModal}
         >
            <div 
-              className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 w-[90%] md:w-full md:max-w-[800px] max-h-[90vh] flex flex-col overflow-hidden rounded-2xl shadow-2xl animate-fade-in"
+              className="bg-white border border-gray-200 w-[95%] md:w-full md:max-w-[1000px] max-h-[92vh] flex flex-col overflow-hidden rounded-2xl shadow-2xl animate-fade-in"
               onClick={(e) => e.stopPropagation()}
            >
               
               {/* Header Fixado */}
-              <div className="sticky top-0 z-10 flex items-center justify-between p-5 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 shrink-0">
-                 <h3 className="text-sm font-bold text-gray-900 dark:text-white uppercase flex items-center gap-3 tracking-wider">
+              <div className="sticky top-0 z-10 flex items-center justify-between p-5 bg-white border-b border-gray-200 shrink-0">
+                 <h3 className="text-sm font-bold text-gray-900 uppercase flex items-center gap-3 tracking-wider">
                     <div className="bg-brand-red p-2 rounded-xl text-white shadow-lg shadow-red-900/20">
                       <Beef size={20} />
                     </div>
                     {editingId ? 'Editar Insumo / Preparo' : 'Novo Insumo / Preparo'}
                  </h3>
-                 <button onClick={closeModal} className="text-gray-400 hover:text-gray-700 dark:hover:text-white transition-colors p-1 rounded-lg" aria-label="Fechar">
+                 <button onClick={closeModal} className="text-gray-400 hover:text-gray-700 transition-colors p-1 rounded-lg" aria-label="Fechar">
                     <X size={20} />
                  </button>
               </div>
 
               {/* Corpo com Rolagem Interna */}
-              <div className="flex-1 overflow-y-auto p-6 space-y-4 bg-white dark:bg-gray-900">
+              <div className="flex-1 overflow-y-auto p-6 space-y-4 bg-white">
                  <form id="ingredient-form" onSubmit={handleSubmit} className="space-y-6">
                     
                     <div className="space-y-4">
                        {/* Tipo de Insumo (Toggle) */}
-                       <div className="flex items-center gap-4 bg-purple-50/50 dark:bg-purple-900/10 p-4 rounded-2xl border border-purple-200/30 dark:border-purple-800/30">
+                       <div className="flex items-center gap-4 bg-purple-50/50 p-4 rounded-2xl border border-purple-200/30">
                            <div className="flex-1">
-                               <label className="text-[10px] font-black uppercase text-purple-900 dark:text-purple-300 tracking-wider">É uma Sub-receita / Preparo?</label>
-                               <p className="text-[9px] text-purple-700 dark:text-purple-400 mt-1">Marque se este item é feito na sua cozinha (ex: Molhos ou Blends especiais) compostos de outros insumos.</p>
+                               <label className="text-[10px] font-black uppercase text-purple-900 tracking-wider">É uma Sub-receita / Preparo?</label>
+                               <p className="text-[9px] text-purple-700 mt-1">Marque se este item é feito na sua cozinha (ex: Molhos ou Blends especiais) compostos de outros insumos.</p>
                            </div>
                            <label className="relative inline-flex items-center cursor-pointer shrink-0">
                                <input type="checkbox" className="sr-only peer" checked={formData.isSubRecipe} onChange={(e) => setFormData({...formData, isSubRecipe: e.target.checked, price: e.target.checked ? 0 : formData.price})} />
-                               <div className="w-11 h-6 bg-gray-300 peer-focus:outline-none rounded-full peer dark:bg-gray-600 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-purple-500"></div>
+                               <div className="w-11 h-6 bg-gray-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-purple-500"></div>
                            </label>
                        </div>
 
                        {/* Nome */}
                        <div>
-                          <label className="text-[9px] text-gray-500 dark:text-gray-400 uppercase font-black tracking-widest mb-1.5 block">Nome Comercial / Descrição</label>
+                          <label className="text-[9px] text-gray-500 uppercase font-black tracking-widest mb-1.5 block">Nome Comercial / Descrição</label>
                           <input 
                             type="text" 
                             required
                             autoFocus
                             value={formData.name}
                             onChange={e => setFormData({...formData, name: e.target.value})}
-                            className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-white rounded-2xl p-4 text-base focus:ring-4 focus:ring-brand-red/10 focus:border-brand-red outline-none font-bold placeholder:opacity-25" 
+                            className="w-full bg-gray-50 border border-gray-300 text-gray-900 rounded-2xl p-4 text-base focus:ring-4 focus:ring-brand-red/10 focus:border-brand-red outline-none font-bold placeholder:opacity-25" 
                             placeholder={formData.isSubRecipe ? "Ex: Molho Especial Verde Chef" : "Ex: Hambúrguer de Frisa 120g"} 
                           />
                        </div>
 
                        {/* Categoria Selection Dropdown - dynamic with option fallback */}
                        <div>
-                          <label className="text-[9px] text-gray-500 dark:text-gray-400 uppercase font-black tracking-widest mb-1.5 block">Categoria do Insumo (Organização & CMV)</label>
+                          <label className="text-[9px] text-gray-500 uppercase font-black tracking-widest mb-1.5 block">Categoria do Insumo (Organização & CMV)</label>
                           <div className="relative">
                             <select 
                                 value={formData.categoryId || ''}
                                 onChange={e => setFormData({...formData, categoryId: e.target.value})}
-                                className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-white rounded-2xl p-4 text-sm focus:ring-4 focus:ring-brand-red/10 focus:border-brand-red outline-none font-bold appearance-none cursor-pointer pr-10 uppercase"
+                                className="w-full bg-gray-50 border border-gray-300 text-gray-900 rounded-2xl p-4 text-sm focus:ring-4 focus:ring-brand-red/10 focus:border-brand-red outline-none font-bold appearance-none cursor-pointer pr-10 uppercase"
                             >
                                 <option value="">Sem Categoria (Unassigned)</option>
                                 {(ingredientCategories || []).map(cat => (
                                     <option key={cat.id} value={cat.id}>{cat.name}</option>
                                 ))}
                             </select>
-                            <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none opacity-40 text-gray-900 dark:text-white">
+                            <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none opacity-40 text-gray-900">
                                <ChevronDown size={14} />
                             </div>
                           </div>
@@ -532,25 +532,25 @@ const Ingredients: React.FC = () => {
                        {/* Unidade e Preço */}
                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                           <div>
-                             <label className="text-[9px] text-gray-500 dark:text-gray-400 uppercase font-black tracking-widest mb-1.5 block">Unidade de Medida</label>
+                             <label className="text-[9px] text-gray-500 uppercase font-black tracking-widest mb-1.5 block">Unidade de Medida</label>
                              <div className="relative">
                                <select 
                                    value={formData.unit}
                                    onChange={e => setFormData({...formData, unit: e.target.value as MeasureUnit})}
-                                   className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-white rounded-2xl p-4 text-sm focus:ring-4 focus:ring-brand-red/10 focus:border-brand-red outline-none font-bold appearance-none cursor-pointer pr-10"
+                                   className="w-full bg-gray-50 border border-gray-300 text-gray-900 rounded-2xl p-4 text-sm focus:ring-4 focus:ring-brand-red/10 focus:border-brand-red outline-none font-bold appearance-none cursor-pointer pr-10"
                                >
                                    <option value={MeasureUnit.UN}>Unidade (UN)</option>
                                    <option value={MeasureUnit.G}>Gramas (G)</option>
                                    <option value={MeasureUnit.ML}>Mililitros (ML)</option>
                                </select>
-                               <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none opacity-40 text-gray-900 dark:text-white">
+                               <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none opacity-40 text-gray-900">
                                   <ChevronDown size={14} />
                                </div>
                              </div>
                           </div>
                           {!formData.isSubRecipe && (
                             <div>
-                               <label className="text-[9px] text-gray-500 dark:text-gray-400 uppercase font-black tracking-widest mb-1.5 block">Preço de Compra</label>
+                               <label className="text-[9px] text-gray-500 uppercase font-black tracking-widest mb-1.5 block">Preço de Compra</label>
                                <div className="relative">
                                   <span className="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-gray-400 text-sm">R$</span>
                                   <input 
@@ -559,14 +559,14 @@ const Ingredients: React.FC = () => {
                                       required={!formData.isSubRecipe}
                                       value={formData.price}
                                       onChange={e => setFormData({...formData, price: parseFloat(e.target.value) || 0})}
-                                      className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-white rounded-2xl py-4 pl-10 pr-4 text-sm focus:ring-4 focus:ring-brand-red/10 focus:border-brand-red outline-none font-bold font-mono"
+                                      className="w-full bg-gray-50 border border-gray-300 text-gray-900 rounded-2xl py-4 pl-10 pr-4 text-sm focus:ring-4 focus:ring-brand-red/10 focus:border-brand-red outline-none font-bold font-mono"
                                   />
                                </div>
                             </div>
                           )}
                           {formData.isSubRecipe && (
                             <div>
-                               <label className="text-[9px] text-gray-500 dark:text-gray-400 uppercase font-black tracking-widest mb-1.5 block">Rendimento Total da Receita</label>
+                               <label className="text-[9px] text-gray-500 uppercase font-black tracking-widest mb-1.5 block">Rendimento Total da Receita</label>
                                <div className="relative">
                                   <input 
                                       type="number" 
@@ -574,7 +574,7 @@ const Ingredients: React.FC = () => {
                                       required={formData.isSubRecipe}
                                       value={formData.packageQuantity}
                                       onChange={e => setFormData({...formData, packageQuantity: parseFloat(e.target.value) || 0})}
-                                      className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-white rounded-2xl p-4 text-sm focus:ring-4 focus:ring-brand-red/10 focus:border-brand-red outline-none font-bold"
+                                      className="w-full bg-gray-50 border border-gray-300 text-gray-900 rounded-2xl p-4 text-sm focus:ring-4 focus:ring-brand-red/10 focus:border-brand-red outline-none font-bold"
                                   />
                                   <span className="absolute right-4 top-1/2 -translate-y-1/2 font-bold text-gray-450 text-xs uppercase">{formData.unit}</span>
                                </div>
@@ -586,7 +586,7 @@ const Ingredients: React.FC = () => {
                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                           {!formData.isSubRecipe && (
                             <div>
-                               <label className="text-[9px] text-gray-500 dark:text-gray-400 uppercase font-black tracking-widest mb-1.5 block">Quantidade no Pacote</label>
+                               <label className="text-[9px] text-gray-500 uppercase font-black tracking-widest mb-1.5 block">Quantidade no Pacote</label>
                                <div className="relative">
                                  <input 
                                      type="number" 
@@ -594,14 +594,14 @@ const Ingredients: React.FC = () => {
                                      required={!formData.isSubRecipe}
                                      value={formData.packageQuantity}
                                      onChange={e => setFormData({...formData, packageQuantity: parseFloat(e.target.value) || 0})}
-                                     className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-white rounded-2xl p-4 text-sm focus:ring-4 focus:ring-brand-red/10 focus:border-brand-red outline-none font-bold"
+                                     className="w-full bg-gray-50 border border-gray-300 text-gray-900 rounded-2xl p-4 text-sm focus:ring-4 focus:ring-brand-red/10 focus:border-brand-red outline-none font-bold"
                                  />
                                  <span className="absolute right-4 top-1/2 -translate-y-1/2 font-bold text-gray-450 text-xs uppercase">{formData.unit}</span>
                                </div>
                             </div>
                           )}
                           <div>
-                             <label className="text-[9px] text-gray-500 dark:text-gray-400 uppercase font-black tracking-widest mb-1.5 block">Perda Estimada na Manipulação (%)</label>
+                             <label className="text-[9px] text-gray-500 uppercase font-black tracking-widest mb-1.5 block">Perda Estimada na Manipulação (%)</label>
                              <div className="relative">
                                 <span className="absolute right-4 top-1/2 -translate-y-1/2 font-bold text-gray-405 text-sm">%</span>
                                 <input 
@@ -612,7 +612,7 @@ const Ingredients: React.FC = () => {
                                     required
                                     value={formData.lossPercent}
                                     onChange={e => setFormData({...formData, lossPercent: parseFloat(e.target.value) || 0})}
-                                    className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-white rounded-2xl p-4 text-sm focus:ring-4 focus:ring-brand-red/10 focus:border-brand-red outline-none font-bold"
+                                    className="w-full bg-gray-50 border border-gray-300 text-gray-900 rounded-2xl p-4 text-sm focus:ring-4 focus:ring-brand-red/10 focus:border-brand-red outline-none font-bold"
                                 />
                              </div>
                           </div>
@@ -620,15 +620,15 @@ const Ingredients: React.FC = () => {
                     </div>
 
                     {formData.isSubRecipe && (
-                       <div className="pt-4 border-t border-gray-100 dark:border-gray-800 space-y-4">
-                           <div className="flex items-center justify-between border-b border-gray-100 dark:border-gray-800 pb-2">
-                              <h4 className="text-gray-900 dark:text-white font-black uppercase flex items-center gap-2 tracking-wider text-[10px]">
+                       <div className="pt-4 border-t border-gray-100 space-y-4">
+                           <div className="flex items-center justify-between border-b border-gray-100 pb-2">
+                              <h4 className="text-gray-900 font-black uppercase flex items-center gap-2 tracking-wider text-[10px]">
                                 <FileText size={15} className="text-purple-500" /> 
                                 Insumos Utilizados no Preparo
                               </h4>
                               <div className="relative">
                                 <select 
-                                  className="bg-gray-100 dark:bg-gray-800 text-gray-950 dark:text-white text-[9px] font-black uppercase tracking-wider py-2 px-4 rounded-xl border-none outline-none focus:ring-2 focus:ring-purple-500 cursor-pointer appearance-none pr-8" 
+                                  className="bg-gray-100 text-gray-950 text-[9px] font-black uppercase tracking-wider py-2 px-4 rounded-xl border-none outline-none focus:ring-2 focus:ring-purple-500 cursor-pointer appearance-none pr-8" 
                                   onChange={(e) => { if (e.target.value) { addIngredientToSubRecipe(e.target.value); e.target.value = ""; } }}
                                 >
                                    <option value="">+ Adicionar Insumo</option>
@@ -642,9 +642,9 @@ const Ingredients: React.FC = () => {
                               </div>
                            </div>
 
-                           <div className="bg-white dark:bg-gray-950 border border-gray-200 dark:border-gray-850 rounded-2xl overflow-hidden shadow-sm">
+                           <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm">
                                <table className="w-full text-left">
-                                  <thead className="bg-gray-50 dark:bg-[#0d0f17] text-gray-400 text-[8px] uppercase font-black tracking-wider">
+                                  <thead className="bg-gray-50 text-gray-400 text-[8px] uppercase font-black tracking-wider">
                                      <tr>
                                         <th className="px-4 py-2.5">Insumo</th>
                                         <th className="px-4 py-2.5 text-center">Und.</th>
@@ -653,14 +653,14 @@ const Ingredients: React.FC = () => {
                                         <th className="px-4 py-2.5 w-10"></th>
                                      </tr>
                                   </thead>
-                                  <tbody className="divide-y divide-gray-100 dark:divide-gray-850 text-xs">
+                                  <tbody className="divide-y divide-gray-100 text-xs">
                                      {(formData.ingredients || []).map((item, idx) => {
                                         const ingInfo = ingredients.find(i => i.id === item.ingredientId);
                                         if (!ingInfo) return null;
                                         const unitCost = getIngredientRealCost(ingInfo);
                                         return (
-                                           <tr key={idx} className="hover:bg-gray-50 dark:hover:bg-gray-800/30 transition">
-                                              <td className="px-4 py-2.5 font-bold text-gray-800 dark:text-gray-200 uppercase text-[10px] truncate max-w-[150px]">{ingInfo.name}</td>
+                                           <tr key={idx} className="hover:bg-gray-50 transition">
+                                              <td className="px-4 py-2.5 font-bold text-gray-800 uppercase text-[10px] truncate max-w-[150px]">{ingInfo.name}</td>
                                               <td className="px-4 py-2.5 text-center text-gray-500 font-bold text-[10px]">{ingInfo.unit}</td>
                                               <td className="px-4 py-2.5 text-center">
                                                  <input 
@@ -668,10 +668,10 @@ const Ingredients: React.FC = () => {
                                                    step="0.001" 
                                                    value={item.quantity} 
                                                    onChange={(e) => updateSubRecipeItemQty(idx, parseFloat(e.target.value) || 0)} 
-                                                   className="bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-gray-900 dark:text-white w-20 text-center rounded-lg p-1 text-xs font-black focus:border-purple-500 outline-none" 
+                                                   className="bg-gray-50 border border-gray-200 text-gray-900 w-20 text-center rounded-lg p-1 text-xs font-black focus:border-purple-500 outline-none" 
                                                  />
                                               </td>
-                                              <td className="px-4 py-2.5 text-right font-black text-gray-900 dark:text-white font-mono text-[11px]">R$ {(unitCost * item.quantity).toFixed(4)}</td>
+                                              <td className="px-4 py-2.5 text-right font-black text-gray-900 font-mono text-[11px]">R$ {(unitCost * item.quantity).toFixed(4)}</td>
                                               <td className="px-4 py-2.5 text-center">
                                                  <button type="button" onClick={() => removeSubRecipeItem(idx)} className="text-gray-300 hover:text-red-500 transition-colors p-1" aria-label="Excluir"><Trash2 size={13} /></button>
                                               </td>
@@ -688,11 +688,11 @@ const Ingredients: React.FC = () => {
                     )}
 
                     {/* Resumo de Custo */}
-                    <div className="pt-4 border-t border-gray-100 dark:border-gray-800 space-y-4">
+                    <div className="pt-4 border-t border-gray-100 space-y-4">
                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          <div className="bg-gray-50 dark:bg-gray-850 p-4 rounded-2xl border border-gray-250 dark:border-gray-800">
-                             <span className="text-[8px] text-gray-500 dark:text-gray-400 uppercase font-black block mb-0.5 tracking-wider">Aproveitamento Livre de Perda</span>
-                             <span className="text-lg font-black text-gray-900 dark:text-gray-100">
+                          <div className="bg-gray-50 p-4 rounded-2xl border border-gray-250">
+                             <span className="text-[8px] text-gray-500 uppercase font-black block mb-0.5 tracking-wider">Aproveitamento Livre de Perda</span>
+                             <span className="text-lg font-black text-gray-900">
                                 {getRealQty().toFixed(3)} 
                                 <span className="text-xs ml-1 opacity-45 font-extrabold uppercase">{formData.unit}</span>
                              </span>
@@ -705,8 +705,8 @@ const Ingredients: React.FC = () => {
                           </div>
                        </div>
                        
-                       <div className="p-3 bg-blue-50/50 dark:bg-blue-900/10 rounded-xl border border-blue-100 dark:border-blue-900/20 text-blue-700 dark:text-blue-300 text-[10px] italic flex items-center gap-2.5">
-                           <div className="bg-blue-100 dark:bg-blue-900/30 p-1 rounded-lg shrink-0 text-blue-600 dark:text-blue-400">
+                       <div className="p-3 bg-blue-50/50 rounded-xl border border-blue-100 text-blue-700 text-[10px] italic flex items-center gap-2.5">
+                           <div className="bg-blue-100 p-1 rounded-lg shrink-0 text-blue-600">
                                <Info size={14} />
                            </div>
                            O sistema calcula o rendimento e custo por unidade considerando a perda no pré-preparo.
@@ -716,11 +716,11 @@ const Ingredients: React.FC = () => {
               </div>
 
               {/* Rodapé Fixado */}
-              <div className="sticky bottom-0 z-10 flex items-center justify-end gap-3 p-4 sm:p-5 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 shrink-0 shadow-sm">
+              <div className="sticky bottom-0 z-10 flex items-center justify-end gap-3 p-4 sm:p-5 bg-white border-t border-gray-200 shrink-0 shadow-sm">
                  <button 
                     type="button"
                     onClick={closeModal} 
-                    className="px-5 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 font-bold text-xs transition"
+                    className="px-5 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs transition"
                  >
                     Cancelar
                  </button>

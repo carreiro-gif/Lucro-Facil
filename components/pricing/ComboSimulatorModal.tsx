@@ -315,10 +315,10 @@ export const ComboSimulatorWorkspace: React.FC<ComboSimulatorWorkspaceProps> = (
   return (
     <div
       data-testid="combo-simulator-workspace"
-      className="flex flex-col h-full bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100"
+      className="flex flex-col h-full bg-slate-50 text-slate-900"
     >
       {/* CABEÇALHO DO SIMULADOR */}
-      <div className="sticky top-0 z-20 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 py-4 space-y-4">
+      <div className="sticky top-0 z-20 bg-white border-b border-slate-200 px-4 sm:px-6 py-4 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-start gap-3 min-w-0">
             <div className="w-11 h-11 rounded-xl bg-brand-red text-white flex items-center justify-center shrink-0 shadow-sm">
@@ -326,18 +326,18 @@ export const ComboSimulatorWorkspace: React.FC<ComboSimulatorWorkspaceProps> = (
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white truncate">
+                <h3 className="text-base sm:text-lg font-bold text-slate-900 truncate">
                   {combo.name || 'Combo sem nome'}
                 </h3>
-                <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200">
+                <span className="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-[11px] font-bold text-slate-700">
                   {comboTypeLabel}
                 </span>
                 <span
                   data-testid="combo-pricing-origin-badge"
                   className={`px-2 py-0.5 rounded-md border text-[11px] font-semibold ${
                     context.isLegacyOrigin
-                      ? 'bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800/60 text-amber-800 dark:text-amber-300'
-                      : 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/60 text-emerald-700 dark:text-emerald-300'
+                      ? 'bg-amber-50 border-amber-200 text-amber-800'
+                      : 'bg-emerald-50 border-emerald-200 text-emerald-700'
                   }`}
                 >
                   {context.isLegacyOrigin
@@ -345,9 +345,9 @@ export const ComboSimulatorWorkspace: React.FC<ComboSimulatorWorkspaceProps> = (
                     : 'Integrado ao padrão global'}
                 </span>
               </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
+              <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
                 Categoria: <strong>{combo.category || 'Padrão'}</strong> · CMV aplicado:{' '}
-                <strong className="text-slate-800 dark:text-slate-200">
+                <strong className="text-slate-800">
                   {formatMoney(context.appliedCmv)}
                 </strong>{' '}
                 · CFI da Empresa: <strong>{formatPercent(totalCfiPercent)}</strong> · Meta:{' '}
@@ -362,7 +362,7 @@ export const ComboSimulatorWorkspace: React.FC<ComboSimulatorWorkspaceProps> = (
                 <button
                   type="button"
                   onClick={handleExplicitSyncGlobalRates}
-                  className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 flex items-center gap-1.5 cursor-pointer"
                 >
                   <RefreshCw size={13} />
                   <span>Sincronizar com global</span>
@@ -380,7 +380,7 @@ export const ComboSimulatorWorkspace: React.FC<ComboSimulatorWorkspaceProps> = (
                 type="button"
                 onClick={onClose}
                 aria-label="Fechar simulador de combo"
-                className="p-2 rounded-xl text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                className="p-2 rounded-xl text-slate-400 hover:text-slate-800 hover:bg-slate-100 transition-colors cursor-pointer"
               >
                 <X size={20} />
               </button>
@@ -405,7 +405,7 @@ export const ComboSimulatorWorkspace: React.FC<ComboSimulatorWorkspaceProps> = (
                 className={`px-3.5 py-2 rounded-xl border text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
                   isSelected
                     ? tabTheme.selectedTabClass
-                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                    : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
                 }`}
               >
                 {tab.channel === 'ifood' && <IFoodLogo className="w-4 h-4 shrink-0" />}
@@ -420,7 +420,7 @@ export const ComboSimulatorWorkspace: React.FC<ComboSimulatorWorkspaceProps> = (
         {savedNotice && (
           <div
             data-testid="combo-sim-saved-notice"
-            className="rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/30 px-3.5 py-2 flex items-center justify-between gap-2 text-xs font-semibold text-emerald-800 dark:text-emerald-200"
+            className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 flex items-center justify-between gap-2 text-xs font-semibold text-emerald-800"
           >
             <span className="flex items-center gap-1.5">
               <Check size={14} />
@@ -429,7 +429,7 @@ export const ComboSimulatorWorkspace: React.FC<ComboSimulatorWorkspaceProps> = (
             <button
               type="button"
               onClick={() => setSavedNotice(null)}
-              className="text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
+              className="text-emerald-600 hover:underline cursor-pointer"
             >
               Ocultar
             </button>
@@ -442,11 +442,11 @@ export const ComboSimulatorWorkspace: React.FC<ComboSimulatorWorkspaceProps> = (
         {/* CONTROLES ESPECÍFICOS DE COMBO (ESCOLHA LIVRE + EMBALAGEM + PREÇOS PRATICADOS) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           {/* Modo de embalagem e composição */}
-          <div className="lg:col-span-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3">
+          <div className="lg:col-span-6 rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5">
                 <Package size={15} className="text-slate-500" />
-                <span className="text-xs font-bold text-slate-900 dark:text-white">
+                <span className="text-xs font-bold text-slate-900">
                   Embalagens e Composição do CMV
                 </span>
                 <ContextualHelp
@@ -455,7 +455,7 @@ export const ComboSimulatorWorkspace: React.FC<ComboSimulatorWorkspaceProps> = (
                   text="Escolha entre manter todas as embalagens individuais dos itens no CMV ou deduzir automaticamente apenas as embalagens identificadas nas fichas técnicas quando o combo usa caixa própria."
                 />
               </div>
-              <span className="text-xs font-bold tabular-nums text-slate-700 dark:text-slate-200">
+              <span className="text-xs font-bold tabular-nums text-slate-700">
                 CMV: {formatMoney(context.appliedCmv)}
               </span>
             </div>
@@ -467,8 +467,8 @@ export const ComboSimulatorWorkspace: React.FC<ComboSimulatorWorkspaceProps> = (
                 onClick={() => handleSavePackagingMode('keep_all')}
                 className={`p-2.5 rounded-xl border text-left text-xs transition-all cursor-pointer ${
                   packagingMode === 'keep_all'
-                    ? 'border-purple-600 bg-purple-50 dark:bg-purple-950/30 text-purple-900 dark:text-purple-100 font-bold'
-                    : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950/40 text-slate-600 dark:text-slate-300'
+                    ? 'border-purple-600 bg-purple-50 text-purple-900 font-bold'
+                    : 'border-slate-200 bg-slate-50 text-slate-600'
                 }`}
               >
                 <span className="block">Manter embalagens individuais</span>
@@ -483,8 +483,8 @@ export const ComboSimulatorWorkspace: React.FC<ComboSimulatorWorkspaceProps> = (
                 onClick={() => handleSavePackagingMode('exclude_item_packaging')}
                 className={`p-2.5 rounded-xl border text-left text-xs transition-all cursor-pointer ${
                   packagingMode === 'exclude_item_packaging'
-                    ? 'border-purple-600 bg-purple-50 dark:bg-purple-950/30 text-purple-900 dark:text-purple-100 font-bold'
-                    : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950/40 text-slate-600 dark:text-slate-300'
+                    ? 'border-purple-600 bg-purple-50 text-purple-900 font-bold'
+                    : 'border-slate-200 bg-slate-50 text-slate-600'
                 }`}
               >
                 <span className="block">Deduzir embalagens dos itens</span>
@@ -494,21 +494,21 @@ export const ComboSimulatorWorkspace: React.FC<ComboSimulatorWorkspaceProps> = (
               </button>
             </div>
 
-            <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+            <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-500 tabular-nums">
               <span>
                 Insumos:{' '}
-                <strong className="text-slate-800 dark:text-slate-200">
+                <strong className="text-slate-800">
                   {formatMoney(context.cmvBreakdown.ingredientsCost)}
                 </strong>
               </span>
               <span>
                 Emb. itens:{' '}
-                <strong className="text-slate-800 dark:text-slate-200">
+                <strong className="text-slate-800">
                   {formatMoney(context.cmvBreakdown.appliedIndividualPackagingCost)}
                 </strong>
               </span>
               {context.cmvBreakdown.excludedIndividualPackagingCost > 0 && (
-                <span className="text-emerald-700 dark:text-emerald-400">
+                <span className="text-emerald-700">
                   Deduzido:{' '}
                   <strong>
                     − {formatMoney(context.cmvBreakdown.excludedIndividualPackagingCost)}
@@ -517,7 +517,7 @@ export const ComboSimulatorWorkspace: React.FC<ComboSimulatorWorkspaceProps> = (
               )}
               <span>
                 Caixa/Ext combo:{' '}
-                <strong className="text-slate-800 dark:text-slate-200">
+                <strong className="text-slate-800">
                   {formatMoney(context.cmvBreakdown.additionalPackagingCost)}
                 </strong>
               </span>
@@ -526,7 +526,7 @@ export const ComboSimulatorWorkspace: React.FC<ComboSimulatorWorkspaceProps> = (
             {context.limitations.length > 0 && (
               <div
                 data-testid="combo-sim-limitations"
-                className="rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/30 p-2.5 text-[11px] text-amber-900 dark:text-amber-200 space-y-1"
+                className="rounded-xl border border-amber-200 bg-amber-50 p-2.5 text-[11px] text-amber-900 space-y-1"
               >
                 <div className="font-bold flex items-center gap-1">
                   <AlertTriangle size={12} />
@@ -542,13 +542,13 @@ export const ComboSimulatorWorkspace: React.FC<ComboSimulatorWorkspaceProps> = (
           </div>
 
           {/* Cenários Escolha Livre OU Resumo de Preços Praticados Salvos */}
-          <div className="lg:col-span-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3">
+          <div className="lg:col-span-6 rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
             {combo.type === 'free_choice' ? (
               <>
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5">
                     <Layers size={15} className="text-brand-red" />
-                    <span className="text-xs font-bold text-slate-900 dark:text-white">
+                    <span className="text-xs font-bold text-slate-900">
                       Cenário de Escolha Livre
                     </span>
                     <ContextualHelp
@@ -585,8 +585,8 @@ export const ComboSimulatorWorkspace: React.FC<ComboSimulatorWorkspaceProps> = (
                       onClick={() => setFreeChoiceScenario(scen.id)}
                       className={`p-2.5 rounded-xl border text-left text-xs transition-all cursor-pointer ${
                         freeChoiceScenario === scen.id
-                          ? 'border-brand-red bg-red-50 dark:bg-red-950/30 text-brand-red font-bold'
-                          : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950/40 text-slate-600 dark:text-slate-300'
+                          ? 'border-brand-red bg-red-50 text-brand-red font-bold'
+                          : 'border-slate-200 bg-slate-50 text-slate-600'
                       }`}
                     >
                       <span className="block">{scen.label}</span>
@@ -601,12 +601,12 @@ export const ComboSimulatorWorkspace: React.FC<ComboSimulatorWorkspaceProps> = (
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5">
                   <Sparkles size={15} className="text-slate-500" />
-                  <span className="text-xs font-bold text-slate-900 dark:text-white">
+                  <span className="text-xs font-bold text-slate-900">
                     Preços Praticados Salvos por Canal
                   </span>
                 </div>
                 {context.totalIndividualProductsPrice > 0 && (
-                  <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                  <span className="text-[11px] text-slate-500 tabular-nums">
                     Soma itens avulsos:{' '}
                     <strong>{formatMoney(context.totalIndividualProductsPrice)}</strong>
                   </span>
@@ -631,14 +631,14 @@ export const ComboSimulatorWorkspace: React.FC<ComboSimulatorWorkspaceProps> = (
                     data-testid={`combo-saved-price-${entry.key}`}
                     className={`rounded-xl border px-2.5 py-2 text-xs ${
                       isActive
-                        ? 'border-purple-300 dark:border-purple-800 bg-purple-50/50 dark:bg-purple-950/20'
-                        : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/40'
+                        ? 'border-purple-300 bg-purple-50/50'
+                        : 'border-slate-200 bg-slate-50'
                     }`}
                   >
-                    <span className="block text-[10px] text-slate-500 dark:text-slate-400 font-semibold">
+                    <span className="block text-[10px] text-slate-500 font-semibold">
                       {entry.label}
                     </span>
-                    <strong className="text-slate-900 dark:text-white">
+                    <strong className="text-slate-900">
                       {savedVal > 0 ? formatMoney(savedVal) : '—'}
                     </strong>
                   </div>
@@ -652,12 +652,12 @@ export const ComboSimulatorWorkspace: React.FC<ComboSimulatorWorkspaceProps> = (
         {combo.type === 'boosted' && (
           <div
             data-testid="combo-boosted-strategy-panel"
-            className="rounded-2xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/70 dark:bg-amber-950/25 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+            className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
           >
             <div className="space-y-1.5">
               <div className="flex items-center gap-2">
-                <TrendingUp size={18} className="text-amber-600 dark:text-amber-400" />
-                <span className="text-sm font-bold text-amber-950 dark:text-amber-200">
+                <TrendingUp size={18} className="text-amber-600" />
+                <span className="text-sm font-bold text-amber-950">
                   Estratégia Combo Turbinado ({theme.label})
                 </span>
                 <ContextualHelp
@@ -666,7 +666,7 @@ export const ComboSimulatorWorkspace: React.FC<ComboSimulatorWorkspaceProps> = (
                   text="Compara o preço único do combo (Oferta Direta) com a técnica da Oferta Quebrada: cobrar o valor cheio do item âncora mais um adicional pequeno pelo produto principal."
                 />
               </div>
-              <p className="text-xs text-amber-900/80 dark:text-amber-200/80 tabular-nums">
+              <p className="text-xs text-amber-900/80 tabular-nums">
                 CMV Principal: <strong>{formatMoney(boostedMetrics.principalItemsCmv)}</strong> ·
                 CMV Âncora: <strong>{formatMoney(boostedMetrics.anchorItemsCmv)}</strong>
                 {boostedMetrics.principalItemsPrice > 0 &&
@@ -684,19 +684,19 @@ export const ComboSimulatorWorkspace: React.FC<ComboSimulatorWorkspaceProps> = (
             </div>
 
             <div className="grid grid-cols-2 gap-3 shrink-0 tabular-nums">
-              <div className="rounded-xl bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800/50 px-3.5 py-2.5 text-center">
-                <span className="block text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400">
+              <div className="rounded-xl bg-white border border-amber-200 px-3.5 py-2.5 text-center">
+                <span className="block text-[10px] font-bold uppercase text-slate-500">
                   Oferta Direta
                 </span>
-                <strong className="text-base font-bold text-slate-900 dark:text-white">
+                <strong className="text-base font-bold text-slate-900">
                   {formatMoney(boostedMetrics.directOfferPrice)}
                 </strong>
               </div>
-              <div className="rounded-xl bg-amber-100/80 dark:bg-amber-900/40 border border-amber-300 dark:border-amber-700/60 px-3.5 py-2.5 text-center">
-                <span className="block text-[10px] font-bold uppercase text-amber-900 dark:text-amber-300">
+              <div className="rounded-xl bg-amber-100/80 border border-amber-300 px-3.5 py-2.5 text-center">
+                <span className="block text-[10px] font-bold uppercase text-amber-900">
                   Oferta Quebrada
                 </span>
-                <strong className="text-xs font-bold text-amber-950 dark:text-amber-100 block mt-0.5">
+                <strong className="text-xs font-bold text-amber-950 block mt-0.5">
                   Âncora {formatMoney(boostedMetrics.anchorReferencePrice)} +{' '}
                   {formatMoney(boostedMetrics.brokenOfferRemainder)}
                 </strong>
@@ -742,7 +742,7 @@ export const ComboSimulatorWorkspace: React.FC<ComboSimulatorWorkspaceProps> = (
 
         {/* CONTROLE BIDIRECIONAL INTEGRADO TAMBÉM NOS CANAIS DE MARKETPLACE */}
         {activeChannel !== 'loja' && (
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6">
+          <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6">
             <BidirectionalMarginSlider
               channel={activeChannel}
               productId={combo.id}
@@ -778,13 +778,13 @@ export const ComboSimulatorWorkspace: React.FC<ComboSimulatorWorkspaceProps> = (
         />
 
         {/* EXTRATO FINANCEIRO CONCILIADO */}
-        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
+        <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden">
           <button
             type="button"
             onClick={() => setShowExtract(!showExtract)}
-            className="w-full px-5 py-3.5 bg-slate-50 dark:bg-[#0f111a] flex items-center justify-between text-left cursor-pointer"
+            className="w-full px-5 py-3.5 bg-slate-50 flex items-center justify-between text-left cursor-pointer"
           >
-            <span className="text-xs font-bold text-slate-900 dark:text-white">
+            <span className="text-xs font-bold text-slate-900">
               Extrato financeiro conciliado — Em resumo ({theme.label})
             </span>
             <span className="text-xs font-semibold text-slate-500 flex items-center gap-1">
@@ -800,13 +800,13 @@ export const ComboSimulatorWorkspace: React.FC<ComboSimulatorWorkspaceProps> = (
         </div>
 
         {/* DETALHAMENTO DOS ITENS DO COMBO */}
-        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
+        <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden">
           <button
             type="button"
             onClick={() => setShowComposition(!showComposition)}
-            className="w-full px-5 py-3.5 bg-slate-50 dark:bg-[#0f111a] flex items-center justify-between text-left cursor-pointer"
+            className="w-full px-5 py-3.5 bg-slate-50 flex items-center justify-between text-left cursor-pointer"
           >
-            <span className="text-xs font-bold text-slate-900 dark:text-white">
+            <span className="text-xs font-bold text-slate-900">
               Detalhamento dos itens e embalagens do combo ({context.cmvBreakdown.itemDetails.length} itens)
             </span>
             <span className="text-xs font-semibold text-slate-500 flex items-center gap-1">
@@ -817,7 +817,7 @@ export const ComboSimulatorWorkspace: React.FC<ComboSimulatorWorkspaceProps> = (
           {showComposition && (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs tabular-nums">
-                <thead className="bg-slate-50 dark:bg-slate-800/50 text-slate-500 uppercase text-[10px]">
+                <thead className="bg-slate-50 text-slate-500 uppercase text-[10px]">
                   <tr>
                     <th className="px-4 py-2.5">Produto</th>
                     <th className="px-4 py-2.5 text-center">Qtd</th>
@@ -827,13 +827,13 @@ export const ComboSimulatorWorkspace: React.FC<ComboSimulatorWorkspaceProps> = (
                     <th className="px-4 py-2.5 text-right">CMV Aplicado</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                <tbody className="divide-y divide-slate-100">
                   {context.cmvBreakdown.itemDetails.map((item, idx) => (
                     <tr key={`${item.productId}-${idx}`}>
-                      <td className="px-4 py-2.5 font-medium text-slate-800 dark:text-slate-100">
+                      <td className="px-4 py-2.5 font-medium text-slate-800">
                         {item.productName}
                         {item.isAnchor && (
-                          <span className="ml-1.5 text-[10px] font-bold text-amber-600 dark:text-amber-400">
+                          <span className="ml-1.5 text-[10px] font-bold text-amber-600">
                             (Âncora)
                           </span>
                         )}
@@ -847,7 +847,7 @@ export const ComboSimulatorWorkspace: React.FC<ComboSimulatorWorkspaceProps> = (
                           ? formatMoney(item.totalIdentifiedPackagingCmv)
                           : 'Não ident.'}
                       </td>
-                      <td className="px-4 py-2.5 text-right text-emerald-700 dark:text-emerald-400">
+                      <td className="px-4 py-2.5 text-right text-emerald-700">
                         {item.excludedPackagingCmv > 0
                           ? `− ${formatMoney(item.excludedPackagingCmv)}`
                           : '—'}
@@ -899,7 +899,7 @@ export const ComboSimulatorModal: React.FC<ComboSimulatorModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-6xl h-[92vh] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden bg-slate-50 dark:bg-slate-950"
+        className="w-full max-w-6xl h-[92vh] rounded-2xl border border-slate-200 shadow-2xl overflow-hidden bg-slate-50"
         onClick={(e) => e.stopPropagation()}
       >
         <ComboSimulatorWorkspace {...workspaceProps} onClose={onClose} />

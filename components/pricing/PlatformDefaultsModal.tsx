@@ -220,16 +220,16 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
       aria-labelledby="platform-defaults-title"
     >
       <div
-        className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl w-full max-w-5xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden"
+        className="bg-white border border-gray-200 rounded-2xl w-full max-w-5xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-[#0f111a]">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 bg-gray-50">
           <div>
             <div className="flex items-center gap-1.5">
               <h3
                 id="platform-defaults-title"
-                className="text-base font-bold text-gray-900 dark:text-white tracking-tight"
+                className="text-base font-bold text-gray-900 tracking-tight"
               >
                 Configuração Global dos Marketplaces
               </h3>
@@ -239,14 +239,14 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
                 text="Define as taxas contratuais padrão de iFood, 99Food e Keeta para a loja ativa. Produtos sem ajuste individual herdam automaticamente esses parâmetros."
               />
             </div>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+            <p className="text-xs text-gray-500 mt-0.5">
               Taxas padrão e contrato desta loja aplicados aos produtos sem ajuste individual.
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-lg text-gray-400 hover:text-gray-700 dark:hover:text-white hover:bg-gray-200/60 dark:hover:bg-gray-800 transition-colors cursor-pointer"
+            className="p-2 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-200/60 transition-colors cursor-pointer"
             aria-label="Fechar"
           >
             <X size={20} />
@@ -255,7 +255,7 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-6 space-y-5">
-          <div className="flex items-start gap-3 p-3.5 rounded-xl bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-800 text-xs text-gray-600 dark:text-gray-300">
+          <div className="flex items-start gap-3 p-3.5 rounded-xl bg-gray-50 border border-gray-200 text-xs text-gray-600">
             <Info size={16} className="text-brand-red shrink-0 mt-0.5" />
             <p className="leading-relaxed">
               Alterações nas taxas de marketplace atualizam automaticamente os itens que herdam o padrão global da loja. Já as margens padrão valem exclusivamente para novos cadastros, sem sobrescrever produtos ou combos existentes.
@@ -265,12 +265,12 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
           {onUpdateDefaultMargins && (
             <div
               data-testid="global-default-margins-section"
-              className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-950/60 p-5 space-y-4"
+              className="rounded-xl border border-gray-200 bg-white p-5 space-y-4"
             >
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-gray-100 dark:border-gray-800">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-gray-100">
                 <div>
                   <div className="flex items-center gap-1.5">
-                    <h4 className="text-sm font-bold text-gray-900 dark:text-white">
+                    <h4 className="text-sm font-bold text-gray-900">
                       Margens Padrão de Novos Cadastros
                     </h4>
                     <ContextualHelp
@@ -279,11 +279,11 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
                       text="Define a meta de lucro inicial sugerida ao cadastrar um novo produto ou combo nesta loja. Itens já cadastrados preservam suas margens e preços praticados."
                     />
                   </div>
-                  <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
+                  <p className="text-[11px] text-gray-500 mt-0.5">
                     Aplicadas somente a novos produtos e combos criados a partir de agora.
                   </p>
                 </div>
-                <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/40 text-[10px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300 shrink-0">
+                <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200/70 text-[10px] font-bold uppercase tracking-wider text-amber-800 shrink-0">
                   Não altera itens já cadastrados
                 </span>
               </div>
@@ -293,7 +293,7 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
                   <div className="flex items-center gap-1 mb-1">
                     <label
                       htmlFor="global-default-product-margin-input"
-                      className="text-xs font-medium text-gray-600 dark:text-gray-400"
+                      className="text-xs font-medium text-gray-600"
                     >
                       Margem padrão de Produtos novos (%)
                     </label>
@@ -320,7 +320,7 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
                         productMargin: Math.min(95, parseNum(e.target.value)),
                       })
                     }
-                    className="w-full bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg px-3 py-2 text-sm font-bold tabular-nums text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-red/30 focus:border-brand-red transition-colors"
+                    className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-sm font-bold tabular-nums text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-red/30 focus:border-brand-red transition-colors"
                   />
                 </div>
 
@@ -328,7 +328,7 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
                   <div className="flex items-center gap-1 mb-1">
                     <label
                       htmlFor="global-default-combo-margin-input"
-                      className="text-xs font-medium text-gray-600 dark:text-gray-400"
+                      className="text-xs font-medium text-gray-600"
                     >
                       Margem padrão de Combos novos (%)
                     </label>
@@ -355,7 +355,7 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
                         comboMargin: Math.min(95, parseNum(e.target.value)),
                       })
                     }
-                    className="w-full bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg px-3 py-2 text-sm font-bold tabular-nums text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-red/30 focus:border-brand-red transition-colors"
+                    className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-sm font-bold tabular-nums text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-red/30 focus:border-brand-red transition-colors"
                   />
                 </div>
               </div>
@@ -364,13 +364,13 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {/* iFood */}
-            <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-950/60 p-5 space-y-4">
-              <div className="flex items-center justify-between gap-2 pb-3 border-b border-gray-100 dark:border-gray-800">
+            <div className="rounded-xl border border-gray-200 bg-white p-5 space-y-4">
+              <div className="flex items-center justify-between gap-2 pb-3 border-b border-gray-100">
                 <div className="flex items-center gap-2.5">
                   <IFoodLogo className="w-6 h-6 shrink-0" />
                   <div>
-                    <h4 className="text-sm font-bold text-gray-900 dark:text-white">iFood</h4>
-                    <p className="text-[11px] text-gray-500 dark:text-gray-400">Padrão global da loja</p>
+                    <h4 className="text-sm font-bold text-gray-900">iFood</h4>
+                    <p className="text-[11px] text-gray-500">Padrão global da loja</p>
                   </div>
                 </div>
                 <ContextualHelp
@@ -432,13 +432,13 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
             </div>
 
             {/* 99Food */}
-            <div className="rounded-xl border border-amber-200 dark:border-amber-800/60 bg-white dark:bg-gray-950/60 p-5 space-y-4">
-              <div className="flex items-center justify-between gap-2 pb-3 border-b border-gray-100 dark:border-gray-800">
+            <div className="rounded-xl border border-amber-200 bg-white p-5 space-y-4">
+              <div className="flex items-center justify-between gap-2 pb-3 border-b border-gray-100">
                 <div className="flex items-center gap-2.5">
                   <Food99Logo className="w-6 h-6 shrink-0" />
                   <div>
-                    <h4 className="text-sm font-bold text-gray-900 dark:text-white">99Food</h4>
-                    <p className="text-[11px] text-gray-500 dark:text-gray-400">Taxas contratuais da loja</p>
+                    <h4 className="text-sm font-bold text-gray-900">99Food</h4>
+                    <p className="text-[11px] text-gray-500">Taxas contratuais da loja</p>
                   </div>
                 </div>
                 <ContextualHelp
@@ -497,13 +497,13 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
             </div>
 
             {/* Keeta */}
-            <div className="rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-white dark:bg-gray-950/60 p-5 space-y-4">
-              <div className="flex items-center justify-between gap-2 pb-3 border-b border-gray-100 dark:border-gray-800">
+            <div className="rounded-xl border border-emerald-200 bg-white p-5 space-y-4">
+              <div className="flex items-center justify-between gap-2 pb-3 border-b border-gray-100">
                 <div className="flex items-center gap-2.5">
                   <KeetaLogo className="w-6 h-6 shrink-0" />
                   <div>
-                    <h4 className="text-sm font-bold text-gray-900 dark:text-white">Keeta</h4>
-                    <p className="text-[11px] text-gray-500 dark:text-gray-400">Taxas contratuais da loja</p>
+                    <h4 className="text-sm font-bold text-gray-900">Keeta</h4>
+                    <p className="text-[11px] text-gray-500">Taxas contratuais da loja</p>
                   </div>
                 </div>
                 <ContextualHelp
@@ -563,13 +563,13 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
           </div>
 
           {/* Configurações avançadas por loja — 99Food */}
-          <div className="rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/40 dark:bg-amber-950/15 p-5 space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-amber-200/70 dark:border-amber-800/40">
+          <div className="rounded-xl border border-amber-200 bg-amber-50/40 p-5 space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-amber-200/70">
               <div className="flex items-center gap-2.5">
                 <Food99Logo className="w-6 h-6 shrink-0" />
                 <div>
                   <div className="flex items-center gap-1.5">
-                    <h4 className="text-sm font-bold text-gray-900 dark:text-white">
+                    <h4 className="text-sm font-bold text-gray-900">
                       Contrato e Logística 99Food — Padrões da Loja
                     </h4>
                     <ContextualHelp
@@ -578,7 +578,7 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
                       text="Parametriza faixas de distância, campanhas habilitadas, base das taxas, sobretaxa, rateio e frete padrão salvos para esta loja."
                     />
                   </div>
-                  <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                  <p className="text-[11px] text-gray-500">
                     Campanhas habilitadas, faixas de distância da Logística 99Food e parâmetros operacionais salvos por unidade.
                   </p>
                 </div>
@@ -591,7 +591,7 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
                 <div className="flex items-center justify-between gap-2">
                   <div>
                     <div className="flex items-center gap-1.5">
-                      <p className="text-xs font-bold text-gray-800 dark:text-gray-200">
+                      <p className="text-xs font-bold text-gray-800">
                         Faixas de distância (Logística 99Food)
                       </p>
                       <ContextualHelp
@@ -600,7 +600,7 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
                         text="Informe os custos reais por faixa de km do seu contrato. Campos vazios ficam sem valor e não entram no cálculo da média."
                       />
                     </div>
-                    <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                    <p className="text-[11px] text-gray-500">
                       Preencha apenas os valores reais do seu contrato. Campos vazios não inventam custo.
                     </p>
                   </div>
@@ -608,7 +608,7 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
                     <button
                       type="button"
                       onClick={handleAddBand}
-                      className="px-2.5 py-1.5 rounded-lg border border-amber-300 dark:border-amber-700 bg-white dark:bg-gray-900 text-xs font-semibold text-amber-800 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/40 flex items-center gap-1 shrink-0 cursor-pointer"
+                      className="px-2.5 py-1.5 rounded-lg border border-amber-300 bg-white text-xs font-semibold text-amber-800 hover:bg-amber-50 flex items-center gap-1 shrink-0 cursor-pointer"
                     >
                       <Plus size={12} />
                       <span>Nova faixa</span>
@@ -625,14 +625,14 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
                   {distanceBands.map((band) => (
                     <div
                       key={band.id}
-                      className="flex items-center gap-2 p-2 rounded-lg bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800"
+                      className="flex items-center gap-2 p-2 rounded-lg bg-white border border-gray-200"
                     >
                       <input
                         type="text"
                         value={band.label}
                         onChange={(e) => handleBandLabelChange(band.id, e.target.value)}
                         aria-label={`Nome da faixa ${band.label}`}
-                        className="flex-1 min-w-0 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md px-2.5 py-1.5 text-xs font-semibold text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+                        className="flex-1 min-w-0 bg-gray-50 border border-gray-200 rounded-md px-2.5 py-1.5 text-xs font-semibold text-gray-900 focus:outline-none focus:ring-2 focus:ring-amber-500/30"
                       />
                       <div className="relative w-28 shrink-0">
                         <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-gray-400">
@@ -646,7 +646,7 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
                           value={band.cost === null ? '' : band.cost}
                           onChange={(e) => handleBandCostChange(band.id, e.target.value)}
                           aria-label={`Valor da faixa ${band.label}`}
-                          className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md pl-7 pr-2 py-1.5 text-xs font-bold tabular-nums text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+                          className="w-full bg-gray-50 border border-gray-200 rounded-md pl-7 pr-2 py-1.5 text-xs font-bold tabular-nums text-gray-900 focus:outline-none focus:ring-2 focus:ring-amber-500/30"
                         />
                       </div>
                       {distanceBands.length > 1 && (
@@ -654,7 +654,7 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
                           type="button"
                           onClick={() => handleRemoveBand(band.id)}
                           aria-label={`Remover faixa ${band.label}`}
-                          className="p-1.5 rounded-md text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors cursor-pointer"
+                          className="p-1.5 rounded-md text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors cursor-pointer"
                         >
                           <Trash2 size={13} />
                         </button>
@@ -666,7 +666,7 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                   <div>
                     <div className="flex items-center gap-1 mb-1">
-                      <label className="text-xs font-medium text-gray-600 dark:text-gray-400">
+                      <label className="text-xs font-medium text-gray-600">
                         Seleção padrão na simulação
                       </label>
                       <ContextualHelp
@@ -682,7 +682,7 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
                         className={`px-2.5 py-2 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
                           defaultLogisticsSelection === 'band'
                             ? 'bg-amber-500 text-slate-950 border-amber-500'
-                            : 'bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300'
+                            : 'bg-white border-gray-200 text-gray-700'
                         }`}
                       >
                         Por faixa
@@ -693,7 +693,7 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
                         className={`px-2.5 py-2 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
                           defaultLogisticsSelection === 'average'
                             ? 'bg-amber-500 text-slate-950 border-amber-500'
-                            : 'bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300'
+                            : 'bg-white border-gray-200 text-gray-700'
                         }`}
                       >
                         Média faixas
@@ -703,7 +703,7 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
 
                   <div>
                     <div className="flex items-center gap-1 mb-1">
-                      <label className="text-xs font-medium text-gray-600 dark:text-gray-400">
+                      <label className="text-xs font-medium text-gray-600">
                         Faixa padrão inicial
                       </label>
                       <ContextualHelp
@@ -715,7 +715,7 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
                     <select
                       value={defaultBandId}
                       onChange={(e) => patchFood99({ defaultDistanceBandId: e.target.value })}
-                      className="w-full bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg px-3 py-2 text-xs font-bold text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+                      className="w-full bg-white border border-gray-200 rounded-lg px-3 py-2 text-xs font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-amber-500/30"
                     >
                       {distanceBands.map((band) => (
                         <option key={band.id} value={band.id}>
@@ -731,7 +731,7 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
               <div className="space-y-4">
                 <div className="space-y-2">
                   <div className="flex items-center gap-1.5">
-                    <p className="text-xs font-bold text-gray-800 dark:text-gray-200">
+                    <p className="text-xs font-bold text-gray-800">
                       Campanhas promocionais habilitadas no contrato
                     </p>
                     <ContextualHelp
@@ -740,7 +740,7 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
                       text="Habilite apenas as campanhas oficiais que esta unidade participa para evitar uso acidental de coparticipações inexistentes."
                     />
                   </div>
-                  <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                  <p className="text-[11px] text-gray-500">
                     Ative apenas as campanhas que esta loja realmente participa na 99Food.
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -756,7 +756,7 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
                           className={`px-3 py-2.5 rounded-xl border text-left transition-colors cursor-pointer ${
                             active
                               ? 'bg-amber-500 text-slate-950 border-amber-500'
-                              : 'bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800'
+                              : 'bg-white border-gray-200 text-gray-700 hover:bg-gray-50'
                           }`}
                         >
                           <div className="flex items-center justify-between gap-1">
@@ -778,7 +778,7 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
 
                 <div className="space-y-2">
                   <div className="flex items-center gap-1.5">
-                    <p className="text-xs font-bold text-gray-800 dark:text-gray-200">
+                    <p className="text-xs font-bold text-gray-800">
                       Base de cálculo das taxas sobre promoções
                     </p>
                     <ContextualHelp
@@ -794,7 +794,7 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
                       className={`px-3 py-2 rounded-lg border text-left text-xs font-semibold transition-colors cursor-pointer ${
                         feeBaseMode === 'after_store_promo'
                           ? 'bg-amber-500 text-slate-950 border-amber-500'
-                          : 'bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300'
+                          : 'bg-white border-gray-200 text-gray-700'
                       }`}
                     >
                       Ganhos da loja (após coparticipação)
@@ -805,7 +805,7 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
                       className={`px-3 py-2 rounded-lg border text-left text-xs font-semibold transition-colors cursor-pointer ${
                         feeBaseMode === 'after_customer_discount'
                           ? 'bg-amber-500 text-slate-950 border-amber-500'
-                          : 'bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300'
+                          : 'bg-white border-gray-200 text-gray-700'
                       }`}
                     >
                       Valor pago pelo cliente (após desconto)
@@ -825,7 +825,7 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
                   />
                   <div>
                     <div className="flex items-center gap-1 mb-1">
-                      <label className="text-xs font-medium text-gray-600 dark:text-gray-400 flex items-center gap-1">
+                      <label className="text-xs font-medium text-gray-600 flex items-center gap-1">
                         <Layers size={12} />
                         <span>Itens por pedido (rateio)</span>
                       </label>
@@ -856,16 +856,16 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
                           defaultItemsPerOrder: Number.isFinite(n) && n > 1 ? Number(n.toFixed(2)) : null,
                         });
                       }}
-                      className="w-full bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg px-3 py-2 text-sm font-bold tabular-nums text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+                      className="w-full bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm font-bold tabular-nums text-gray-900 focus:outline-none focus:ring-2 focus:ring-amber-500/30"
                     />
                   </div>
                 </div>
 
-                <div className="rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-3 space-y-3">
+                <div className="rounded-lg border border-gray-200 bg-white p-3 space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <div>
                       <div className="flex items-center gap-1">
-                        <p className="text-xs font-bold text-gray-800 dark:text-gray-200">
+                        <p className="text-xs font-bold text-gray-800">
                           Entrega grátis padrão na 99Food
                         </p>
                         <ContextualHelp
@@ -874,7 +874,7 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
                           text="Define se as simulações da loja iniciam com frete grátis bancado pela loja ou frete cobrado do cliente."
                         />
                       </div>
-                      <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                      <p className="text-[11px] text-gray-500">
                         {defaultFreeDeliveryActive
                           ? 'Ativa: informe quanto a loja banca por pedido.'
                           : 'Desativada: frete padrão pago pelo cliente.'}
@@ -889,7 +889,7 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
                       className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
                         defaultFreeDeliveryActive
                           ? 'bg-amber-500 text-slate-950 border-amber-500'
-                          : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-gray-700'
+                          : 'bg-gray-100 text-gray-600 border-gray-200'
                       }`}
                     >
                       {defaultFreeDeliveryActive ? 'Ativa' : 'Inativa'}
@@ -923,13 +923,13 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
           </div>
 
           {/* Configurações avançadas por loja — Keeta */}
-          <div className="rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/40 dark:bg-emerald-950/15 p-5 space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-emerald-200/70 dark:border-emerald-800/40">
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-5 space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-emerald-200/70">
               <div className="flex items-center gap-2.5">
                 <KeetaLogo className="w-6 h-6 shrink-0" />
                 <div>
                   <div className="flex items-center gap-1.5">
-                    <h4 className="text-sm font-bold text-gray-900 dark:text-white">
+                    <h4 className="text-sm font-bold text-gray-900">
                       Contrato e Logística Keeta — Padrões da Loja
                     </h4>
                     <ContextualHelp
@@ -938,7 +938,7 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
                       text="Faixas de distância editáveis e persistentes por loja, modo de frete padrão, confirmação de subsídio da plataforma e base de incidência das taxas."
                     />
                   </div>
-                  <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                  <p className="text-[11px] text-gray-500">
                     Faixas de km (custo logístico, frete ao cliente e desconto na entrega), base de taxas e padrão operacional da unidade.
                   </p>
                 </div>
@@ -951,7 +951,7 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
                 <div className="flex items-center justify-between gap-2">
                   <div>
                     <div className="flex items-center gap-1.5">
-                      <p className="text-xs font-bold text-gray-800 dark:text-gray-200">
+                      <p className="text-xs font-bold text-gray-800">
                         Faixas de distância (Logística Keeta)
                       </p>
                       <ContextualHelp
@@ -960,7 +960,7 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
                         text="Cadastre as faixas reais de km do seu contrato. Campos em branco permanecem não informados e não entram no cálculo da média das faixas."
                       />
                     </div>
-                    <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                    <p className="text-[11px] text-gray-500">
                       Preencha apenas valores reais do contrato. Campos vazios não inventam custo.
                     </p>
                   </div>
@@ -968,7 +968,7 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
                     <button
                       type="button"
                       onClick={handleAddKeetaBand}
-                      className="px-2.5 py-1.5 rounded-lg border border-emerald-300 dark:border-emerald-700 bg-white dark:bg-gray-900 text-xs font-semibold text-emerald-800 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 flex items-center gap-1 shrink-0 cursor-pointer"
+                      className="px-2.5 py-1.5 rounded-lg border border-emerald-300 bg-white text-xs font-semibold text-emerald-800 hover:bg-emerald-50 flex items-center gap-1 shrink-0 cursor-pointer"
                     >
                       <Plus size={12} />
                       <span>Nova faixa</span>
@@ -985,7 +985,7 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
                   {keetaBands.map((band) => (
                     <div
                       key={band.id}
-                      className="p-2.5 rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 space-y-2"
+                      className="p-2.5 rounded-xl bg-white border border-gray-200 space-y-2"
                     >
                       <div className="flex items-center gap-2">
                         <input
@@ -995,7 +995,7 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
                             handleKeetaBandChange(band.id, { label: e.target.value })
                           }
                           aria-label={`Nome da faixa Keeta ${band.label}`}
-                          className="flex-1 min-w-0 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md px-2.5 py-1.5 text-xs font-semibold text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
+                          className="flex-1 min-w-0 bg-gray-50 border border-gray-200 rounded-md px-2.5 py-1.5 text-xs font-semibold text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
                         />
                         <div className="w-20 shrink-0">
                           <input
@@ -1010,7 +1010,7 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
                               })
                             }
                             aria-label={`Km mínimo ${band.label}`}
-                            className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md px-2 py-1.5 text-xs font-semibold tabular-nums text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
+                            className="w-full bg-gray-50 border border-gray-200 rounded-md px-2 py-1.5 text-xs font-semibold tabular-nums text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
                           />
                         </div>
                         <div className="w-20 shrink-0">
@@ -1026,7 +1026,7 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
                               })
                             }
                             aria-label={`Km máximo ${band.label}`}
-                            className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md px-2 py-1.5 text-xs font-semibold tabular-nums text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
+                            className="w-full bg-gray-50 border border-gray-200 rounded-md px-2 py-1.5 text-xs font-semibold tabular-nums text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
                           />
                         </div>
                         {keetaBands.length > 1 && (
@@ -1034,7 +1034,7 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
                             type="button"
                             onClick={() => handleRemoveKeetaBand(band.id)}
                             aria-label={`Remover faixa Keeta ${band.label}`}
-                            className="p-1.5 rounded-md text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors cursor-pointer"
+                            className="p-1.5 rounded-md text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors cursor-pointer"
                           >
                             <Trash2 size={13} />
                           </button>
@@ -1043,7 +1043,7 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
 
                       <div className="grid grid-cols-3 gap-2">
                         <div>
-                          <label className="block text-[10px] font-medium text-gray-500 dark:text-gray-400 mb-0.5">
+                          <label className="block text-[10px] font-medium text-gray-500 mb-0.5">
                             Custo logístico (R$)
                           </label>
                           <input
@@ -1058,11 +1058,11 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
                               })
                             }
                             aria-label={`Custo logístico Keeta ${band.label}`}
-                            className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md px-2 py-1.5 text-xs font-bold tabular-nums text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
+                            className="w-full bg-gray-50 border border-gray-200 rounded-md px-2 py-1.5 text-xs font-bold tabular-nums text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
                           />
                         </div>
                         <div>
-                          <label className="block text-[10px] font-medium text-gray-500 dark:text-gray-400 mb-0.5">
+                          <label className="block text-[10px] font-medium text-gray-500 mb-0.5">
                             Frete cliente (R$)
                           </label>
                           <input
@@ -1077,11 +1077,11 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
                               })
                             }
                             aria-label={`Frete cliente Keeta ${band.label}`}
-                            className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md px-2 py-1.5 text-xs font-bold tabular-nums text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
+                            className="w-full bg-gray-50 border border-gray-200 rounded-md px-2 py-1.5 text-xs font-bold tabular-nums text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
                           />
                         </div>
                         <div>
-                          <label className="block text-[10px] font-medium text-gray-500 dark:text-gray-400 mb-0.5">
+                          <label className="block text-[10px] font-medium text-gray-500 mb-0.5">
                             Desc. entrega (R$)
                           </label>
                           <input
@@ -1096,7 +1096,7 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
                               })
                             }
                             aria-label={`Desconto entrega Keeta ${band.label}`}
-                            className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md px-2 py-1.5 text-xs font-bold tabular-nums text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
+                            className="w-full bg-gray-50 border border-gray-200 rounded-md px-2 py-1.5 text-xs font-bold tabular-nums text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
                           />
                         </div>
                       </div>
@@ -1107,7 +1107,7 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                   <div>
                     <div className="flex items-center gap-1 mb-1">
-                      <label className="text-xs font-medium text-gray-600 dark:text-gray-400">
+                      <label className="text-xs font-medium text-gray-600">
                         Seleção padrão na simulação
                       </label>
                       <ContextualHelp
@@ -1123,7 +1123,7 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
                         className={`px-2.5 py-2 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
                           keetaDefaultLogisticsSelection === 'band'
                             ? 'bg-emerald-600 text-white border-emerald-600'
-                            : 'bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300'
+                            : 'bg-white border-gray-200 text-gray-700'
                         }`}
                       >
                         Por faixa
@@ -1134,7 +1134,7 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
                         className={`px-2.5 py-2 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
                           keetaDefaultLogisticsSelection === 'average'
                             ? 'bg-emerald-600 text-white border-emerald-600'
-                            : 'bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300'
+                            : 'bg-white border-gray-200 text-gray-700'
                         }`}
                       >
                         Média faixas
@@ -1144,7 +1144,7 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
 
                   <div>
                     <div className="flex items-center gap-1 mb-1">
-                      <label className="text-xs font-medium text-gray-600 dark:text-gray-400">
+                      <label className="text-xs font-medium text-gray-600">
                         Faixa padrão inicial
                       </label>
                       <ContextualHelp
@@ -1156,7 +1156,7 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
                     <select
                       value={keetaDefaultBandId}
                       onChange={(e) => patchKeeta({ defaultDistanceBandId: e.target.value })}
-                      className="w-full bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg px-3 py-2 text-xs font-bold text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
+                      className="w-full bg-white border border-gray-200 rounded-lg px-3 py-2 text-xs font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
                     >
                       {keetaBands.map((band) => (
                         <option key={band.id} value={band.id}>
@@ -1172,7 +1172,7 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
               <div className="space-y-4">
                 <div className="space-y-2">
                   <div className="flex items-center gap-1.5">
-                    <p className="text-xs font-bold text-gray-800 dark:text-gray-200">
+                    <p className="text-xs font-bold text-gray-800">
                       Base de cálculo das taxas da Keeta
                     </p>
                     <ContextualHelp
@@ -1194,7 +1194,7 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
                         className={`px-3 py-2 rounded-lg border text-left text-xs font-semibold transition-colors cursor-pointer ${
                           keetaFeeBaseMode === opt.id
                             ? 'bg-emerald-600 text-white border-emerald-600'
-                            : 'bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300'
+                            : 'bg-white border-gray-200 text-gray-700'
                         }`}
                       >
                         {opt.label}
@@ -1205,7 +1205,7 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
 
                 <div className="space-y-2">
                   <div className="flex items-center gap-1.5">
-                    <p className="text-xs font-bold text-gray-800 dark:text-gray-200">
+                    <p className="text-xs font-bold text-gray-800">
                       Modalidade padrão de frete na Keeta
                     </p>
                     <ContextualHelp
@@ -1223,7 +1223,7 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
                         className={`px-3 py-2 rounded-lg border text-left transition-colors cursor-pointer ${
                           keetaDefaultFreightMode === m.id
                             ? 'bg-emerald-600 text-white border-emerald-600'
-                            : 'bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300'
+                            : 'bg-white border-gray-200 text-gray-700'
                         }`}
                       >
                         <span className="block text-xs font-bold">{m.label}</span>
@@ -1271,7 +1271,7 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
                   />
                   <div>
                     <div className="flex items-center gap-1 mb-1">
-                      <label className="text-xs font-medium text-gray-600 dark:text-gray-400 flex items-center gap-1">
+                      <label className="text-xs font-medium text-gray-600 flex items-center gap-1">
                         <Layers size={12} />
                         <span>Itens por pedido (rateio)</span>
                       </label>
@@ -1303,12 +1303,12 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
                             Number.isFinite(n) && n > 1 ? Number(n.toFixed(2)) : null,
                         });
                       }}
-                      className="w-full bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg px-3 py-2 text-sm font-bold tabular-nums text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
+                      className="w-full bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm font-bold tabular-nums text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
                     />
                   </div>
                 </div>
 
-                <div className="rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-3 space-y-3">
+                <div className="rounded-lg border border-gray-200 bg-white p-3 space-y-3">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
                     <FieldNumber
                       label="% do desconto de entrega assumido pela loja"
@@ -1325,7 +1325,7 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
                     />
                     <div className="space-y-1.5">
                       <div className="flex items-center gap-1">
-                        <span className="text-xs font-bold text-gray-800 dark:text-gray-200">
+                        <span className="text-xs font-bold text-gray-800">
                           Reembolso Keeta confirmado?
                         </span>
                         <ContextualHelp
@@ -1346,7 +1346,7 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
                         className={`w-full px-3 py-2 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
                           keetaDefaultConfirmedPlatform
                             ? 'bg-emerald-600 text-white border-emerald-600'
-                            : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-gray-700'
+                            : 'bg-gray-100 text-gray-600 border-gray-200'
                         }`}
                       >
                         {keetaDefaultConfirmedPlatform
@@ -1362,7 +1362,7 @@ export const PlatformDefaultsModal: React.FC<PlatformDefaultsModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-4 border-t border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-[#0f111a] flex justify-end">
+        <div className="px-6 py-4 border-t border-gray-200 bg-gray-50 flex justify-end">
           <button
             type="button"
             onClick={onClose}
@@ -1387,7 +1387,7 @@ const FieldNumber: React.FC<{
 }> = ({ label, value, step = '0.1', helpTestId, helpTitle, helpText, onChange }) => (
   <div>
     <div className="flex items-center gap-1 mb-1">
-      <label className="text-xs font-medium text-gray-600 dark:text-gray-400">
+      <label className="text-xs font-medium text-gray-600">
         {label}
       </label>
       {helpText && (
@@ -1404,7 +1404,7 @@ const FieldNumber: React.FC<{
       min="0"
       value={Number.isFinite(value) ? value : 0}
       onChange={(e) => onChange(e.target.value)}
-      className="w-full bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg px-3 py-2 text-sm font-bold tabular-nums text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-red/30 focus:border-brand-red transition-colors"
+      className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-sm font-bold tabular-nums text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-red/30 focus:border-brand-red transition-colors"
     />
   </div>
 );

@@ -64,38 +64,38 @@ const CHANNEL_STYLE_MAP: Record<
   { box: string; label: string; value: string }
 > = {
   loja: {
-    box: 'bg-[#f1f7fa] dark:bg-sky-950/20 border-[#cfe1eb] dark:border-sky-900/40',
-    label: 'text-[#1c4b66] dark:text-sky-300',
-    value: 'text-[#0f2e38] dark:text-white',
+    box: 'bg-[#f1f7fa] border-[#cfe1eb]',
+    label: 'text-[#1c4b66]',
+    value: 'text-[#0f2e38]',
   },
   ifood: {
-    box: 'bg-[#fdf2f2] dark:bg-red-950/20 border-[#f5d0d0] dark:border-red-900/40',
-    label: 'text-[#9b1c1c] dark:text-red-300',
-    value: 'text-[#0f2e38] dark:text-white',
+    box: 'bg-[#fdf2f2] border-[#f5d0d0]',
+    label: 'text-[#9b1c1c]',
+    value: 'text-[#0f2e38]',
   },
   ifoodHits: {
-    box: 'bg-[#fff5f2] dark:bg-orange-950/20 border-[#fed7cc] dark:border-orange-900/40',
-    label: 'text-[#b45309] dark:text-orange-300',
-    value: 'text-[#0f2e38] dark:text-white',
+    box: 'bg-[#fff5f2] border-[#fed7cc]',
+    label: 'text-[#b45309]',
+    value: 'text-[#0f2e38]',
   },
   food99: {
-    box: 'bg-[#fefce8] dark:bg-amber-950/20 border-[#f5e39e] dark:border-amber-900/40',
-    label: 'text-[#854d0e] dark:text-amber-300',
-    value: 'text-[#0f2e38] dark:text-white',
+    box: 'bg-[#fefce8] border-[#f5e39e]',
+    label: 'text-[#854d0e]',
+    value: 'text-[#0f2e38]',
   },
   keeta: {
-    box: 'bg-[#f0fdf4] dark:bg-emerald-950/20 border-[#bbf0c9] dark:border-emerald-900/40',
-    label: 'text-[#166534] dark:text-emerald-300',
-    value: 'text-[#0f2e38] dark:text-white',
+    box: 'bg-[#f0fdf4] border-[#bbf0c9]',
+    label: 'text-[#166534]',
+    value: 'text-[#0f2e38]',
   },
 };
 
 const STATUS_TEXT_COLOR: Record<string, string> = {
-  emerald: 'text-emerald-700 dark:text-emerald-300',
-  amber: 'text-amber-700 dark:text-amber-300',
-  rose: 'text-rose-700 dark:text-rose-300',
-  orange: 'text-orange-700 dark:text-orange-300',
-  slate: 'text-slate-600 dark:text-slate-400',
+  emerald: 'text-emerald-700',
+  amber: 'text-amber-700',
+  rose: 'text-rose-700',
+  orange: 'text-orange-700',
+  slate: 'text-slate-600',
 };
 
 const renderChannelBadge = (key: ChannelDisplaySlot['key']) => {
@@ -106,7 +106,7 @@ const renderChannelBadge = (key: ChannelDisplaySlot['key']) => {
       return (
         <span className="inline-flex items-center gap-0.5 shrink-0">
           <IFoodLogo className="w-4 h-4 shrink-0" />
-          <Zap size={12} className="text-orange-600 dark:text-orange-400 shrink-0" />
+          <Zap size={12} className="text-orange-600 shrink-0" />
         </span>
       );
     case 'food99':
@@ -115,7 +115,7 @@ const renderChannelBadge = (key: ChannelDisplaySlot['key']) => {
       return <KeetaLogo className="w-5 h-5 shrink-0" />;
     default:
       return (
-        <span className="w-5 h-5 rounded-md bg-[#dcecf2] dark:bg-sky-900/50 text-[#0f5261] dark:text-sky-300 flex items-center justify-center shrink-0">
+        <span className="w-5 h-5 rounded-md bg-[#dcecf2] text-[#0f5261] flex items-center justify-center shrink-0">
           <Store size={12} />
         </span>
       );
@@ -132,7 +132,7 @@ const CatalogItemPhoto: React.FC<{
   const showImg = photo.hasPhoto && Boolean(photo.photoUrl) && !failed;
 
   return (
-    <div className="w-12 h-12 rounded-xl bg-[#eef6f8] dark:bg-slate-800 border border-[#cfe2e8] dark:border-slate-700 flex items-center justify-center overflow-hidden shrink-0">
+    <div className="w-12 h-12 rounded-xl bg-[#eef6f8] border border-[#cfe2e8] flex items-center justify-center overflow-hidden shrink-0">
       {showImg ? (
         <img
           src={photo.photoUrl!}
@@ -142,11 +142,11 @@ const CatalogItemPhoto: React.FC<{
           className="w-full h-full object-cover"
         />
       ) : kind === 'combo' ? (
-        <Layers size={20} className="text-violet-600 dark:text-violet-300" />
+        <Layers size={20} className="text-violet-600" />
       ) : isSimple ? (
-        <Package size={20} className="text-sky-700 dark:text-sky-300" />
+        <Package size={20} className="text-sky-700" />
       ) : (
-        <ChefHat size={20} className="text-[#0f5261] dark:text-teal-300" />
+        <ChefHat size={20} className="text-[#0f5261]" />
       )}
     </div>
   );
@@ -475,9 +475,9 @@ const CatalogCentral: React.FC = () => {
     return (
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
         {/* Bloco CMV oficial */}
-        <div className="rounded-xl bg-[#f0f7fa] dark:bg-slate-800/80 border border-[#d6e7ee] dark:border-slate-700 p-3 flex flex-col justify-between gap-1.5 min-w-0">
+        <div className="rounded-xl bg-[#f0f7fa] border border-[#d6e7ee] p-3 flex flex-col justify-between gap-1.5 min-w-0">
           <div className="flex items-center justify-between gap-1">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#0f5261] dark:text-teal-300">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#0f5261]">
               <span className="px-1.5 py-0.5 rounded-md bg-[#0f5261] text-white text-[10px] font-bold leading-none">
                 CMV
               </span>
@@ -490,10 +490,10 @@ const CatalogCentral: React.FC = () => {
             />
           </div>
           <div className="min-w-0">
-            <span className="text-sm font-bold text-[#0f2e38] dark:text-white tabular-nums block truncate">
+            <span className="text-sm font-bold text-[#0f2e38] tabular-nums block truncate">
               {cmvIsValid && unitCmv !== null ? formatMoney(unitCmv) : 'Pendente'}
             </span>
-            <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums block truncate">
+            <span className="text-[11px] text-slate-500 tabular-nums block truncate">
               {cmvPct !== null
                 ? `${formatPercent(cmvPct)} sobre loja`
                 : cmvIsValid
@@ -531,7 +531,7 @@ const CatalogCentral: React.FC = () => {
                   className={`text-sm font-bold tabular-nums block truncate ${
                     slot.isConfigured
                       ? style.value
-                      : 'text-slate-400 dark:text-slate-500 font-medium text-xs'
+                      : 'text-slate-400 font-medium text-xs'
                   }`}
                 >
                   {slot.isConfigured && slot.practicedPrice !== null
@@ -540,7 +540,7 @@ const CatalogCentral: React.FC = () => {
                     ? 'Sem preço Hits'
                     : 'Sem preço'}
                 </span>
-                <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums block truncate">
+                <span className="text-[11px] text-slate-500 tabular-nums block truncate">
                   {slot.isConfigured
                     ? 'Praticado'
                     : slot.referencePrice !== null && slot.referencePrice !== undefined
@@ -559,16 +559,16 @@ const CatalogCentral: React.FC = () => {
     <>
     <div
       data-testid="catalog-central-page"
-      className="w-full space-y-5 bg-[#e8f3f6]/75 dark:bg-slate-950/60 border border-[#cfe2e8] dark:border-slate-800/80 rounded-2xl p-4 sm:p-6 print:hidden"
+      className="w-full space-y-5 bg-[#e8f3f6]/75 border border-[#cfe2e8] rounded-2xl p-4 sm:p-6 print:hidden"
     >
       {/* Cabeçalho principal + CTAs icônicos da referência visual */}
       <header className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1 min-w-0">
           <div className="flex items-center gap-2.5 flex-wrap">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0f2e38] dark:text-white">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0f2e38]">
               Cardápio
             </h1>
-            <span className="text-xs font-medium text-[#0f5261] dark:text-teal-300 tabular-nums">
+            <span className="text-xs font-medium text-[#0f5261] tabular-nums">
               · {summary.totalItems} {summary.totalItems === 1 ? 'item' : 'itens'}
             </span>
             <ContextualHelp
@@ -578,7 +578,7 @@ const CatalogCentral: React.FC = () => {
               testId="help-catalog-overview"
             />
           </div>
-          <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed max-w-2xl">
+          <p className="text-sm text-slate-600 leading-relaxed max-w-2xl">
             Ambiente unificado de produtos, fichas técnicas, combos e categorias — com CMV oficial e preços praticados por canal.
           </p>
         </div>
@@ -629,7 +629,7 @@ const CatalogCentral: React.FC = () => {
       {/* Indicadores reais (clicáveis para filtrar a aba correspondente) */}
       <section
         aria-label="Indicadores do cardápio"
-        className="grid grid-cols-2 lg:grid-cols-4 bg-white dark:bg-slate-900 border border-[#cfe2e8] dark:border-slate-800 rounded-2xl divide-y lg:divide-y-0 lg:divide-x divide-[#e2edf0] dark:divide-slate-800 overflow-hidden"
+        className="grid grid-cols-2 lg:grid-cols-4 bg-white border border-[#cfe2e8] rounded-2xl divide-y lg:divide-y-0 lg:divide-x divide-[#e2edf0] overflow-hidden"
       >
         {[
           {
@@ -675,8 +675,8 @@ const CatalogCentral: React.FC = () => {
         ].map((metric, idx) => (
           <div
             key={metric.label}
-            className={`p-4 flex items-start justify-between gap-2 hover:bg-[#f7fbfc] dark:hover:bg-slate-800/50 transition-colors cursor-pointer ${
-              idx % 2 === 1 ? 'border-l border-[#e2edf0] dark:border-slate-800 lg:border-l-0' : ''
+            className={`p-4 flex items-start justify-between gap-2 hover:bg-[#f7fbfc] transition-colors cursor-pointer ${
+              idx % 2 === 1 ? 'border-l border-[#e2edf0] lg:border-l-0' : ''
             }`}
             onClick={() => handleTabChange(metric.targetTab)}
             role="button"
@@ -690,13 +690,13 @@ const CatalogCentral: React.FC = () => {
             }}
           >
             <div className="min-w-0 space-y-0.5">
-              <span className="text-xs font-medium text-slate-500 dark:text-slate-400 block truncate">
+              <span className="text-xs font-medium text-slate-500 block truncate">
                 {metric.label}
               </span>
-              <span className="text-2xl font-bold text-[#0f2e38] dark:text-white tabular-nums block leading-tight">
+              <span className="text-2xl font-bold text-[#0f2e38] tabular-nums block leading-tight">
                 {metric.value}
               </span>
-              <span className="text-[11px] text-slate-500 dark:text-slate-400 block truncate">
+              <span className="text-[11px] text-slate-500 block truncate">
                 {metric.sub}
               </span>
             </div>
@@ -713,14 +713,14 @@ const CatalogCentral: React.FC = () => {
       {/* Painel de abas segmentadas e filtros */}
       <section
         aria-label="Abas e filtros"
-        className="bg-white dark:bg-slate-900 border border-[#cfe2e8] dark:border-slate-800 rounded-2xl p-4 space-y-3.5"
+        className="bg-white border border-[#cfe2e8] rounded-2xl p-4 space-y-3.5"
       >
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           {/* Abas segmentadas */}
           <div
             role="tablist"
             aria-label="Filtrar por tipo de item"
-            className="flex flex-wrap items-center gap-1.5 p-1 bg-[#eef5f7] dark:bg-slate-800 rounded-xl"
+            className="flex flex-wrap items-center gap-1.5 p-1 bg-[#eef5f7] rounded-xl"
           >
             {tabItems.map((tab) => {
               const active = activeTab === tab.key;
@@ -731,7 +731,7 @@ const CatalogCentral: React.FC = () => {
                   className={`inline-flex items-center rounded-lg transition-colors pr-1 ${
                     active
                       ? 'bg-[#0f5261] text-white shadow-xs'
-                      : 'text-slate-600 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-700/60'
+                      : 'text-slate-600 hover:bg-white/70'
                   }`}
                 >
                   <button
@@ -745,7 +745,7 @@ const CatalogCentral: React.FC = () => {
                     <span>{tab.label}</span>
                     <span
                       className={`tabular-nums text-[11px] ${
-                        active ? 'text-teal-100' : 'text-slate-400 dark:text-slate-500'
+                        active ? 'text-teal-100' : 'text-slate-400'
                       }`}
                     >
                       {tab.count}
@@ -766,17 +766,17 @@ const CatalogCentral: React.FC = () => {
           <div className="flex flex-wrap items-center gap-2">
             {activeTab !== 'categories' && activeTab !== 'combos' && (
               <>
-                <div className="inline-flex items-center rounded-xl border border-[#cfe2e8] dark:border-slate-700 bg-[#f7fbfc] dark:bg-slate-800 pr-1">
+                <div className="inline-flex items-center rounded-xl border border-[#cfe2e8] bg-[#f7fbfc] pr-1">
                   <button
                     type="button"
                     onClick={toggleSelectAllVisibleProducts}
                     data-testid="btn-catalog-select-all"
-                    className="inline-flex items-center gap-1.5 px-2.5 py-2 text-xs font-semibold text-[#0f2e38] dark:text-slate-200 cursor-pointer whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-2 text-xs font-semibold text-[#0f2e38] cursor-pointer whitespace-nowrap"
                   >
                     <Check
                       size={14}
                       className={
-                        allVisibleProductsSelected ? 'text-[#0f5261] dark:text-teal-300' : 'text-slate-400'
+                        allVisibleProductsSelected ? 'text-[#0f5261]' : 'text-slate-400'
                       }
                     />
                     <span>{allVisibleProductsSelected ? 'Desmarcar' : 'Selecionar'}</span>
@@ -873,7 +873,7 @@ const CatalogCentral: React.FC = () => {
               <button
                 type="button"
                 onClick={handleClearFilters}
-                className="text-xs font-semibold text-[#0f5261] dark:text-teal-300 hover:underline self-start md:self-auto cursor-pointer whitespace-nowrap"
+                className="text-xs font-semibold text-[#0f5261] hover:underline self-start md:self-auto cursor-pointer whitespace-nowrap"
               >
                 Limpar filtros
               </button>
@@ -885,7 +885,7 @@ const CatalogCentral: React.FC = () => {
         {activeTab !== 'categories' && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
           {/* Busca */}
-          <div className="flex items-center gap-1.5 bg-[#f7fbfc] dark:bg-slate-800 border border-[#cfe2e8] dark:border-slate-700 rounded-xl px-3 py-2 focus-within:border-[#0f5261] focus-within:ring-2 focus-within:ring-[#0f5261]/20">
+          <div className="flex items-center gap-1.5 bg-[#f7fbfc] border border-[#cfe2e8] rounded-xl px-3 py-2 focus-within:border-[#0f5261] focus-within:ring-2 focus-within:ring-[#0f5261]/20">
             <Search size={15} className="text-slate-400 shrink-0" />
             <input
               type="search"
@@ -897,7 +897,7 @@ const CatalogCentral: React.FC = () => {
                   : 'Buscar produto ou combo...'
               }
               data-testid="catalog-search-input"
-              className="flex-1 bg-transparent text-sm text-[#0f2e38] dark:text-white placeholder:text-slate-400 outline-none min-w-0"
+              className="flex-1 bg-transparent text-sm text-[#0f2e38] placeholder:text-slate-400 outline-none min-w-0"
             />
             <ContextualHelp
               title={CATALOG_HELP_TEXTS.searchInput.title}
@@ -908,15 +908,15 @@ const CatalogCentral: React.FC = () => {
           </div>
 
           {/* Categoria */}
-          <div className="flex items-center gap-1.5 bg-[#f7fbfc] dark:bg-slate-800 border border-[#cfe2e8] dark:border-slate-700 rounded-xl px-3 py-2">
+          <div className="flex items-center gap-1.5 bg-[#f7fbfc] border border-[#cfe2e8] rounded-xl px-3 py-2">
             <select
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
               aria-label="Filtrar por categoria"
               data-testid="catalog-category-filter"
-              className="flex-1 bg-transparent text-sm text-[#0f2e38] dark:text-white outline-none cursor-pointer min-w-0"
+              className="flex-1 bg-transparent text-sm text-[#0f2e38] outline-none cursor-pointer min-w-0"
             >
-              <option value="all" className="bg-white dark:bg-slate-900">
+              <option value="all" className="bg-white">
                 {activeTab === 'combos'
                   ? 'Todas as categorias de combos'
                   : 'Todas as categorias'}
@@ -925,7 +925,7 @@ const CatalogCentral: React.FC = () => {
                 <option
                   key={opt.value}
                   value={opt.value}
-                  className="bg-white dark:bg-slate-900"
+                  className="bg-white"
                 >
                   {opt.label}
                 </option>
@@ -941,7 +941,7 @@ const CatalogCentral: React.FC = () => {
 
           {/* Situação cadastral */}
           <div
-            className={`flex items-center gap-1.5 bg-[#f7fbfc] dark:bg-slate-800 border border-[#cfe2e8] dark:border-slate-700 rounded-xl px-3 py-2 ${
+            className={`flex items-center gap-1.5 bg-[#f7fbfc] border border-[#cfe2e8] rounded-xl px-3 py-2 ${
               activeTab === 'combos' ? 'opacity-50' : ''
             }`}
           >
@@ -953,21 +953,21 @@ const CatalogCentral: React.FC = () => {
               }
               aria-label="Filtrar por situação cadastral"
               data-testid="catalog-status-filter"
-              className="flex-1 bg-transparent text-sm text-[#0f2e38] dark:text-white outline-none cursor-pointer disabled:cursor-not-allowed min-w-0"
+              className="flex-1 bg-transparent text-sm text-[#0f2e38] outline-none cursor-pointer disabled:cursor-not-allowed min-w-0"
             >
-              <option value="all" className="bg-white dark:bg-slate-900">
+              <option value="all" className="bg-white">
                 Todas as situações
               </option>
-              <option value="complete" className="bg-white dark:bg-slate-900">
+              <option value="complete" className="bg-white">
                 Completo
               </option>
-              <option value="partial" className="bg-white dark:bg-slate-900">
+              <option value="partial" className="bg-white">
                 Cadastro parcial
               </option>
-              <option value="pending_cost" className="bg-white dark:bg-slate-900">
+              <option value="pending_cost" className="bg-white">
                 Custo pendente
               </option>
-              <option value="pending_review" className="bg-white dark:bg-slate-900">
+              <option value="pending_review" className="bg-white">
                 Aguardando revisão
               </option>
             </select>
@@ -980,27 +980,27 @@ const CatalogCentral: React.FC = () => {
           </div>
 
           {/* Ordenação */}
-          <div className="flex items-center gap-1.5 bg-[#f7fbfc] dark:bg-slate-800 border border-[#cfe2e8] dark:border-slate-700 rounded-xl px-3 py-2">
+          <div className="flex items-center gap-1.5 bg-[#f7fbfc] border border-[#cfe2e8] rounded-xl px-3 py-2">
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as CatalogSortKey)}
               aria-label="Ordenar lista"
               data-testid="catalog-sort-select"
-              className="flex-1 bg-transparent text-sm text-[#0f2e38] dark:text-white outline-none cursor-pointer min-w-0"
+              className="flex-1 bg-transparent text-sm text-[#0f2e38] outline-none cursor-pointer min-w-0"
             >
-              <option value="default" className="bg-white dark:bg-slate-900">
+              <option value="default" className="bg-white">
                 Ordem do cardápio
               </option>
-              <option value="name_asc" className="bg-white dark:bg-slate-900">
+              <option value="name_asc" className="bg-white">
                 Nome (A → Z)
               </option>
-              <option value="name_desc" className="bg-white dark:bg-slate-900">
+              <option value="name_desc" className="bg-white">
                 Nome (Z → A)
               </option>
-              <option value="cmv_desc" className="bg-white dark:bg-slate-900">
+              <option value="cmv_desc" className="bg-white">
                 Maior CMV
               </option>
-              <option value="cmv_asc" className="bg-white dark:bg-slate-900">
+              <option value="cmv_asc" className="bg-white">
                 Menor CMV
               </option>
             </select>
@@ -1037,16 +1037,16 @@ const CatalogCentral: React.FC = () => {
       ) : (
       <>
       {/* Resumo de resultados */}
-      <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400 px-1">
+      <div className="flex items-center justify-between text-xs text-slate-600 px-1">
         <span className="tabular-nums">
-          Exibindo <strong className="text-[#0f2e38] dark:text-white">{totalVisible}</strong>{' '}
+          Exibindo <strong className="text-[#0f2e38]">{totalVisible}</strong>{' '}
           {totalVisible === 1 ? 'item' : 'itens'}
         </span>
         {activeTab === 'combos' && (
           <button
             type="button"
             onClick={() => handleTabChange('categories')}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0f5261] dark:text-teal-300 hover:underline cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0f5261] hover:underline cursor-pointer"
           >
             <Tag size={13} />
             <span>Categorias de combos</span>
@@ -1058,20 +1058,20 @@ const CatalogCentral: React.FC = () => {
       {totalVisible === 0 && (
         <div
           data-testid="catalog-empty-state"
-          className="bg-white dark:bg-slate-900 border border-[#cfe2e8] dark:border-slate-800 rounded-2xl p-10 text-center space-y-4"
+          className="bg-white border border-[#cfe2e8] rounded-2xl p-10 text-center space-y-4"
         >
-          <div className="w-12 h-12 mx-auto rounded-xl bg-[#eef6f8] dark:bg-slate-800 text-[#0f5261] dark:text-teal-300 flex items-center justify-center">
+          <div className="w-12 h-12 mx-auto rounded-xl bg-[#eef6f8] text-[#0f5261] flex items-center justify-center">
             {activeTab === 'combos' ? <Layers size={24} /> : <ChefHat size={24} />}
           </div>
           <div className="space-y-1 max-w-md mx-auto">
-            <h2 className="text-base font-bold text-[#0f2e38] dark:text-white">
+            <h2 className="text-base font-bold text-[#0f2e38]">
               {hasActiveFilters
                 ? 'Nenhum item corresponde aos filtros atuais'
                 : activeTab === 'combos'
                 ? 'Nenhum combo cadastrado nesta loja'
                 : 'Seu Cardápio ainda está vazio'}
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+            <p className="text-xs text-slate-500 leading-relaxed">
               {hasActiveFilters
                 ? 'Limpe ou ajuste a busca, categoria ou situação para visualizar outros itens.'
                 : activeTab === 'combos'
@@ -1084,7 +1084,7 @@ const CatalogCentral: React.FC = () => {
               <button
                 type="button"
                 onClick={handleClearFilters}
-                className="px-4 py-2 rounded-xl border border-[#cfe2e8] dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-[#0f2e38] dark:text-white cursor-pointer"
+                className="px-4 py-2 rounded-xl border border-[#cfe2e8] bg-white text-xs font-semibold text-[#0f2e38] cursor-pointer"
               >
                 Limpar filtros
               </button>
@@ -1126,7 +1126,7 @@ const CatalogCentral: React.FC = () => {
               <article
                 key={product.id}
                 data-testid={`catalog-product-card-${product.id}`}
-                className="bg-white dark:bg-slate-900 border border-[#cfe2e8] dark:border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4 transition-shadow hover:shadow-sm"
+                className="bg-white border border-[#cfe2e8] rounded-2xl p-4 sm:p-5 space-y-4 transition-shadow hover:shadow-sm"
               >
                 {/* Topo do card: checkbox + foto + identidade + ações */}
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
@@ -1147,7 +1147,7 @@ const CatalogCentral: React.FC = () => {
                     />
                     <div className="min-w-0 space-y-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <h3 className="text-base font-bold text-[#0f2e38] dark:text-white leading-snug">
+                        <h3 className="text-base font-bold text-[#0f2e38] leading-snug">
                           {product.name}
                         </h3>
                         {product.isActive === false && (
@@ -1158,8 +1158,8 @@ const CatalogCentral: React.FC = () => {
                       </div>
 
                       {/* Metadados em texto limpo com separadores e ajuda contextual */}
-                      <div className="flex items-center gap-2 flex-wrap text-xs text-slate-500 dark:text-slate-400">
-                        <span className="font-medium text-slate-700 dark:text-slate-300">
+                      <div className="flex items-center gap-2 flex-wrap text-xs text-slate-500">
+                        <span className="font-medium text-slate-700">
                           {resolved.category.categoryName}
                         </span>
                         <span aria-hidden="true">·</span>
@@ -1207,13 +1207,13 @@ const CatalogCentral: React.FC = () => {
                   {/* Ações reais do card */}
                   <div className="flex items-center gap-1.5 flex-wrap shrink-0">
                     {isExpandable && (
-                      <div className="inline-flex items-center rounded-lg border border-[#cfe2e8] dark:border-slate-700 bg-[#f7fbfc] dark:bg-slate-800 pr-1">
+                      <div className="inline-flex items-center rounded-lg border border-[#cfe2e8] bg-[#f7fbfc] pr-1">
                         <button
                           type="button"
                           onClick={() => toggleExpand(`prod_${product.id}`)}
                           data-testid={`btn-expand-prod-${product.id}`}
                           aria-expanded={isExpanded}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[#0f5261] dark:text-teal-300 cursor-pointer whitespace-nowrap"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[#0f5261] cursor-pointer whitespace-nowrap"
                         >
                           {isExpanded ? (
                             <ChevronUp size={14} />
@@ -1232,7 +1232,7 @@ const CatalogCentral: React.FC = () => {
                       </div>
                     )}
 
-                    <div className="inline-flex items-center rounded-lg border border-[#d6e4e8] dark:border-slate-700 bg-white dark:bg-slate-800 pr-0.5">
+                    <div className="inline-flex items-center rounded-lg border border-[#d6e4e8] bg-white pr-0.5">
                       <button
                         type="button"
                         onClick={() =>
@@ -1240,7 +1240,7 @@ const CatalogCentral: React.FC = () => {
                         }
                         title="Visualizar detalhes"
                         aria-label={`Detalhes de ${product.name}`}
-                        className="p-2 text-slate-600 dark:text-slate-300 hover:text-[#0f5261] dark:hover:text-teal-300 cursor-pointer"
+                        className="p-2 text-slate-600 hover:text-[#0f5261] cursor-pointer"
                       >
                         <Eye size={15} />
                       </button>
@@ -1251,13 +1251,13 @@ const CatalogCentral: React.FC = () => {
                       />
                     </div>
 
-                    <div className="inline-flex items-center rounded-lg border border-[#d6e4e8] dark:border-slate-700 bg-white dark:bg-slate-800 pr-0.5">
+                    <div className="inline-flex items-center rounded-lg border border-[#d6e4e8] bg-white pr-0.5">
                       <button
                         type="button"
                         onClick={() => handleDuplicateProduct(product)}
                         title="Duplicar produto"
                         aria-label={`Duplicar ${product.name}`}
-                        className="p-2 text-slate-600 dark:text-slate-300 hover:text-[#0f5261] dark:hover:text-teal-300 cursor-pointer"
+                        className="p-2 text-slate-600 hover:text-[#0f5261] cursor-pointer"
                       >
                         <Copy size={15} />
                       </button>
@@ -1268,13 +1268,13 @@ const CatalogCentral: React.FC = () => {
                       />
                     </div>
 
-                    <div className="inline-flex items-center rounded-lg border border-[#d6e4e8] dark:border-slate-700 bg-white dark:bg-slate-800 pr-0.5">
+                    <div className="inline-flex items-center rounded-lg border border-[#d6e4e8] bg-white pr-0.5">
                       <button
                         type="button"
                         onClick={() => handleOpenEditProduct(product)}
                         title="Editar produto"
                         aria-label={`Editar ${product.name}`}
-                        className="p-2 text-slate-600 dark:text-slate-300 hover:text-[#7c3aed] dark:hover:text-violet-300 cursor-pointer"
+                        className="p-2 text-slate-600 hover:text-[#7c3aed] cursor-pointer"
                       >
                         <Edit2 size={15} />
                       </button>
@@ -1286,13 +1286,13 @@ const CatalogCentral: React.FC = () => {
                     </div>
 
                     {sortBy === 'default' && (
-                      <div className="inline-flex items-center rounded-lg border border-[#d6e4e8] dark:border-slate-700 bg-white dark:bg-slate-800 pr-0.5">
+                      <div className="inline-flex items-center rounded-lg border border-[#d6e4e8] bg-white pr-0.5">
                         <button
                           type="button"
                           onClick={() => reorderProduct(product.id, 'up')}
                           title="Mover para cima"
                           aria-label={`Mover ${product.name} para cima`}
-                          className="p-1.5 text-slate-500 dark:text-slate-300 hover:text-[#0f5261] cursor-pointer"
+                          className="p-1.5 text-slate-500 hover:text-[#0f5261] cursor-pointer"
                         >
                           <ChevronUp size={14} />
                         </button>
@@ -1301,7 +1301,7 @@ const CatalogCentral: React.FC = () => {
                           onClick={() => reorderProduct(product.id, 'down')}
                           title="Mover para baixo"
                           aria-label={`Mover ${product.name} para baixo`}
-                          className="p-1.5 text-slate-500 dark:text-slate-300 hover:text-[#0f5261] cursor-pointer"
+                          className="p-1.5 text-slate-500 hover:text-[#0f5261] cursor-pointer"
                         >
                           <ChevronDown size={14} />
                         </button>
@@ -1313,14 +1313,14 @@ const CatalogCentral: React.FC = () => {
                       </div>
                     )}
 
-                    <div className="inline-flex items-center rounded-lg border border-rose-200/80 dark:border-rose-900/50 bg-white dark:bg-slate-800 pr-0.5">
+                    <div className="inline-flex items-center rounded-lg border border-rose-200/80 bg-white pr-0.5">
                       <button
                         type="button"
                         onClick={() => setDeleteTarget({ kind: 'product', product })}
                         title="Excluir produto"
                         aria-label={`Excluir ${product.name}`}
                         data-testid={`btn-delete-prod-${product.id}`}
-                        className="p-2 text-slate-500 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer"
+                        className="p-2 text-slate-500 hover:text-rose-600 cursor-pointer"
                       >
                         <Trash2 size={15} />
                       </button>
@@ -1345,10 +1345,10 @@ const CatalogCentral: React.FC = () => {
                 {isExpandable && isExpanded && (
                   <div
                     data-testid={`composition-prod-${product.id}`}
-                    className="border-t border-[#e2edf0] dark:border-slate-800 pt-3.5 space-y-2.5"
+                    className="border-t border-[#e2edf0] pt-3.5 space-y-2.5"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <h4 className="text-xs font-bold text-[#0f2e38] dark:text-white">
+                      <h4 className="text-xs font-bold text-[#0f2e38]">
                         Resumo da composição ({product.ingredients.length}{' '}
                         {product.ingredients.length === 1 ? 'insumo' : 'insumos'})
                       </h4>
@@ -1360,9 +1360,9 @@ const CatalogCentral: React.FC = () => {
                       )}
                     </div>
 
-                    <div className="overflow-x-auto border border-[#e2edf0] dark:border-slate-800 rounded-xl">
+                    <div className="overflow-x-auto border border-[#e2edf0] rounded-xl">
                       <table className="w-full text-left text-xs">
-                        <thead className="bg-[#f4f9fb] dark:bg-slate-800/70 text-slate-600 dark:text-slate-300">
+                        <thead className="bg-[#f4f9fb] text-slate-600">
                           <tr>
                             <th className="px-3 py-2 font-semibold">Insumo</th>
                             <th className="px-3 py-2 font-semibold text-center">
@@ -1376,7 +1376,7 @@ const CatalogCentral: React.FC = () => {
                             </th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#eef4f6] dark:divide-slate-800">
+                        <tbody className="divide-y divide-[#eef4f6]">
                           {(product.ingredients || []).map((ri, idx) => {
                             const ing = ingredients.find((i) => i.id === ri.ingredientId);
                             if (!ing) {
@@ -1384,7 +1384,7 @@ const CatalogCentral: React.FC = () => {
                                 <tr key={idx}>
                                   <td
                                     colSpan={4}
-                                    className="px-3 py-2 text-rose-600 dark:text-rose-400"
+                                    className="px-3 py-2 text-rose-600"
                                   >
                                     Insumo ausente ({ri.ingredientId})
                                   </td>
@@ -1399,16 +1399,16 @@ const CatalogCentral: React.FC = () => {
                             });
                             return (
                               <tr key={idx}>
-                                <td className="px-3 py-2 font-medium text-[#0f2e38] dark:text-slate-100">
+                                <td className="px-3 py-2 font-medium text-[#0f2e38]">
                                   {ing.name}
                                 </td>
                                 <td className="px-3 py-2 text-center text-slate-500">
                                   {line.displayUnit}
                                 </td>
-                                <td className="px-3 py-2 text-center tabular-nums text-slate-600 dark:text-slate-300">
+                                <td className="px-3 py-2 text-center tabular-nums text-slate-600">
                                   {ri.quantity}
                                 </td>
-                                <td className="px-3 py-2 text-right tabular-nums font-semibold text-[#0f2e38] dark:text-slate-100">
+                                <td className="px-3 py-2 text-right tabular-nums font-semibold text-[#0f2e38]">
                                   {line.subtotal !== null
                                     ? formatMoney(line.subtotal)
                                     : 'Incompatível'}
@@ -1421,8 +1421,8 @@ const CatalogCentral: React.FC = () => {
                     </div>
 
                     {product.prepNotes && (
-                      <p className="text-xs text-slate-500 dark:text-slate-400">
-                        <strong className="text-slate-700 dark:text-slate-300">
+                      <p className="text-xs text-slate-500">
+                        <strong className="text-slate-700">
                           Preparo:
                         </strong>{' '}
                         {product.prepNotes}
@@ -1440,9 +1440,9 @@ const CatalogCentral: React.FC = () => {
       {filteredCombos.length > 0 && (
         <section aria-label="Combos cadastrados" className="space-y-3 pt-2">
           {activeTab === 'all' && filteredProducts.length > 0 && (
-            <div className="flex items-center gap-2 px-1 pt-2 border-t border-[#cfe2e8] dark:border-slate-800">
-              <Layers size={15} className="text-violet-600 dark:text-violet-400" />
-              <h2 className="text-sm font-bold text-[#0f2e38] dark:text-white">
+            <div className="flex items-center gap-2 px-1 pt-2 border-t border-[#cfe2e8]">
+              <Layers size={15} className="text-violet-600" />
+              <h2 className="text-sm font-bold text-[#0f2e38]">
                 Combos ({filteredCombos.length})
               </h2>
               <ContextualHelp
@@ -1465,17 +1465,17 @@ const CatalogCentral: React.FC = () => {
               <article
                 key={combo.id}
                 data-testid={`catalog-combo-card-${combo.id}`}
-                className="bg-white dark:bg-slate-900 border border-[#d6c9f0] dark:border-violet-900/50 rounded-2xl p-4 sm:p-5 space-y-4 transition-shadow hover:shadow-sm"
+                className="bg-white border border-[#d6c9f0] rounded-2xl p-4 sm:p-5 space-y-4 transition-shadow hover:shadow-sm"
               >
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
                   <div className="flex items-start gap-3.5 min-w-0">
                     <CatalogItemPhoto item={combo} kind="combo" />
                     <div className="min-w-0 space-y-1">
-                      <h3 className="text-base font-bold text-[#0f2e38] dark:text-white leading-snug">
+                      <h3 className="text-base font-bold text-[#0f2e38] leading-snug">
                         {combo.name}
                       </h3>
-                      <div className="flex items-center gap-2 flex-wrap text-xs text-slate-500 dark:text-slate-400">
-                        <span className="inline-flex items-center gap-1 font-semibold text-violet-700 dark:text-violet-300">
+                      <div className="flex items-center gap-2 flex-wrap text-xs text-slate-500">
+                        <span className="inline-flex items-center gap-1 font-semibold text-violet-700">
                           <Layers size={12} aria-hidden="true" />
                           <span>Combo</span>
                           <ContextualHelp
@@ -1500,20 +1500,20 @@ const CatalogCentral: React.FC = () => {
                         type="button"
                         onClick={() => toggleExpand(`combo_${combo.id}`)}
                         aria-expanded={isExpanded}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#d6c9f0] dark:border-violet-800 bg-[#f6f3fe] dark:bg-violet-950/30 text-xs font-semibold text-violet-700 dark:text-violet-300 cursor-pointer whitespace-nowrap"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#d6c9f0] bg-[#f6f3fe] text-xs font-semibold text-violet-700 cursor-pointer whitespace-nowrap"
                       >
                         {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
                         <span>{isExpanded ? 'Ocultar itens' : 'Ver itens'}</span>
                       </button>
                     )}
 
-                    <div className="inline-flex items-center rounded-lg border border-[#d6e4e8] dark:border-slate-700 bg-white dark:bg-slate-800 pr-0.5">
+                    <div className="inline-flex items-center rounded-lg border border-[#d6e4e8] bg-white pr-0.5">
                       <button
                         type="button"
                         onClick={() => setDetailsTarget({ kind: 'combo', combo, cmv })}
                         title="Visualizar detalhes do combo"
                         aria-label={`Detalhes de ${combo.name}`}
-                        className="p-2 text-slate-600 dark:text-slate-300 hover:text-[#0f5261] cursor-pointer"
+                        className="p-2 text-slate-600 hover:text-[#0f5261] cursor-pointer"
                       >
                         <Eye size={15} />
                       </button>
@@ -1524,13 +1524,13 @@ const CatalogCentral: React.FC = () => {
                       />
                     </div>
 
-                    <div className="inline-flex items-center rounded-lg border border-[#d6e4e8] dark:border-slate-700 bg-white dark:bg-slate-800 pr-0.5">
+                    <div className="inline-flex items-center rounded-lg border border-[#d6e4e8] bg-white pr-0.5">
                       <button
                         type="button"
                         onClick={() => handleDuplicateCombo(combo)}
                         title="Duplicar combo"
                         aria-label={`Duplicar ${combo.name}`}
-                        className="p-2 text-slate-600 dark:text-slate-300 hover:text-[#0f5261] cursor-pointer"
+                        className="p-2 text-slate-600 hover:text-[#0f5261] cursor-pointer"
                       >
                         <Copy size={15} />
                       </button>
@@ -1541,14 +1541,14 @@ const CatalogCentral: React.FC = () => {
                       />
                     </div>
 
-                    <div className="inline-flex items-center rounded-lg border border-[#d6e4e8] dark:border-slate-700 bg-white dark:bg-slate-800 pr-0.5">
+                    <div className="inline-flex items-center rounded-lg border border-[#d6e4e8] bg-white pr-0.5">
                       <button
                         type="button"
                         onClick={() => handleEditComboInPricing(combo.id)}
                         title="Editar combo na Precificação"
                         aria-label={`Editar ${combo.name}`}
                         data-testid={`btn-edit-combo-${combo.id}`}
-                        className="p-2 text-slate-600 dark:text-slate-300 hover:text-violet-700 dark:hover:text-violet-300 cursor-pointer"
+                        className="p-2 text-slate-600 hover:text-violet-700 cursor-pointer"
                       >
                         <Edit2 size={15} />
                       </button>
@@ -1559,14 +1559,14 @@ const CatalogCentral: React.FC = () => {
                       />
                     </div>
 
-                    <div className="inline-flex items-center rounded-lg border border-rose-200/80 dark:border-rose-900/50 bg-white dark:bg-slate-800 pr-0.5">
+                    <div className="inline-flex items-center rounded-lg border border-rose-200/80 bg-white pr-0.5">
                       <button
                         type="button"
                         onClick={() => setDeleteTarget({ kind: 'combo', combo })}
                         title="Excluir combo"
                         aria-label={`Excluir ${combo.name}`}
                         data-testid={`btn-delete-combo-${combo.id}`}
-                        className="p-2 text-slate-500 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer"
+                        className="p-2 text-slate-500 hover:text-rose-600 cursor-pointer"
                       >
                         <Trash2 size={15} />
                       </button>
@@ -1582,8 +1582,8 @@ const CatalogCentral: React.FC = () => {
                 {renderChannelGrid(combo, cmv > 0 ? cmv : null, cmv > 0, `combo-${combo.id}`)}
 
                 {isExpanded && (combo.items || []).length > 0 && (
-                  <div className="border-t border-[#ece6f8] dark:border-slate-800 pt-3 space-y-2">
-                    <h4 className="text-xs font-bold text-[#0f2e38] dark:text-white">
+                  <div className="border-t border-[#ece6f8] pt-3 space-y-2">
+                    <h4 className="text-xs font-bold text-[#0f2e38]">
                       Produtos que compõem este combo
                     </h4>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
@@ -1592,12 +1592,12 @@ const CatalogCentral: React.FC = () => {
                         return (
                           <div
                             key={idx}
-                            className="flex items-center justify-between px-3 py-2 rounded-xl bg-[#f8f5fe] dark:bg-slate-800/60 border border-[#e6dcf9] dark:border-slate-700 text-xs"
+                            className="flex items-center justify-between px-3 py-2 rounded-xl bg-[#f8f5fe] border border-[#e6dcf9] text-xs"
                           >
-                            <span className="font-medium text-[#0f2e38] dark:text-slate-100 truncate">
+                            <span className="font-medium text-[#0f2e38] truncate">
                               {prod?.name || `Produto (${ci.productId})`}
                             </span>
-                            <span className="tabular-nums font-bold text-violet-700 dark:text-violet-300 ml-2 shrink-0">
+                            <span className="tabular-nums font-bold text-violet-700 ml-2 shrink-0">
                               {ci.quantity}x
                             </span>
                           </div>

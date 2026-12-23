@@ -466,7 +466,7 @@ const Products: React.FC = () => {
          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
             <div>
               <div className="flex items-center gap-2">
-                  <h2 className="text-3xl font-bold text-gray-900 dark:text-white uppercase">Itens do Cardápio</h2>
+                  <h2 className="text-3xl font-bold text-gray-900 uppercase">Itens do Cardápio</h2>
                   <button 
                       onClick={() => setShowHelp(!showHelp)} 
                       className="text-gray-400 hover:text-brand-red transition-colors"
@@ -475,7 +475,7 @@ const Products: React.FC = () => {
                       <HelpCircle size={20} />
                   </button>
               </div>
-              <p className="text-gray-500 dark:text-gray-400">Organize seu cardápio em grupos e gerencie os custos de produção.</p>
+              <p className="text-gray-500">Organize seu cardápio em grupos e gerencie os custos de produção.</p>
             </div>
             
             <div className="flex items-center gap-2 w-full md:w-auto">
@@ -486,12 +486,12 @@ const Products: React.FC = () => {
                       placeholder="Buscar produto..."
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
-                      className="w-full bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 text-gray-900 dark:text-white rounded-lg pl-10 pr-4 py-2 text-sm focus:ring-2 focus:ring-brand-red outline-none shadow-sm"
+                      className="w-full bg-white border border-gray-200 text-gray-900 rounded-lg pl-10 pr-4 py-2 text-sm focus:ring-2 focus:ring-brand-red outline-none shadow-sm"
                   />
               </div>
               <button 
                   onClick={toggleSelectAll}
-                  className="bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 px-3 py-2.5 rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-200 dark:hover:bg-gray-700 transition flex items-center gap-2"
+                  className="bg-gray-100 text-gray-700 px-3 py-2.5 rounded-lg border border-gray-200 hover:bg-gray-200 transition flex items-center gap-2"
                   title={selectedProductIds.length === sortedProducts.length && sortedProducts.length > 0 ? "Desmarcar Todos" : "Selecionar Todos"}
               >
                   <Check size={18} className={selectedProductIds.length === sortedProducts.length && sortedProducts.length > 0 ? "text-brand-red" : "text-gray-400"} />
@@ -508,7 +508,7 @@ const Products: React.FC = () => {
               )}
               <button 
                   onClick={() => setIsCatModalOpen(true)}
-                  className="bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 p-2.5 rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-200 dark:hover:bg-gray-700 transition"
+                  className="bg-gray-100 text-gray-700 p-2.5 rounded-lg border border-gray-200 hover:bg-gray-200 transition"
                   title="Gerenciar Categorias"
               >
                   <ListOrdered size={20} />
@@ -544,10 +544,10 @@ const Products: React.FC = () => {
          </div>
 
          {showHelp && (
-          <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-500/30 p-4 rounded-xl relative animate-fade-in mt-2 shadow-sm">
+          <div className="bg-blue-50 border border-blue-200 p-4 rounded-xl relative animate-fade-in mt-2 shadow-sm">
               <button onClick={() => setShowHelp(false)} className="absolute top-2 right-2 text-blue-400 hover:text-blue-300"><X size={16}/></button>
-              <h4 className="font-bold text-blue-700 dark:text-blue-300 mb-2"><HelpCircle size={16} className="inline"/> Organização do Cardápio</h4>
-              <p className="text-sm text-blue-800 dark:text-blue-200 leading-relaxed">
+              <h4 className="font-bold text-blue-700 mb-2"><HelpCircle size={16} className="inline"/> Organização do Cardápio</h4>
+              <p className="text-sm text-blue-800 leading-relaxed">
                   Nesta tela, os produtos estão agrupados por categoria. 
                   <br/><br/>
                   • <strong>Categorias:</strong> Use o botão de lista <ListOrdered size={14} className="inline"/> para adicionar, editar ou excluir seções.
@@ -565,7 +565,7 @@ const Products: React.FC = () => {
 
                   return (
                       <div key={cat.id} className="animate-fade-in">
-                          <div className="flex items-center gap-3 mb-3 border-b border-gray-200 dark:border-gray-800 pb-2">
+                          <div className="flex items-center gap-3 mb-3 border-b border-gray-200 pb-2">
                                <input 
                                    type="checkbox" 
                                    checked={groupItems.length > 0 && groupItems.every(p => selectedProductIds.includes(p.id))}
@@ -573,13 +573,13 @@ const Products: React.FC = () => {
                                    className="w-4 h-4 text-brand-red rounded border-gray-300 focus:ring-brand-red cursor-pointer"
                                    title="Selecionar todos desta categoria"
                                />
-                               <h3 className="text-lg font-black text-gray-900 dark:text-white uppercase tracking-wider">{cat.name}</h3>
-                               <span className="bg-gray-100 dark:bg-gray-800 text-gray-500 text-[10px] px-2 py-0.5 rounded-full font-bold">{groupItems.length} ITENS</span>
+                               <h3 className="text-lg font-black text-gray-900 uppercase tracking-wider">{cat.name}</h3>
+                               <span className="bg-gray-100 text-gray-500 text-[10px] px-2 py-0.5 rounded-full font-bold">{groupItems.length} ITENS</span>
                           </div>
 
-                          <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl overflow-x-auto shadow-sm">
+                          <div className="bg-white border border-gray-200 rounded-xl overflow-x-auto shadow-sm">
                               <table className="w-full text-left">
-                                  <thead className="bg-gray-50 dark:bg-[#0f111a] text-gray-400 text-[10px] uppercase font-bold tracking-wider">
+                                  <thead className="bg-gray-50 text-gray-400 text-[10px] uppercase font-bold tracking-wider">
                                       <tr>
                                           <th className="px-4 py-3 w-10 text-center"></th>
                                           <th className="px-6 py-3 w-16 text-center">Ordem</th>
@@ -588,7 +588,7 @@ const Products: React.FC = () => {
                                           <th className="px-6 py-3 text-right">Ação</th>
                                       </tr>
                                   </thead>
-                                  <tbody className="divide-y divide-gray-100 dark:divide-gray-800 text-sm">
+                                  <tbody className="divide-y divide-gray-100 text-sm">
                                       {groupItems.length === 0 ? (
                                           <tr><td colSpan={5} className="px-6 py-8 text-center text-gray-400 italic text-xs">Nenhum item nesta categoria.</td></tr>
                                       ) : (
@@ -600,7 +600,7 @@ const Products: React.FC = () => {
                                                 (prod.ingredients || []).length
                                               );
                                               return (
-                                                  <tr key={prod.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/50 transition group">
+                                                  <tr key={prod.id} className="hover:bg-gray-50 transition group">
                                                       <td className="px-4 py-3 text-center">
                                                           <input 
                                                               type="checkbox" 
@@ -614,27 +614,27 @@ const Products: React.FC = () => {
                                                               <button 
                                                                   onClick={() => reorderProduct(prod.id, 'up')}
                                                                   disabled={pIdx === 0}
-                                                                  className={`p-1 rounded hover:bg-gray-200 dark:hover:bg-gray-700 ${pIdx === 0 ? 'opacity-20 cursor-not-allowed' : 'text-brand-red'}`}
+                                                                  className={`p-1 rounded hover:bg-gray-200 ${pIdx === 0 ? 'opacity-20 cursor-not-allowed' : 'text-brand-red'}`}
                                                               >
                                                                   <ChevronUp size={14} />
                                                               </button>
                                                               <button 
                                                                   onClick={() => reorderProduct(prod.id, 'down')}
                                                                   disabled={pIdx === groupItems.length - 1}
-                                                                  className={`p-1 rounded hover:bg-gray-200 dark:hover:bg-gray-700 ${pIdx === groupItems.length - 1 ? 'opacity-20 cursor-not-allowed' : 'text-brand-red'}`}
+                                                                  className={`p-1 rounded hover:bg-gray-200 ${pIdx === groupItems.length - 1 ? 'opacity-20 cursor-not-allowed' : 'text-brand-red'}`}
                                                               >
                                                                   <ChevronDown size={14} />
                                                               </button>
                                                           </div>
                                                       </td>
                                                       <td className="px-6 py-3">
-                                                          <div className="font-bold text-gray-900 dark:text-white text-base">{prod.name}</div>
+                                                          <div className="font-bold text-gray-900 text-base">{prod.name}</div>
                                                           <div className="text-[10px] text-gray-400">{subtitleText}</div>
                                                       </td>
                                                       <td className="px-6 py-3 text-right font-mono font-bold text-brand-red">R$ {cmv.toFixed(2)}</td>
                                                       <td className="px-6 py-3">
                                                           <div className="flex justify-end items-center gap-2">
-                                                              <button onClick={() => openRecipeModal(prod)} className="bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-white px-3 py-1.5 rounded flex items-center gap-2 text-xs font-bold transition border border-gray-200 dark:border-gray-700 shadow-sm">
+                                                              <button onClick={() => openRecipeModal(prod)} className="bg-white hover:bg-gray-100 text-gray-700 px-3 py-1.5 rounded flex items-center gap-2 text-xs font-bold transition border border-gray-200 shadow-sm">
                                                                   <FileText size={14} /> Ficha Técnica
                                                               </button>
                                                               <button onClick={() => handleDuplicateProduct(prod)} title="Duplicar Item" className="text-gray-400 hover:text-blue-500 p-2 transition"><Copy size={16} /></button>
@@ -659,15 +659,15 @@ const Products: React.FC = () => {
       {/* MODAL DE GESTÃO DE CATEGORIAS (PADRONIZADO) */}
       {isCatModalOpen && (
            <div 
-             className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-[9999] p-4"
+             className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-[9999] p-4"
              onClick={() => setIsCatModalOpen(false)}
            >
                <div 
-                 className="bg-white dark:bg-[#111827] w-full max-w-lg max-h-[90vh] rounded-3xl border border-gray-200 dark:border-gray-800 shadow-2xl flex flex-col relative overflow-hidden animate-fade-in"
+                 className="bg-white w-full max-w-3xl max-h-[92vh] rounded-3xl border border-gray-200 shadow-2xl flex flex-col relative overflow-hidden animate-fade-in"
                  onClick={(e) => e.stopPropagation()}
                >
-                    <div className="p-5 border-b border-gray-200 dark:border-gray-800 flex justify-between items-center shrink-0 bg-gray-50 dark:bg-[#0f111a]">
-                        <h3 className="text-lg font-black text-gray-900 dark:text-white flex items-center gap-2 uppercase tracking-widest">
+                    <div className="p-5 border-b border-gray-200 flex justify-between items-center shrink-0 bg-gray-50">
+                        <h3 className="text-lg font-black text-gray-900 flex items-center gap-2 uppercase tracking-widest">
                            <div className="bg-brand-red p-1.5 rounded-lg text-white">
                              <ListOrdered size={18} />
                            </div>
@@ -684,13 +684,13 @@ const Products: React.FC = () => {
                                 value={newCatName}
                                 onChange={e => setNewCatName(e.target.value)}
                                 placeholder="Ex: Entradas e Porções"
-                                className="flex-1 bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-white rounded-xl p-3.5 text-sm focus:ring-2 focus:ring-brand-red outline-none font-bold"
+                                className="flex-1 bg-gray-50 border border-gray-300 text-gray-900 rounded-xl p-3.5 text-sm focus:ring-2 focus:ring-brand-red outline-none font-bold"
                             />
                             <button type="submit" className="bg-brand-red text-white px-5 py-3 rounded-xl font-black text-[10px] uppercase tracking-widest hover:bg-red-700 transition active:scale-95 shadow-lg shadow-red-900/20">Adicionar</button>
                         </form>
                         <div className="space-y-3">
                             {sortedCategories.map((cat, idx) => (
-                                <div key={cat.id} className="group p-4 bg-gray-50 dark:bg-gray-800/50 rounded-2xl border border-gray-200 dark:border-gray-700 transition hover:border-gray-400">
+                                <div key={cat.id} className="group p-4 bg-gray-50 rounded-2xl border border-gray-200 transition hover:border-gray-400">
                                     <div className="flex items-center justify-between">
                                         {editingCatId === cat.id ? (
                                             <div className="flex-1 flex gap-2">
@@ -698,15 +698,15 @@ const Products: React.FC = () => {
                                                     type="text" 
                                                     value={editingCatName}
                                                     onChange={e => setEditingCatName(e.target.value)}
-                                                    className="flex-1 bg-white dark:bg-gray-700 border border-brand-red rounded-lg px-3 py-1.5 text-sm outline-none font-bold"
+                                                    className="flex-1 bg-white border border-brand-red rounded-lg px-3 py-1.5 text-sm outline-none font-bold"
                                                     autoFocus
                                                 />
-                                                <button onClick={handleSaveCatEdit} className="text-emerald-500 p-1 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 rounded"><Check size={20}/></button>
-                                                <button onClick={() => setEditingCatId(null)} className="text-gray-400 p-1 hover:bg-gray-100 dark:hover:bg-gray-600 rounded"><X size={20}/></button>
+                                                <button onClick={handleSaveCatEdit} className="text-emerald-500 p-1 hover:bg-emerald-50 rounded"><Check size={20}/></button>
+                                                <button onClick={() => setEditingCatId(null)} className="text-gray-400 p-1 hover:bg-gray-100 rounded"><X size={20}/></button>
                                             </div>
                                         ) : (
                                             <>
-                                                <span className="font-bold text-gray-800 dark:text-gray-200 uppercase text-xs tracking-wider">{cat.name}</span>
+                                                <span className="font-bold text-gray-800 uppercase text-xs tracking-wider">{cat.name}</span>
                                                 <div className="flex items-center gap-1 opacity-60 group-hover:opacity-100 transition">
                                                     <button onClick={() => handleStartEditingCat(cat)} className="p-1.5 text-gray-400 hover:text-blue-500 transition"><Edit2 size={16}/></button>
                                                     <button onClick={() => reorderMenuCategory(cat.id, 'up')} disabled={idx === 0} className="p-1 text-gray-400 hover:text-brand-red disabled:opacity-0"><ChevronUp size={18}/></button>
@@ -730,7 +730,7 @@ const Products: React.FC = () => {
                             ))}
                         </div>
                     </div>
-                    <div className="p-4 bg-gray-50 dark:bg-[#0f111a] text-center border-t border-gray-200 dark:border-gray-800 shrink-0">
+                    <div className="p-4 bg-gray-50 text-center border-t border-gray-200 shrink-0">
                         <p className="text-[9px] text-gray-500 uppercase font-black tracking-widest opacity-60">A ordem definida aqui organiza todo o cardápio.</p>
                     </div>
                </div>
@@ -801,50 +801,50 @@ const Products: React.FC = () => {
        {/* MODAL FICHA TÉCNICA PADRONIZADO */}
        {isModalOpen && (
          <div 
-           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in"
+           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-fade-in"
            onClick={() => setIsModalOpen(false)}
          >
             <div 
-              className="bg-white dark:bg-gray-900 w-[90%] md:w-full md:max-w-[800px] max-h-[90vh] rounded-2xl border border-gray-200 dark:border-gray-800 shadow-2xl flex flex-col relative overflow-hidden animate-fade-in"
+              className="bg-white w-[95%] md:w-full md:max-w-[1100px] max-h-[92vh] rounded-2xl border border-gray-200 shadow-2xl flex flex-col relative overflow-hidden animate-fade-in"
               onClick={(e) => e.stopPropagation()}
             >
                {/* Header Fixado */}
-               <div className="sticky top-0 z-10 flex items-center justify-between p-5 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 shrink-0">
-                  <h3 className="text-base font-bold text-gray-900 dark:text-white uppercase flex items-center gap-3 tracking-wider">
+               <div className="sticky top-0 z-10 flex items-center justify-between p-5 bg-white border-b border-gray-200 shrink-0">
+                  <h3 className="text-base font-bold text-gray-900 uppercase flex items-center gap-3 tracking-wider">
                      <div className="bg-brand-red p-2 rounded-xl text-white shadow-lg shadow-red-900/20">
                        <ChefHat size={20} />
                      </div>
                      {editingProduct ? 'Ficha Técnica' : 'Novo Item'}
                   </h3>
-                  <button onClick={() => setIsModalOpen(false)} className="text-gray-400 hover:text-gray-700 dark:hover:text-white transition-colors p-1 rounded-lg" aria-label="Fechar">
+                  <button onClick={() => setIsModalOpen(false)} className="text-gray-400 hover:text-gray-700 transition-colors p-1 rounded-lg" aria-label="Fechar">
                      <X size={20} />
                   </button>
                </div>
 
                {/* Corpo com Rolagem Interna */}
-               <div className="flex-1 overflow-y-auto p-6 space-y-6 bg-white dark:bg-gray-900">
+               <div className="flex-1 overflow-y-auto p-6 space-y-6 bg-white">
                   <form id="product-form" onSubmit={handleSaveProduct} className="space-y-8">
                      
-                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-gray-50/50 dark:bg-gray-800/30 p-6 rounded-2xl border border-gray-200 dark:border-gray-700">
+                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-gray-50/50 p-6 rounded-2xl border border-gray-200">
                         <div className="space-y-1">
-                           <label className="text-[9px] text-gray-500 dark:text-gray-400 uppercase font-black tracking-[0.2em] mb-1 block">Nome do Produto</label>
+                           <label className="text-[9px] text-gray-500 uppercase font-black tracking-[0.2em] mb-1 block">Nome do Produto</label>
                            <input 
                              type="text" 
                              required
                              autoFocus
                              value={prodName} 
                              onChange={e => setProdName(e.target.value)} 
-                             className="w-full bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-white rounded-xl p-4 text-base focus:ring-4 focus:ring-brand-red/10 focus:border-brand-red outline-none font-bold" 
+                             className="w-full bg-white border border-gray-300 text-gray-900 rounded-xl p-4 text-base focus:ring-4 focus:ring-brand-red/10 focus:border-brand-red outline-none font-bold" 
                              placeholder="Ex: X-Salada Artesanal" 
                            />
                         </div>
                         <div className="space-y-1">
-                           <label className="text-[9px] text-gray-500 dark:text-gray-400 uppercase font-black tracking-[0.2em] mb-1 block">Seção do Cardápio</label>
+                           <label className="text-[9px] text-gray-500 uppercase font-black tracking-[0.2em] mb-1 block">Seção do Cardápio</label>
                            <div className="flex gap-2">
                              <select 
                                  value={prodCategory} 
                                  onChange={e => setProdCategory(e.target.value)}
-                                 className="flex-1 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-white rounded-xl p-4 text-base focus:ring-4 focus:ring-brand-red/10 focus:border-brand-red outline-none font-bold appearance-none cursor-pointer"
+                                 className="flex-1 bg-white border border-gray-300 text-gray-900 rounded-xl p-4 text-base focus:ring-4 focus:ring-brand-red/10 focus:border-brand-red outline-none font-bold appearance-none cursor-pointer"
                              >
                                  {sortedCategories.map(cat => <option key={cat.id} value={cat.name}>{cat.name}</option>)}
                                  <option value="Sem Categoria">Sem Categoria</option>
@@ -852,7 +852,7 @@ const Products: React.FC = () => {
                              <button 
                                type="button"
                                onClick={() => setIsCatModalOpen(true)}
-                               className="bg-white dark:bg-gray-900 text-gray-400 hover:text-brand-red p-4 rounded-xl border border-gray-300 dark:border-gray-700 transition"
+                               className="bg-white text-gray-400 hover:text-brand-red p-4 rounded-xl border border-gray-300 transition"
                                title="Gerenciar Categorias"
                              >
                                <Settings size={20} />
@@ -863,14 +863,14 @@ const Products: React.FC = () => {
 
                      {editingProduct && (
                         <div className="space-y-6">
-                           <div className="flex items-center justify-between border-b border-gray-100 dark:border-gray-800 pb-3">
-                              <h4 className="text-gray-900 dark:text-white font-black uppercase flex items-center gap-2 tracking-widest text-xs">
+                           <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+                              <h4 className="text-gray-900 font-black uppercase flex items-center gap-2 tracking-widest text-xs">
                                 <FileText size={16} className="text-brand-red" /> 
                                 Ingredientes
                               </h4>
                               <div className="relative">
                                 <select 
-                                  className="bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white text-[10px] font-black uppercase tracking-widest py-2.5 px-4 rounded-xl border-none outline-none focus:ring-2 focus:ring-brand-red cursor-pointer appearance-none pr-10" 
+                                  className="bg-gray-100 text-gray-900 text-[10px] font-black uppercase tracking-widest py-2.5 px-4 rounded-xl border-none outline-none focus:ring-2 focus:ring-brand-red cursor-pointer appearance-none pr-10" 
                                   onChange={(e) => { if(e.target.value) { addIngredientToProduct(e.target.value); e.target.value = ""; } }}
                                 >
                                    <option value="">+ Add Insumo</option>
@@ -884,9 +884,9 @@ const Products: React.FC = () => {
                               </div>
                            </div>
                            
-                           <div className="bg-white dark:bg-gray-950 border border-gray-200 dark:border-gray-800 rounded-2xl overflow-hidden shadow-sm">
+                           <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm">
                               <table className="w-full text-left">
-                                 <thead className="bg-gray-50 dark:bg-black/20 text-gray-400 text-[9px] uppercase font-black tracking-widest">
+                                 <thead className="bg-gray-50 text-gray-400 text-[9px] uppercase font-black tracking-widest">
                                     <tr>
                                        <th className="px-5 py-3">Insumo</th>
                                        <th className="px-5 py-3 text-center">Und.</th>
@@ -895,7 +895,7 @@ const Products: React.FC = () => {
                                        <th className="px-5 py-3 w-12"></th>
                                     </tr>
                                  </thead>
-                                 <tbody className="divide-y divide-gray-100 dark:divide-gray-800 text-sm">
+                                 <tbody className="divide-y divide-gray-100 text-sm">
                                     {(editingProduct.ingredients || []).map((item, idx) => {
                                        const ingInfo = ingredients.find(i => i.id === item.ingredientId);
                                        if(!ingInfo) return null;
@@ -907,8 +907,8 @@ const Products: React.FC = () => {
                                          productYield: editingProduct,
                                        });
                                        return (
-                                          <tr key={idx} className="hover:bg-gray-50 dark:hover:bg-gray-800/30 transition">
-                                             <td className="px-5 py-3 font-bold text-gray-800 dark:text-gray-200 uppercase text-[11px] truncate max-w-[150px]">{ingInfo.name}</td>
+                                          <tr key={idx} className="hover:bg-gray-50 transition">
+                                             <td className="px-5 py-3 font-bold text-gray-800 uppercase text-[11px] truncate max-w-[150px]">{ingInfo.name}</td>
                                              <td className="px-5 py-3 text-center text-gray-500 font-bold text-[11px]">{lineDisplay.displayUnit}</td>
                                              <td className="px-5 py-3 text-center">
                                                 <input 
@@ -916,10 +916,10 @@ const Products: React.FC = () => {
                                                   step="0.001" 
                                                   value={item.quantity} 
                                                   onChange={(e) => updateProductIngredientQty(idx, parseFloat(e.target.value) || 0)} 
-                                                  className="bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-gray-900 dark:text-white w-20 text-center rounded-lg p-1.5 text-sm font-black focus:border-brand-red outline-none" 
+                                                  className="bg-gray-50 border border-gray-200 text-gray-900 w-20 text-center rounded-lg p-1.5 text-sm font-black focus:border-brand-red outline-none" 
                                                 />
                                              </td>
-                                             <td className="px-5 py-3 text-right font-black text-gray-900 dark:text-white font-mono text-sm">
+                                             <td className="px-5 py-3 text-right font-black text-gray-900 font-mono text-sm">
                                                {lineDisplay.subtotal !== null ? `R$ ${lineDisplay.subtotal.toFixed(2)}` : '—'}
                                              </td>
                                              <td className="px-5 py-3 text-center">
@@ -935,7 +935,7 @@ const Products: React.FC = () => {
                               </table>
                            </div>
                            
-                           <div className="bg-blue-50/50 dark:bg-blue-900/10 p-4 rounded-xl border border-blue-100 dark:border-blue-900/20 flex items-center gap-3 text-blue-700 dark:text-blue-300 text-[10px] italic">
+                           <div className="bg-blue-50/50 p-4 rounded-xl border border-blue-100 flex items-center gap-3 text-blue-700 text-[10px] italic">
                               <Info size={16} className="shrink-0" />
                               CMV baseado no preço real (pós-perda).
                            </div>
@@ -945,10 +945,10 @@ const Products: React.FC = () => {
                </div>
 
                {/* Rodapé Fixado */}
-               <div className="sticky bottom-0 z-10 flex flex-col sm:flex-row justify-between items-center gap-4 p-4 sm:p-5 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 shrink-0 shadow-sm">
+               <div className="sticky bottom-0 z-10 flex flex-col sm:flex-row justify-between items-center gap-4 p-4 sm:p-5 bg-white border-t border-gray-200 shrink-0 shadow-sm">
                   {editingProduct ? (
                      <div className="flex flex-col items-center sm:items-start">
-                        <span className="text-[10px] text-gray-500 dark:text-gray-400 uppercase font-bold tracking-wider">Custo Total (CMV)</span>
+                        <span className="text-[10px] text-gray-500 uppercase font-bold tracking-wider">Custo Total (CMV)</span>
                         <div className="flex items-baseline gap-1">
                           <span className="text-xl font-bold text-brand-red font-mono">R$ {getProductCMV(editingProduct).toFixed(2)}</span>
                           <span className="text-[10px] text-gray-400 font-bold uppercase">/ Unid</span>
@@ -959,7 +959,7 @@ const Products: React.FC = () => {
                      <button 
                         type="button"
                         onClick={() => setIsModalOpen(false)} 
-                        className="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 font-bold text-xs transition"
+                        className="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs transition"
                      >
                         Descartar
                      </button>
@@ -978,26 +978,26 @@ const Products: React.FC = () => {
 
        {/* MODAL DE GERENCIAMENTO CENTRAL / RENOMEAR PRODUTOS */}
        {isRenameModalOpen && (
-         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in font-sans">
+         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-fade-in font-sans">
             {/* Modal Container */}
-            <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl w-[90%] md:w-full md:max-w-[800px] max-h-[90vh] shadow-2xl flex flex-col z-10 overflow-hidden">
+            <div className="bg-white border border-gray-200 rounded-2xl w-[95%] md:w-full md:max-w-[1100px] max-h-[92vh] shadow-2xl flex flex-col z-10 overflow-hidden">
                
                {/* Modal Header */}
-               <div className="sticky top-0 z-10 p-5 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center shrink-0 bg-white dark:bg-gray-800">
+               <div className="sticky top-0 z-10 p-5 border-b border-gray-200 flex justify-between items-center shrink-0 bg-white">
                   <div className="flex items-center gap-3">
                      <div className="w-10 h-10 rounded-2xl bg-amber-400 text-gray-950 flex items-center justify-center shadow-md shadow-amber-400/20 shrink-0">
                         <Edit3 size={20} />
                      </div>
                      <div>
                         <div className="flex items-center gap-2">
-                           <h3 className="text-lg font-black text-gray-900 dark:text-white uppercase tracking-wider">
+                           <h3 className="text-lg font-black text-gray-900 uppercase tracking-wider">
                               Renomear Produtos
                            </h3>
-                           <span className="text-[10px] bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-300 px-2 py-0.5 rounded-md font-black uppercase">
+                           <span className="text-[10px] bg-amber-100 text-amber-900 px-2 py-0.5 rounded-md font-black uppercase">
                               Central de Nomes
                            </span>
                         </div>
-                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                        <p className="text-xs text-gray-500 mt-0.5">
                            Altere o nome dos produtos em um único lugar com sincronização em todas as telas do sistema.
                         </p>
                      </div>
@@ -1005,14 +1005,14 @@ const Products: React.FC = () => {
                   <button 
                      type="button"
                      onClick={handleRequestCloseRename}
-                     className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 transition cursor-pointer"
+                     className="text-gray-400 hover:text-gray-600 p-2 rounded-xl hover:bg-gray-100 transition cursor-pointer"
                   >
                      <X size={20} />
                   </button>
                </div>
 
                {/* Search & Actions Toolbar */}
-               <div className="p-4 border-b border-gray-100 dark:border-gray-800 bg-white dark:bg-[#0f111a] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 shrink-0">
+               <div className="p-4 border-b border-gray-100 bg-white flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 shrink-0">
                   <div className="relative flex-1">
                      <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
                      <input 
@@ -1020,12 +1020,12 @@ const Products: React.FC = () => {
                         placeholder="Buscar produto ou categoria para renomear..."
                         value={renameSearchTerm}
                         onChange={(e) => setRenameSearchTerm(e.target.value)}
-                        className="w-full bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-gray-900 dark:text-white rounded-xl pl-10 pr-9 py-2.5 text-sm focus:ring-2 focus:ring-amber-400 focus:border-amber-400 outline-none transition"
+                        className="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-xl pl-10 pr-9 py-2.5 text-sm focus:ring-2 focus:ring-amber-400 focus:border-amber-400 outline-none transition"
                      />
                      {renameSearchTerm && (
                         <button 
                            onClick={() => setRenameSearchTerm('')}
-                           className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1"
+                           className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 p-1"
                         >
                            <X size={14} />
                         </button>
@@ -1035,7 +1035,7 @@ const Products: React.FC = () => {
                   <div className="flex items-center gap-2 shrink-0">
                      {modifiedProductsList.length > 0 ? (
                         <div className="flex items-center gap-2">
-                           <span className="bg-amber-100 text-amber-900 dark:bg-amber-950/70 dark:text-amber-300 border border-amber-300 dark:border-amber-800 px-3 py-1.5 rounded-xl text-xs font-black uppercase flex items-center gap-1.5 animate-pulse">
+                           <span className="bg-amber-100 text-amber-900 border border-amber-300 px-3 py-1.5 rounded-xl text-xs font-black uppercase flex items-center gap-1.5 animate-pulse">
                               <Sparkles size={14} className="text-amber-500" />
                               {modifiedProductsList.length} {modifiedProductsList.length === 1 ? 'produto alterado' : 'produtos alterados'}
                            </span>
@@ -1052,7 +1052,7 @@ const Products: React.FC = () => {
                            </button>
                         </div>
                      ) : (
-                        <span className="text-xs text-gray-400 dark:text-gray-500 font-bold uppercase tracking-wider px-2">
+                        <span className="text-xs text-gray-400 font-bold uppercase tracking-wider px-2">
                            {sortedProducts.length} itens cadastrados
                         </span>
                      )}
@@ -1063,15 +1063,15 @@ const Products: React.FC = () => {
                <div className="p-4 sm:p-6 overflow-y-auto flex-1 space-y-6">
                   {renameGroupEntries.length === 0 ? (
                      <div className="text-center py-12">
-                        <ChefHat size={40} className="mx-auto text-gray-300 dark:text-gray-700 mb-3" />
-                        <p className="text-sm font-bold text-gray-500 dark:text-gray-400">Nenhum produto encontrado na busca.</p>
+                        <ChefHat size={40} className="mx-auto text-gray-300 mb-3" />
+                        <p className="text-sm font-bold text-gray-500">Nenhum produto encontrado na busca.</p>
                      </div>
                   ) : (
                      renameGroupEntries.map(({ catName, prods }) => {
                         return (
                            <div key={catName} className="space-y-3">
-                              <div className="flex items-center justify-between border-b border-gray-100 dark:border-gray-800 pb-2">
-                                 <h4 className="text-xs font-black text-gray-700 dark:text-gray-300 uppercase tracking-widest flex items-center gap-2">
+                              <div className="flex items-center justify-between border-b border-gray-100 pb-2">
+                                 <h4 className="text-xs font-black text-gray-700 uppercase tracking-widest flex items-center gap-2">
                                     <span className="w-2 h-2 rounded-full bg-amber-400"></span>
                                     {catName}
                                  </h4>
@@ -1090,8 +1090,8 @@ const Products: React.FC = () => {
                                           key={prod.id} 
                                           className={`p-3 rounded-2xl border transition-all duration-200 ${
                                              isModified 
-                                                ? 'bg-amber-50/80 dark:bg-amber-950/25 border-amber-300 dark:border-amber-700/60 shadow-sm' 
-                                                : 'bg-gray-50/60 dark:bg-gray-900/40 border-gray-200/80 dark:border-gray-800 hover:border-gray-300 dark:hover:border-gray-700'
+                                                ? 'bg-amber-50/80 border-amber-300 shadow-sm' 
+                                                : 'bg-gray-50/60 border-gray-200/80 hover:border-gray-300'
                                           }`}
                                        >
                                           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
@@ -1104,18 +1104,18 @@ const Products: React.FC = () => {
                                                       placeholder="Digite o novo nome do produto..."
                                                       className={`w-full text-sm font-bold rounded-xl px-3.5 py-2 transition-all outline-none border ${
                                                          isModified
-                                                            ? 'bg-white dark:bg-gray-900 border-amber-400 dark:border-amber-500 text-gray-950 dark:text-white ring-2 ring-amber-400/20'
-                                                            : 'bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-700 text-gray-900 dark:text-white focus:border-amber-400 focus:ring-1 focus:ring-amber-400'
+                                                            ? 'bg-white border-amber-400 text-gray-950 ring-2 ring-amber-400/20'
+                                                            : 'bg-white border-gray-200 text-gray-900 focus:border-amber-400 focus:ring-1 focus:ring-amber-400'
                                                       }`}
                                                    />
                                                 </div>
                                                 {isModified && (
                                                    <div className="flex items-center gap-2 mt-1.5 px-1">
-                                                      <span className="text-[11px] text-gray-400 dark:text-gray-500 line-through truncate max-w-[200px]">
+                                                      <span className="text-[11px] text-gray-400 line-through truncate max-w-[200px]">
                                                          {prod.name}
                                                       </span>
                                                       <ArrowRight size={10} className="text-amber-500 shrink-0" />
-                                                      <span className="text-[11px] font-bold text-amber-700 dark:text-amber-300 truncate">
+                                                      <span className="text-[11px] font-bold text-amber-700 truncate">
                                                          {currentName.trim() || '(vazio)'}
                                                       </span>
                                                    </div>
@@ -1125,21 +1125,21 @@ const Products: React.FC = () => {
                                              <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
                                                 {isModified ? (
                                                    <>
-                                                      <span className="px-2.5 py-1 bg-amber-100 dark:bg-amber-900/50 text-amber-900 dark:text-amber-300 rounded-lg text-[10px] font-black uppercase flex items-center gap-1 shrink-0 border border-amber-300 dark:border-amber-700">
+                                                      <span className="px-2.5 py-1 bg-amber-100 text-amber-900 rounded-lg text-[10px] font-black uppercase flex items-center gap-1 shrink-0 border border-amber-300">
                                                          <Sparkles size={11} className="text-amber-500" />
                                                          Modificado
                                                       </span>
                                                       <button
                                                          type="button"
                                                          onClick={() => handleRevertSingleName(prod)}
-                                                         className="text-gray-400 hover:text-red-500 dark:hover:text-red-400 p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition cursor-pointer"
+                                                         className="text-gray-400 hover:text-red-500 p-2 rounded-lg hover:bg-gray-100 transition cursor-pointer"
                                                          title="Desfazer alteração deste item"
                                                       >
                                                          <RotateCcw size={14} />
                                                       </button>
                                                    </>
                                                 ) : (
-                                                   <span className="text-[10px] text-gray-400 dark:text-gray-500 font-semibold px-2">
+                                                   <span className="text-[10px] text-gray-400 font-semibold px-2">
                                                       Sem alterações
                                                    </span>
                                                 )}
@@ -1156,10 +1156,10 @@ const Products: React.FC = () => {
                </div>
 
                {/* Modal Footer */}
-               <div className="sticky bottom-0 z-10 p-4 sm:p-5 border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 flex flex-col sm:flex-row justify-between items-center gap-3 shrink-0 shadow-sm">
-                  <div className="text-xs text-gray-500 dark:text-gray-400 text-center sm:text-left">
+               <div className="sticky bottom-0 z-10 p-4 sm:p-5 border-t border-gray-200 bg-white flex flex-col sm:flex-row justify-between items-center gap-3 shrink-0 shadow-sm">
+                  <div className="text-xs text-gray-500 text-center sm:text-left">
                      {modifiedProductsList.length > 0 ? (
-                        <span className="font-bold text-amber-600 dark:text-amber-400">
+                        <span className="font-bold text-amber-600">
                            {modifiedProductsList.length} {modifiedProductsList.length === 1 ? 'produto será renomeado' : 'produtos serão renomeados'} em todo o sistema
                         </span>
                      ) : (
@@ -1171,7 +1171,7 @@ const Products: React.FC = () => {
                      <button
                         type="button"
                         onClick={handleRequestCloseRename}
-                        className="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 font-bold text-xs uppercase tracking-wider transition cursor-pointer"
+                        className="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs uppercase tracking-wider transition cursor-pointer"
                      >
                         Cancelar
                      </button>
@@ -1182,7 +1182,7 @@ const Products: React.FC = () => {
                         className={`flex-1 sm:flex-none px-6 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all cursor-pointer ${
                            modifiedProductsList.length > 0
                               ? 'bg-amber-400 hover:bg-amber-500 text-gray-950 shadow-lg shadow-amber-400/20 active:scale-95'
-                              : 'bg-gray-200 dark:bg-gray-800 text-gray-400 dark:text-gray-600 cursor-not-allowed opacity-60'
+                              : 'bg-gray-200 text-gray-400 cursor-not-allowed opacity-60'
                         }`}
                      >
                         <CheckCircle2 size={16} />
@@ -1193,27 +1193,27 @@ const Products: React.FC = () => {
 
                {/* CONFIRMAÇÃO DE SALVAMENTO EM MASSA */}
                {isConfirmingSave && (
-                  <div className="absolute inset-0 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4 z-20 animate-fade-in">
-                     <div className="bg-white dark:bg-[#111827] border border-gray-200 dark:border-gray-800 rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-5 animate-scale-up">
+                  <div className="absolute inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-20 animate-fade-in">
+                     <div className="bg-white border border-gray-200 rounded-3xl max-w-2xl w-full p-6 shadow-2xl space-y-5 animate-scale-up">
                         <div className="flex items-center gap-3">
-                           <div className="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                           <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
                               <AlertTriangle size={24} />
                            </div>
                            <div>
-                              <h4 className="text-base font-black text-gray-900 dark:text-white uppercase tracking-wider">
+                              <h4 className="text-base font-black text-gray-900 uppercase tracking-wider">
                                  Confirmar Alterações de Nomes?
                               </h4>
-                              <p className="text-xs text-gray-500 dark:text-gray-400">
-                                 Você está atualizando o nome de <strong className="text-gray-900 dark:text-white">{modifiedProductsList.length}</strong> {modifiedProductsList.length === 1 ? 'produto' : 'produtos'}.
+                              <p className="text-xs text-gray-500">
+                                 Você está atualizando o nome de <strong className="text-gray-900">{modifiedProductsList.length}</strong> {modifiedProductsList.length === 1 ? 'produto' : 'produtos'}.
                               </p>
                            </div>
                         </div>
 
-                        <div className="bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/40 rounded-2xl p-3.5 space-y-2">
-                           <p className="text-xs text-amber-900 dark:text-amber-300 font-bold leading-relaxed">
+                        <div className="bg-amber-50/70 border border-amber-200 rounded-2xl p-3.5 space-y-2">
+                           <p className="text-xs text-amber-900 font-bold leading-relaxed">
                               Essa alteração será aplicada centralmente e refletirá automaticamente em todos os módulos:
                            </p>
-                           <div className="grid grid-cols-2 gap-1 text-[11px] text-amber-800 dark:text-amber-400 font-medium">
+                           <div className="grid grid-cols-2 gap-1 text-[11px] text-amber-800 font-medium">
                               <div>• Ficha Técnica</div>
                               <div>• Preço de Venda</div>
                               <div>• Lucro Atual</div>
@@ -1226,12 +1226,12 @@ const Products: React.FC = () => {
                         </div>
 
                         {/* Summary preview of changes */}
-                        <div className="max-h-40 overflow-y-auto space-y-1.5 pr-1 border border-gray-100 dark:border-gray-800 rounded-xl p-2 bg-gray-50/50 dark:bg-black/20">
+                        <div className="max-h-40 overflow-y-auto space-y-1.5 pr-1 border border-gray-100 rounded-xl p-2 bg-gray-50/50">
                            {modifiedProductsList.map(({ product, newName }) => (
-                              <div key={product.id} className="text-xs flex items-center justify-between p-1.5 rounded-lg bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800">
-                                 <span className="text-gray-500 dark:text-gray-400 line-through truncate max-w-[140px]">{product.name}</span>
+                              <div key={product.id} className="text-xs flex items-center justify-between p-1.5 rounded-lg bg-white border border-gray-100">
+                                 <span className="text-gray-500 line-through truncate max-w-[140px]">{product.name}</span>
                                  <ArrowRight size={12} className="text-amber-500 shrink-0 mx-1.5" />
-                                 <span className="font-bold text-gray-900 dark:text-white truncate max-w-[140px] text-right">{newName}</span>
+                                 <span className="font-bold text-gray-900 truncate max-w-[140px] text-right">{newName}</span>
                               </div>
                            ))}
                         </div>
@@ -1240,7 +1240,7 @@ const Products: React.FC = () => {
                            <button
                               type="button"
                               onClick={() => setIsConfirmingSave(false)}
-                              className="px-5 py-2.5 rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 font-bold text-xs uppercase tracking-wider transition cursor-pointer"
+                              className="px-5 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs uppercase tracking-wider transition cursor-pointer"
                            >
                               Voltar para Ajustar
                            </button>
@@ -1258,23 +1258,23 @@ const Products: React.FC = () => {
 
                {/* CONFIRMAÇÃO DE ALTERAÇÕES NÃO SALVAS (DESCARTE) */}
                {showUnsavedConfirm && (
-                  <div className="absolute inset-0 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4 z-20 animate-fade-in">
-                     <div className="bg-white dark:bg-[#111827] border border-gray-200 dark:border-gray-800 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 animate-scale-up">
+                  <div className="absolute inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-20 animate-fade-in">
+                     <div className="bg-white border border-gray-200 rounded-3xl max-w-xl w-full p-6 shadow-2xl space-y-4 animate-scale-up">
                         <div className="flex items-center gap-3">
-                           <div className="w-10 h-10 rounded-2xl bg-red-100 dark:bg-red-900/40 text-red-600 dark:text-red-400 flex items-center justify-center shrink-0">
+                           <div className="w-10 h-10 rounded-2xl bg-red-100 text-red-600 flex items-center justify-center shrink-0">
                               <AlertTriangle size={20} />
                            </div>
                            <div>
-                              <h4 className="text-base font-black text-gray-900 dark:text-white uppercase tracking-wider">
+                              <h4 className="text-base font-black text-gray-900 uppercase tracking-wider">
                                  Descartar Alterações?
                               </h4>
-                              <p className="text-xs text-gray-500 dark:text-gray-400">
+                              <p className="text-xs text-gray-500">
                                  Você possui <strong className="text-red-500">{modifiedProductsList.length}</strong> {modifiedProductsList.length === 1 ? 'alteração não salva' : 'alterações não salvas'}.
                               </p>
                            </div>
                         </div>
 
-                        <p className="text-xs text-gray-600 dark:text-gray-300 leading-relaxed">
+                        <p className="text-xs text-gray-600 leading-relaxed">
                            Se você fechar o painel agora, todas as edições de nomes feitas nesta sessão serão perdidas. Deseja realmente descartar ou voltar para salvar?
                         </p>
 
@@ -1282,7 +1282,7 @@ const Products: React.FC = () => {
                            <button
                               type="button"
                               onClick={handleConfirmDiscard}
-                              className="px-4 py-2.5 rounded-xl bg-red-100 hover:bg-red-200 dark:bg-red-900/30 dark:hover:bg-red-900/50 text-red-700 dark:text-red-300 font-bold text-xs uppercase tracking-wider transition cursor-pointer"
+                              className="px-4 py-2.5 rounded-xl bg-red-100 hover:bg-red-200 text-red-700 font-bold text-xs uppercase tracking-wider transition cursor-pointer"
                            >
                               Descartar Mudanças
                            </button>
