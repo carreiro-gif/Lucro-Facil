@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { CARDAPIO_BLINDADO_LOGO } from '../assets/brandImages';
 import { 
   ShieldCheck, 
   Mail, 
@@ -197,17 +198,7 @@ export const AuthScreen: React.FC = () => {
           
           {/* Logo */}
           <div className="flex items-center gap-3 cursor-pointer" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
-            <div className="h-10 w-10 bg-gradient-to-br from-emerald-400 to-emerald-600 rounded-2xl flex items-center justify-center shadow-lg shadow-emerald-500/20 border border-emerald-400/30">
-              <ShieldCheck className="text-slate-950 h-6 w-6" strokeWidth={2.5} />
-            </div>
-            <div>
-              <span className="text-lg font-black text-white tracking-tight uppercase block leading-none">
-                Cardápio <span className="text-emerald-400">Blindado</span>
-              </span>
-              <span className="text-[9px] uppercase font-extrabold tracking-widest text-slate-400 block mt-0.5">
-                Consultoria de Lucro para Restaurantes
-              </span>
-            </div>
+            <img src={CARDAPIO_BLINDADO_LOGO} alt="Cardápio Blindado — Preço certo. Lucro blindado." className="h-[4.5rem] w-auto rounded-2xl object-cover shadow-lg shadow-emerald-500/20" />
           </div>
 
           {/* Desktop Links */}

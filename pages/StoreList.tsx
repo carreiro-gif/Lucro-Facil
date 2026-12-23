@@ -1,4 +1,5 @@
 import React, { useState, useRef } from 'react';
+import { CARDAPIO_BLINDADO_LOGO } from '../assets/brandImages';
 import {
   Plus,
   ArrowRight,
@@ -228,24 +229,12 @@ const StoreList: React.FC<StoreListProps> = ({
   };
 
   return (
-    <div className="min-h-screen w-full flex flex-col bg-[#F1F6F9] text-[#0F172A] relative overflow-x-hidden">
+    <div className="min-h-screen w-full flex flex-col bg-[#93D7B4] text-[#0F172A] relative overflow-x-hidden">
       {/* Cabeçalho principal */}
       <header className="relative z-10 w-full border-b border-[#E2EBF0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0 shrink-0">
-            <div className="w-9 h-9 rounded-xl bg-[#2563EB] text-white flex items-center justify-center shrink-0 shadow-xs">
-              <div className="relative flex items-center justify-center">
-                <Tags size={18} strokeWidth={2} />
-                <TrendingUp
-                  size={10}
-                  strokeWidth={2.75}
-                  className="text-blue-200 absolute -bottom-0.5 -right-0.5"
-                />
-              </div>
-            </div>
-            <span className="text-base sm:text-lg font-bold tracking-tight text-[#0F172A] whitespace-nowrap shrink-0">
-              Cardápio Blindado
-            </span>
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
+          <div className="flex items-center min-w-0 shrink-0">
+            <img src={CARDAPIO_BLINDADO_LOGO} alt="Cardápio Blindado — Preço certo. Lucro blindado." className="h-16 sm:h-[4.5rem] w-auto rounded-2xl object-cover shrink-0 shadow-md" />
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">

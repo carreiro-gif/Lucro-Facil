@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
+import { CARDAPIO_BLINDADO_MASCOTE } from '../assets/brandImages';
 import { resolveEffectiveTrialEndMs } from '../utils/subscriptionDates';
 import { 
   LayoutDashboard, 
@@ -359,15 +360,13 @@ const Sidebar: React.FC<SidebarProps> = ({
       >
         <div className="relative z-10 px-5 py-4 border-b border-[#E2EBF0] flex items-center justify-between gap-2 shrink-0 bg-white">
           <div className="flex items-center gap-3 min-w-0 flex-1">
-            <div className="w-10 h-10 bg-[#EFF6FF] border border-[#BFDBFE] rounded-xl flex items-center justify-center overflow-hidden shrink-0">
-              {storeInfo.logo ? (
-                <img src={storeInfo.logo} alt="Logo" className="w-full h-full object-cover" />
-              ) : (
-                <UtensilsCrossed className="text-[#2563EB] w-5 h-5" />
-              )}
-            </div>
+            <img src={CARDAPIO_BLINDADO_MASCOTE} alt="Mascote cofre do Cardápio Blindado" className="w-14 h-14 rounded-2xl object-cover shrink-0 shadow-md" />
             <div className="flex-1 min-w-0">
-              <h1 className="text-sm font-bold text-[#0F172A] truncate leading-tight">{storeInfo.name}</h1>
+              <p className="text-base font-black text-[#0B3D2A] leading-tight">Cardápio Blindado</p>
+              <h1 className="text-xs font-semibold text-[#475569] truncate leading-tight mt-0.5 flex items-center gap-1.5">
+                {storeInfo.logo ? <img src={storeInfo.logo} alt="" className="w-4 h-4 rounded object-cover shrink-0" /> : null}
+                <span className="truncate">{storeInfo.name}</span>
+              </h1>
               <button title="Abrir as configurações da loja (nome, logo e dados)"
                 onClick={openSettings}
                 className="text-[11px] text-[#64748B] hover:text-[#2563EB] flex items-center gap-1 transition-colors mt-0.5 font-semibold truncate cursor-pointer"

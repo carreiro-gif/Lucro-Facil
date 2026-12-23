@@ -8,6 +8,7 @@ import {
   isValidPersistenceScopeId,
 } from './context/AppContext';
 import Sidebar from './components/Sidebar';
+import { CARDAPIO_BLINDADO_LOGO } from './assets/brandImages';
 import Dashboard from './pages/Dashboard';
 import Ingredients from './pages/Ingredients';
 import Products from './pages/Products';
@@ -357,7 +358,7 @@ const AppContent: React.FC<AppContentProps> = ({ storeId, storeName, onLogout, o
   };
 
   return (
-    <div className="flex h-[100vh] w-full overflow-hidden bg-[#F1F6F9] text-[#0F172A]">
+    <div className="flex h-[100vh] w-full overflow-hidden bg-[#93D7B4] text-[#0F172A]">
       {/* Mobile Top Navigation Header */}
       <div className="md:hidden fixed top-0 left-0 right-0 h-16 bg-white border-b border-[#E2EBF0] flex items-center justify-between px-4 z-30 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
         <div className="flex items-center gap-3 min-w-0">
@@ -489,7 +490,7 @@ const StoreRouteEntry: React.FC<StoreRouteEntryProps> = ({
 
   if (!storesLoaded) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-[#F1F6F9] text-[#0F172A] font-sans p-6">
+      <div className="min-h-screen flex flex-col items-center justify-center bg-[#93D7B4] text-[#0F172A] font-sans p-6">
         <div className="bg-white border border-[#E2EBF0] rounded-2xl shadow-[0_1px_2px_rgba(15,23,42,0.04),0_4px_12px_rgba(15,23,42,0.03)] text-center space-y-4 max-w-sm w-full px-8 py-9">
           <Loader className="h-9 w-9 text-[#2563EB] animate-spin mx-auto" />
           <div className="space-y-1">
@@ -503,7 +504,7 @@ const StoreRouteEntry: React.FC<StoreRouteEntryProps> = ({
 
   if (!isAuthorizedStore || !storeId) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-[#F1F6F9] text-[#0F172A] font-sans p-6">
+      <div className="min-h-screen flex flex-col items-center justify-center bg-[#93D7B4] text-[#0F172A] font-sans p-6">
         <div className="bg-white border border-[#E2EBF0] rounded-2xl shadow-[0_4px_20px_rgba(15,23,42,0.06)] max-w-md w-full p-8 text-center space-y-5">
           <div className="w-12 h-12 mx-auto rounded-2xl bg-[#FFFBEB] border border-[#FDE68A] text-[#D97706] flex items-center justify-center">
             <AlertTriangle size={24} />
@@ -1243,13 +1244,11 @@ const App: React.FC = () => {
   // 1. Loading Splash Screen while checking authentications and database connection
   if (authLoading) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-[#F1F6F9] text-[#0F172A] font-sans">
+      <div className="min-h-screen flex flex-col items-center justify-center bg-[#93D7B4] text-[#0F172A] font-sans">
         <div className="bg-white border border-[#E2EBF0] rounded-2xl shadow-[0_1px_2px_rgba(15,23,42,0.04),0_4px_12px_rgba(15,23,42,0.03)] px-10 py-8 text-center space-y-4">
-          <div className="h-10 w-10 border-3 border-[#2563EB] border-t-transparent rounded-full animate-spin mx-auto" />
-          <div className="space-y-1">
-            <p className="text-base font-bold text-[#0F172A]">Cardápio Blindado</p>
-            <p className="text-xs text-[#64748B]">Iniciando ambiente seguro...</p>
-          </div>
+          <img src={CARDAPIO_BLINDADO_LOGO} alt="Cardápio Blindado — Preço certo. Lucro blindado." className="w-52 max-w-full rounded-3xl object-cover mx-auto shadow-md" />
+          <div className="h-8 w-8 border-3 border-[#0B7A55] border-t-transparent rounded-full animate-spin mx-auto" />
+          <p className="text-xs text-[#64748B]">Iniciando ambiente seguro...</p>
         </div>
       </div>
     );
@@ -1273,7 +1272,7 @@ const App: React.FC = () => {
     };
 
     return (
-      <div className="min-h-screen w-full bg-[#F1F6F9] text-[#0F172A] flex flex-col justify-between p-6 md:p-12 font-sans">
+      <div className="min-h-screen w-full bg-[#93D7B4] text-[#0F172A] flex flex-col justify-between p-6 md:p-12 font-sans">
         <div className="max-w-lg w-full mx-auto my-auto bg-white border border-[#E2EBF0] rounded-2xl p-8 shadow-[0_4px_20px_rgba(15,23,42,0.06)] space-y-6 text-center">
           <div className="w-14 h-14 mx-auto rounded-2xl bg-[#FFFBEB] border border-[#FDE68A] flex items-center justify-center text-[#D97706]">
             <AlertTriangle className="w-7 h-7" />
@@ -1354,7 +1353,7 @@ const App: React.FC = () => {
     };
     
     return (
-      <div className="min-h-screen w-full bg-[#F1F6F9] text-[#0F172A] flex flex-col justify-between p-6 md:p-12 font-sans">
+      <div className="min-h-screen w-full bg-[#93D7B4] text-[#0F172A] flex flex-col justify-between p-6 md:p-12 font-sans">
         <div className="max-w-4xl w-full mx-auto my-auto space-y-8 py-8">
           <div className="bg-white rounded-2xl p-6 sm:p-10 border border-[#E2EBF0] shadow-[0_4px_20px_rgba(15,23,42,0.06)] space-y-8">
             <div className="flex flex-col items-center text-center space-y-4">
@@ -1451,7 +1450,7 @@ const App: React.FC = () => {
   // 3. Database Syncing Splash
   if (dbLoading) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-[#F1F6F9] text-[#0F172A] font-sans p-6">
+      <div className="min-h-screen flex flex-col items-center justify-center bg-[#93D7B4] text-[#0F172A] font-sans p-6">
         <div className="bg-white border border-[#E2EBF0] rounded-2xl shadow-[0_1px_2px_rgba(15,23,42,0.04),0_4px_12px_rgba(15,23,42,0.03)] text-center space-y-5 max-w-sm w-full px-8 py-9">
           <Loader className="h-10 w-10 text-[#2563EB] animate-spin mx-auto" />
           <div className="space-y-1">
@@ -1686,7 +1685,7 @@ const App: React.FC = () => {
                   })()}
                 />
               </div>
-              <div className="bg-[#F1F6F9]">
+              <div className="bg-[#93D7B4]">
                 <GlobalFooter />
               </div>
               <UpdateNotification />

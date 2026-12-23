@@ -13,7 +13,7 @@
   --font-display: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 
   /* Paleta Oficial — Fundação Visual Clara */
-  --color-canvas: #F1F6F9;
+  --color-canvas: #93D7B4;
   --color-surface: #FFFFFF;
   --color-surface-subtle: #F8FAFC;
   --color-primary: #2563EB;
@@ -49,9 +49,9 @@
 
 :root {
   color-scheme: light;
-  --app-bg: #F1F6F9;
+  --app-bg: #93D7B4;
   --app-bg-image: none;
-  --cb-canvas: #F1F6F9;
+  --cb-canvas: #93D7B4;
   --cb-surface: #FFFFFF;
   --cb-surface-subtle: #F8FAFC;
   --cb-border: #E2EBF0;
@@ -89,6 +89,8 @@ html, body {
   padding: 0;
   overflow-x: hidden;
   background-color: var(--cb-canvas);
+  background-image: linear-gradient(180deg, #7CCBA3 0%, #93D7B4 45%, #B7E4CB 100%);
+  background-attachment: fixed;
   color: var(--cb-text);
   font-family: var(--font-sans);
   font-weight: 400;
