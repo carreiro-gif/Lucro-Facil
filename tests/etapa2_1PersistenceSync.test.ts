@@ -280,12 +280,12 @@ test('Teste E — Troca de loja cancela gravação pendente e impede gravar dado
   assert.equal(h.runPersistenceEffect('store-b', storeBInitial), false);
 
   // Tenta emitir payload atrasado com sourceStoreId da loja antiga ('store-a') estando em 'store-b'
-  const directGuardAccepted = h.queue.schedule({
+  const directGuardResult = await h.queue.schedule({
     userId: 'user-1',
     storeId: 'store-a',
     state: storeAEdited,
   });
-  assert.equal(directGuardAccepted, false);
+  assert.equal(directGuardResult.status, 'cancelled');
 
   // Avança além do debounce: nada da loja A deve ser gravado em A nem em B
   await h.tick(t, STORE_SAVE_DEBOUNCE_MS + 1000);
@@ -316,12 +316,12 @@ test('Teste F — Troca de usuário cancela gravação pendente do usuário ante
 
   // Rejeita tentativa de agendamento para user-1 enquanto user-2 está ativo
   assert.equal(
-    h.queue.schedule({
+    (await h.queue.schedule({
       userId: 'user-1',
       storeId: 'store-1',
       state: stateUser1Edited,
-    }),
-    false
+    })).status,
+    'cancelled'
   );
 
   // Rejeita identificadores nulos, vazios ou com '/'
@@ -376,7 +376,7 @@ test('Teste G — Regressão: alterações legítimas persistem e fiação de Ap
 
   // AppContext não deve mais ter onStateChange nas dependências do efeito de persistência
   assert.equal(appContextSrc.includes('}, [state, onStateChange]);'), false);
-  assert.ok(appContextSrc.includes('}, [state, storeId]);'));
+  assert.ok(appContextSrc.includes('}, [state, storeId, userId]);'));
   assert.ok(appContextSrc.includes('onStateChangeRef.current = onStateChange;'));
   assert.ok(appContextSrc.includes('shouldEmitStatePersistence(lastObservedStateRef.current, storeId, state)'));
   assert.ok(appContextSrc.includes('onStateChangeRef.current?.(state, storeId);'));

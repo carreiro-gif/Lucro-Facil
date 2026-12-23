@@ -9,6 +9,8 @@ import { Expense } from '../types';
 import { formatPercent } from '../constants';
 import { exportExpensesReport } from '../utils/pdfExport';
 import { ExpensesReportModal } from '../components/ExpensesReportModal';
+import ImportPreview from '../components/ImportPreview';
+import { ImportConfirmedItem } from '../utils/importPreview';
 
 const MONTHS = [
   { value: '01', label: 'Janeiro' },
@@ -33,7 +35,9 @@ const Expenses: React.FC = () => {
     expenses, 
     monthlyRevenue, 
     categories, 
-    addExpenseWithInstallments, 
+    addExpenseWithInstallments,
+    beginStatePersistenceConfirmation,
+    retryStatePersistence,
     updateExpense, 
     updateExpenseAndFutureInstallments,
     associateInstallmentsToGroup,
@@ -74,6 +78,7 @@ const Expenses: React.FC = () => {
   const [pendingEditData, setPendingEditData] = useState<any>(null);
   const [showOverdueModal, setShowOverdueModal] = useState(false);
   const [showReportModal, setShowReportModal] = useState(false);
+  const [showImportPreview, setShowImportPreview] = useState(false);
   const [showManualLinkModal, setShowManualLinkModal] = useState(false);
   const [currentLinkingExpense, setCurrentLinkingExpense] = useState<Expense | null>(null);
   const [selectedLinkExpenseIds, setSelectedLinkExpenseIds] = useState<string[]>([]);
@@ -541,6 +546,7 @@ const Expenses: React.FC = () => {
                 setStatusFilter('OVERDUE');
                 setPeriodMode('ALL');
               }}
+              title="Mostrar só as contas vencidas que ainda não foram pagas"
               className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold uppercase tracking-wider transition shadow-md flex items-center gap-1.5"
             >
               <AlertTriangle size={14} />
@@ -548,6 +554,7 @@ const Expenses: React.FC = () => {
             </button>
             <button 
               onClick={() => setShowOverdueModal(true)}
+              title="Abrir a lista rápida das contas vencidas"
               className="px-3 py-2 bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300 border border-red-300 dark:border-red-800/50 rounded-xl text-xs font-bold hover:bg-red-200 transition"
             >
               Lista Rápida
@@ -623,8 +630,18 @@ const Expenses: React.FC = () => {
             <span>{showAnnualSummary ? 'Ocultar Resumo CFI' : 'Ver Resumo CFI (12 Meses)'}</span>
           </button>
 
+          <button
+            onClick={() => setShowImportPreview(true)}
+            className="px-3.5 py-2.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-xl text-xs font-bold flex items-center gap-2 transition"
+            title="Colar texto com despesas e revisar a prévia antes de salvar"
+          >
+            <FileText size={16} />
+            <span>Importar texto</span>
+          </button>
+
           <button 
             onClick={openNewExpenseModal}
+            title="Cadastrar uma nova conta ou despesa da loja"
             className="px-4 py-2.5 bg-brand-red hover:bg-red-700 text-white rounded-xl text-xs font-extrabold flex items-center gap-2 transition shadow-md shadow-red-900/20 uppercase tracking-wider"
           >
             <Plus size={18} />
@@ -1503,6 +1520,7 @@ const Expenses: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => { setInstallmentType('SINGLE'); setInstallmentsCount(1); }}
+                      title="Conta paga de uma vez só, sem parcelas"
                       className={`py-2 px-2 text-xs font-bold rounded-lg border text-center transition ${installmentType === 'SINGLE' ? 'bg-brand-red text-white border-brand-red' : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300'}`}
                     >
                       À Vista (1x)
@@ -1510,6 +1528,7 @@ const Expenses: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => { setInstallmentType('INSTALLMENTS'); setInstallmentsCount(installmentsCount > 1 ? installmentsCount : 2); }}
+                      title="Dividir em quantas parcelas você quiser, sem limite. O sistema cria uma conta para cada mês."
                       className={`py-2 px-2 text-xs font-bold rounded-lg border text-center transition ${installmentType === 'INSTALLMENTS' ? 'bg-brand-red text-white border-brand-red' : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300'}`}
                     >
                       Parcelado
@@ -1517,6 +1536,7 @@ const Expenses: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => { setInstallmentType('RECURRING'); setInstallmentsCount(12); }}
+                      title="Conta que se repete todo mês, como aluguel e internet. Começa com 12 meses, mas você pode mudar a quantidade."
                       className={`py-2 px-2 text-xs font-bold rounded-lg border text-center transition ${installmentType === 'RECURRING' ? 'bg-brand-red text-white border-brand-red' : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300'}`}
                     >
                       Recorrente (12M)
@@ -1538,7 +1558,6 @@ const Expenses: React.FC = () => {
                           <input 
                             type="number" 
                             min="1" 
-                            max="240" 
                             step="1"
                             required
                             value={installmentsCount} 
@@ -1547,9 +1566,10 @@ const Expenses: React.FC = () => {
                               if (isNaN(raw)) {
                                 setInstallmentsCount(1);
                               } else {
-                                setInstallmentsCount(Math.max(1, Math.min(raw, 240)));
+                                setInstallmentsCount(Math.max(1, raw));
                               }
                             }}
+                            title="Digite quantas parcelas quiser, sem limite. Ex.: 24, 36, 60 ou mais."
                             className="w-full bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-white rounded-xl py-2 px-3 text-center text-sm font-bold font-mono outline-none focus:border-brand-red focus:ring-1 focus:ring-brand-red"
                           />
                           <span className="absolute right-3 top-2.5 text-[10px] text-gray-400 font-bold">x</span>
@@ -1606,6 +1626,7 @@ const Expenses: React.FC = () => {
               <button 
                 type="button" 
                 onClick={() => setIsModalOpen(false)} 
+                title="Fechar sem salvar nada"
                 className="px-5 py-2.5 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 rounded-xl font-bold text-xs uppercase transition"
               >
                 Cancelar
@@ -1613,6 +1634,7 @@ const Expenses: React.FC = () => {
               <button 
                 form="expense-form"
                 type="submit" 
+                title="Salvar esta despesa. Se for parcelada, o sistema cria todas as parcelas de uma vez."
                 className="px-6 py-2.5 bg-brand-red hover:bg-red-700 text-white rounded-xl font-bold text-xs uppercase shadow-md shadow-red-900/20 transition"
               >
                 Salvar Lançamento
@@ -1739,6 +1761,71 @@ const Expenses: React.FC = () => {
             </div>
           </div>
         </div>
+      )}
+
+      {/* ETAPA 2B2: PRÉVIA DE IMPORTAÇÃO DE DESPESAS POR TEXTO */}
+      {showImportPreview && (
+        <ImportPreview
+          existingNames={expenses.map((e) => e.description)}
+          categories={(categories || []).map((c) => c.name)}
+          monthLabel={`${MONTHS.find((m) => m.value === viewMonth)?.label || viewMonth}/${viewYear}`}
+          monthKey={selectedMonthKey}
+          onClose={() => setShowImportPreview(false)}
+          onConfirm={async (items: ImportConfirmedItem[]) => {
+            // Linhas cujo importId já está no estado (retentativa após falha de
+            // persistência) não são readicionadas: basta persistir o estado atual.
+            const alreadyPresent = new Set(
+              expenses.map((e) => e.importId).filter(Boolean) as string[]
+            );
+            const newItems = items.filter((item) => !alreadyPresent.has(item.importId));
+            // Registra a confirmação ANTES de alterar o estado.
+            const confirmation = newItems.length > 0
+              ? beginStatePersistenceConfirmation(newItems.map((item) => item.importId))
+              : null;
+            const localResults = new Map<string, { success: boolean; error?: string }>();
+            newItems.forEach((item) => {
+              try {
+                addExpenseWithInstallments({
+                  month: selectedMonthKey,
+                  description: item.name,
+                  value: item.value,
+                  category: item.category,
+                  dueDate: '',
+                  paid: false,
+                  tipo_patrimonio: item.tipo_patrimonio,
+                  importId: item.importId
+                }, 1);
+                localResults.set(item.rowId, { success: true });
+              } catch (err: any) {
+                localResults.set(item.rowId, { success: false, error: err?.message || 'Falha ao registrar' });
+              }
+            });
+            // Só marca como registrada após a confirmação do Firestore.
+            const anyLocalSuccess = [...localResults.values()].some((r) => r.success);
+            if (confirmation && !anyLocalSuccess) confirmation.cancel();
+            const persistence = confirmation && anyLocalSuccess
+              ? await confirmation.promise
+              : confirmation
+                ? await confirmation.promise
+                : await retryStatePersistence();
+            return items.map((item) => {
+              const local = localResults.get(item.rowId);
+              if (local && !local.success) {
+                return { rowId: item.rowId, success: false, error: local.error };
+              }
+              if (persistence.status === 'saved') {
+                return { rowId: item.rowId, success: true };
+              }
+              return {
+                rowId: item.rowId,
+                success: false,
+                error: persistence.status === 'cancelled'
+                  ? 'Gravação cancelada (troca de loja/usuário). Tente novamente.'
+                  : 'Falha ao persistir no servidor. Tente novamente; não haverá duplicidade.',
+              };
+            });
+          }}
+        />
       )}
 
       {/* 4ª MELHORIA: TELA DE RELATÓRIO COMPLETO */}

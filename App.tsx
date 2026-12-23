@@ -433,6 +433,7 @@ const AppContent: React.FC<AppContentProps> = ({ storeId, storeName, onLogout, o
 };
 
 interface StoreRouteEntryProps {
+  userId: string | null;
   stores: StoreInfo[];
   storesData: Record<string, GlobalState>;
   storesLoaded: boolean;
@@ -452,6 +453,7 @@ interface StoreRouteEntryProps {
 }
 
 const StoreRouteEntry: React.FC<StoreRouteEntryProps> = ({
+  userId,
   stores,
   storesData,
   storesLoaded,
@@ -527,7 +529,8 @@ const StoreRouteEntry: React.FC<StoreRouteEntryProps> = ({
 
   return (
     <AppProvider
-      key={storeId}
+      key={`${userId ?? ''}::${storeId}`}
+      userId={userId}
       storeId={storeId}
       initialData={storeData}
       onStateChange={onStateChange}
@@ -990,10 +993,10 @@ const App: React.FC = () => {
   const handleStateChange = useCallback((newState: GlobalState, sourceStoreId?: string) => {
     const { userId: currentUserId, storeId: currentStoreId } = activeScopeRef.current;
     if (!isValidPersistenceScopeId(currentUserId) || !isValidPersistenceScopeId(currentStoreId)) {
-      return;
+      return Promise.resolve({ status: 'cancelled' as const, userId: currentUserId, storeId: currentStoreId, reason: 'invalid-scope' });
     }
     if (sourceStoreId !== undefined && sourceStoreId !== currentStoreId) {
-      return;
+      return Promise.resolve({ status: 'cancelled' as const, userId: currentUserId, storeId: currentStoreId, reason: 'outside-active-scope' });
     }
 
     // React state reflects instantly (fast interface response)
@@ -1015,8 +1018,12 @@ const App: React.FC = () => {
       return nextData;
     });
 
-    // Schedule debounced Firestore write isolated by active (userId, storeId)
-    saveQueueRef.current?.schedule({
+    // Schedule debounced Firestore write isolated by active (userId, storeId).
+    // A Promise só resolve 'saved' após a confirmação do setDoc.
+    if (!saveQueueRef.current) {
+      return Promise.resolve({ status: 'cancelled' as const, userId: currentUserId, storeId: currentStoreId, reason: 'no-save-queue' });
+    }
+    return saveQueueRef.current.schedule({
       userId: currentUserId,
       storeId: currentStoreId,
       state: newState,
@@ -1689,6 +1696,7 @@ const App: React.FC = () => {
           path="/loja/:storeId/*"
           element={
             <StoreRouteEntry
+              userId={activeUserId}
               stores={stores}
               storesData={storesData}
               storesLoaded={loadedStoresKeyRef.current === activeUserId}

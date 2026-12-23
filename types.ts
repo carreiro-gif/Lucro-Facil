@@ -211,6 +211,8 @@ export interface Expense {
   paid?: boolean;
   creditor?: string;
   tipo_patrimonio?: 'Física' | 'Jurídica';
+  /** Idempotência da importação (2B2): presente só em despesa importada; manual não tem. */
+  importId?: string;
   installment?: {
     current: number;
     total: number;

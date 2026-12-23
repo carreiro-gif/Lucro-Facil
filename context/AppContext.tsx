@@ -188,6 +188,8 @@ interface AppContextType extends GlobalState {
   updateExpenseAndFutureInstallments: (id: string, exp: Partial<Expense>) => void;
   deleteExpense: (id: string) => void;
   addExpenseWithInstallments: (baseExp: Omit<Expense, 'id' | 'installment'>, installments: number) => void;
+  beginStatePersistenceConfirmation: (expectedImportIds?: string[]) => { promise: Promise<StoreSaveResult>; cancel: () => void };
+  retryStatePersistence: () => Promise<StoreSaveResult>;
   
   addCategory: (cat: Category) => void;
   deleteCategory: (id: string) => void;
@@ -326,12 +328,28 @@ export function shouldEmitStatePersistence<T>(
   return !Object.is(previous.state, nextState);
 };
 
-export interface PendingStoreSaveTask<T> {
+export type StoreSaveResult =
+  | { status: 'saved'; userId: string; storeId: string }
+  | { status: 'failed'; userId: string; storeId: string; error: unknown }
+  | { status: 'cancelled'; userId: string | null; storeId: string | null; reason: string };
+
+interface StoreSaveWaiter {
+  resolve: (result: StoreSaveResult) => void;
+}
+
+interface StoreSaveJob<T> {
+  state: T;
+  waiters: StoreSaveWaiter[];
+}
+
+interface StoreSaveScope<T> {
   key: string;
   userId: string;
   storeId: string;
-  timer: ReturnType<typeof setTimeout>;
-  state: T;
+  timer: ReturnType<typeof setTimeout> | null;
+  pending: StoreSaveJob<T> | null;
+  ready: StoreSaveJob<T> | null;
+  running: boolean;
 }
 
 export interface StoreSaveQueueOptions<T> {
@@ -341,82 +359,207 @@ export interface StoreSaveQueueOptions<T> {
   onError?: (params: { userId: string; storeId: string; error: unknown }) => void;
 }
 
+/**
+ * Fila de persistência serializada por (usuário, loja).
+ * Cada solicitação devolve uma Promise que só resolve com sucesso quando o
+ * estado persistido inclui aquela alteração (ou uma mais recente coalescida),
+ * falha quando a gravação correspondente rejeita, ou cancelamento explícito
+ * quando a solicitação ainda não iniciada sai do escopo ativo. Gravação já
+ * iniciada permanece vinculada ao usuário/loja originais e nunca é
+ * sobrescrita por outra fora de ordem: no máximo uma gravação por escopo.
+ */
 export function createDebouncedStoreSaveQueue<T>(options: StoreSaveQueueOptions<T>) {
   const debounceMs = options.debounceMs ?? STORE_SAVE_DEBOUNCE_MS;
-  const pending = new Map<string, PendingStoreSaveTask<T>>();
+  const scopes = new Map<string, StoreSaveScope<T>>();
 
   const makeKey = (userId: string, storeId: string) => `${userId}::${storeId}`;
 
-  const cancelByKey = (key: string) => {
-    const task = pending.get(key);
-    if (task) {
-      clearTimeout(task.timer);
-      pending.delete(key);
+  const settle = (job: StoreSaveJob<T> | null, result: StoreSaveResult) => {
+    job?.waiters.forEach((waiter) => waiter.resolve(result));
+  };
+
+  const pump = async (scope: StoreSaveScope<T>): Promise<void> => {
+    if (scope.running) return;
+    scope.running = true;
+    try {
+      while (scope.ready) {
+        const job = scope.ready;
+        scope.ready = null;
+        try {
+          await options.persist({ userId: scope.userId, storeId: scope.storeId, state: job.state });
+          settle(job, { status: 'saved', userId: scope.userId, storeId: scope.storeId });
+        } catch (error) {
+          options.onError?.({ userId: scope.userId, storeId: scope.storeId, error });
+          settle(job, { status: 'failed', userId: scope.userId, storeId: scope.storeId, error });
+        }
+      }
+    } finally {
+      scope.running = false;
+      if (!scope.pending && !scope.ready) scopes.delete(scope.key);
     }
   };
 
-  const cancelAll = () => {
-    pending.forEach((task) => clearTimeout(task.timer));
-    pending.clear();
+  const cancelScope = (scope: StoreSaveScope<T>, reason: string) => {
+    if (scope.timer) clearTimeout(scope.timer);
+    scope.timer = null;
+    const result: StoreSaveResult = {
+      status: 'cancelled', userId: scope.userId, storeId: scope.storeId, reason,
+    };
+    settle(scope.pending, result);
+    settle(scope.ready, result);
+    scope.pending = null;
+    scope.ready = null;
+    if (!scope.running) scopes.delete(scope.key);
+  };
+
+  const schedule = (params: { userId: string | null; storeId: string | null; state: T }): Promise<StoreSaveResult> => {
+    const { userId, storeId, state } = params;
+    if (!isValidPersistenceScopeId(userId) || !isValidPersistenceScopeId(storeId)) {
+      return Promise.resolve({ status: 'cancelled', userId, storeId, reason: 'invalid-scope' });
+    }
+    const active = options.getActiveScope();
+    if (active.userId !== userId || active.storeId !== storeId) {
+      return Promise.resolve({ status: 'cancelled', userId, storeId, reason: 'outside-active-scope' });
+    }
+
+    const key = makeKey(userId, storeId);
+    let scope = scopes.get(key);
+    if (!scope) {
+      scope = { key, userId, storeId, timer: null, pending: null, ready: null, running: false };
+      scopes.set(key, scope);
+    }
+    const currentScope = scope;
+
+    return new Promise<StoreSaveResult>((resolve) => {
+      if (currentScope.pending) {
+        // Coalescência: o estado mais recente inclui as alterações anteriores.
+        currentScope.pending.state = state;
+        currentScope.pending.waiters.push({ resolve });
+      } else {
+        currentScope.pending = { state, waiters: [{ resolve }] };
+      }
+      if (currentScope.timer) clearTimeout(currentScope.timer);
+      currentScope.timer = setTimeout(() => {
+        currentScope.timer = null;
+        const job = currentScope.pending;
+        currentScope.pending = null;
+        if (!job) return;
+        const current = options.getActiveScope();
+        if (current.userId !== userId || current.storeId !== storeId) {
+          settle(job, { status: 'cancelled', userId, storeId, reason: 'scope-changed-before-save' });
+          if (!currentScope.running && !currentScope.ready) scopes.delete(key);
+          return;
+        }
+        if (currentScope.ready) {
+          currentScope.ready.state = job.state;
+          currentScope.ready.waiters.push(...job.waiters);
+        } else {
+          currentScope.ready = job;
+        }
+        void pump(currentScope);
+      }, debounceMs);
+    });
   };
 
   const cancelOutsideScope = (activeUserId: string | null, activeStoreId: string | null) => {
-    pending.forEach((task, key) => {
-      if (task.userId !== activeUserId || task.storeId !== activeStoreId) {
-        clearTimeout(task.timer);
-        pending.delete(key);
+    scopes.forEach((scope) => {
+      if (scope.userId !== activeUserId || scope.storeId !== activeStoreId) {
+        cancelScope(scope, 'scope-changed');
       }
     });
   };
 
-  const schedule = (params: { userId: string | null; storeId: string | null; state: T }): boolean => {
-    const { userId, storeId, state } = params;
-    if (!isValidPersistenceScopeId(userId) || !isValidPersistenceScopeId(storeId)) {
-      return false;
-    }
-
-    const active = options.getActiveScope();
-    if (active.userId !== userId || active.storeId !== storeId) {
-      return false;
-    }
-
-    const key = makeKey(userId, storeId);
-    cancelByKey(key);
-
-    const timer = setTimeout(async () => {
-      pending.delete(key);
-      // Revalida o escopo ativo no momento da execução para impedir gravação após troca de loja/usuário.
-      const current = options.getActiveScope();
-      if (current.userId !== userId || current.storeId !== storeId) {
-        return;
-      }
-      try {
-        await options.persist({ userId, storeId, state });
-      } catch (error) {
-        options.onError?.({ userId, storeId, error });
-      }
-    }, debounceMs);
-
-    pending.set(key, { key, userId, storeId, timer, state });
-    return true;
+  const cancelAll = () => {
+    scopes.forEach((scope) => cancelScope(scope, 'cancelled-all'));
   };
 
   return {
     schedule,
-    cancelStore: (userId: string, storeId: string) => cancelByKey(makeKey(userId, storeId)),
+    cancelStore: (userId: string, storeId: string) => {
+      const scope = scopes.get(makeKey(userId, storeId));
+      if (scope) cancelScope(scope, 'store-cancelled');
+    },
     cancelOutsideScope,
     cancelAll,
-    getPendingCount: () => pending.size,
-    hasPending: (userId: string, storeId: string) => pending.has(makeKey(userId, storeId)),
+    getPendingCount: () =>
+      [...scopes.values()].filter((scope) => scope.pending || scope.ready).length,
+    hasPending: (userId: string, storeId: string) => {
+      const scope = scopes.get(makeKey(userId, storeId));
+      return !!(scope && (scope.pending || scope.ready));
+    },
   };
 };
 
+export function snapshotContainsImportIds(state: unknown, importIds: string[]): boolean {
+  if (importIds.length === 0) return true;
+  const expenses = (state as { expenses?: Array<{ importId?: string }> } | null)?.expenses;
+  if (!Array.isArray(expenses)) return false;
+  const present = new Set(expenses.map((e) => e?.importId).filter(Boolean));
+  return importIds.every((id) => present.has(id));
+}
+
+interface ConfirmationWaiter {
+  userId: string;
+  storeId: string;
+  expectedImportIds: string[];
+  resolve: (result: StoreSaveResult) => void;
+  timer: ReturnType<typeof setTimeout> | null;
+  settled: boolean;
+}
+
+/**
+ * Associação confirmação -> snapshot: a promessa só recebe o resultado de uma
+ * emissão cujo snapshot contém TODOS os importIds solicitados. Emissão não
+ * relacionada não confirma; sem emissão correspondente dentro do prazo, a
+ * promessa resolve cancelada (retentativa segura via importId), nunca pendente.
+ */
+export function createPersistenceConfirmationRegistry(options?: { timeoutMs?: number }) {
+  const timeoutMs = options?.timeoutMs ?? 15000;
+  let waiters: ConfirmationWaiter[] = [];
+  const settle = (w: ConfirmationWaiter, result: StoreSaveResult) => {
+    if (w.settled) return;
+    w.settled = true;
+    if (w.timer) clearTimeout(w.timer);
+    waiters = waiters.filter((x) => x !== w);
+    w.resolve(result);
+  };
+  return {
+    begin(userId: string | null, storeId: string, expectedImportIds: string[] = []) {
+      if (!isValidPersistenceScopeId(userId)) {
+        return {
+          promise: Promise.resolve({ status: 'cancelled', userId, storeId, reason: 'invalid-scope' } as StoreSaveResult),
+          cancel: () => {},
+        };
+      }
+      let resolveFn: (r: StoreSaveResult) => void = () => {};
+      const promise = new Promise<StoreSaveResult>((resolve) => { resolveFn = resolve; });
+      const waiter: ConfirmationWaiter = { userId, storeId, expectedImportIds, resolve: resolveFn, timer: null, settled: false };
+      waiter.timer = setTimeout(() => settle(waiter, {
+        status: 'cancelled', userId, storeId, reason: 'confirmation-timeout-no-matching-emission',
+      }), timeoutMs);
+      waiters.push(waiter);
+      return { promise, cancel: () => settle(waiter, { status: 'cancelled', userId, storeId, reason: 'confirmation-cancelled' }) };
+    },
+    onEmission(userId: string | null, storeId: string, state: unknown, result: Promise<StoreSaveResult>) {
+      waiters
+        .filter((w) => w.userId === userId && w.storeId === storeId && snapshotContainsImportIds(state, w.expectedImportIds))
+        .forEach((w) => { void result.then((r) => settle(w, r)); });
+    },
+    cancelOutsideStore(activeUserId: string | null, activeStoreId: string) {
+      [...waiters].filter((w) => w.userId !== activeUserId || w.storeId !== activeStoreId)
+        .forEach((w) => settle(w, { status: 'cancelled', userId: w.userId, storeId: w.storeId, reason: 'scope-changed' }));
+    },
+    getPendingCount: () => waiters.length,
+  };
+}
+
 export const AppProvider: React.FC<{ 
   children: ReactNode; 
+  userId?: string | null;
   storeId: string;
   initialData?: GlobalState;
-  onStateChange?: (newState: GlobalState, sourceStoreId?: string) => void;
-}> = ({ children, storeId, initialData, onStateChange }) => {
+  onStateChange?: (newState: GlobalState, sourceStoreId?: string) => Promise<StoreSaveResult> | StoreSaveResult | void;
+}> = ({ children, userId = null, storeId, initialData, onStateChange }) => {
   
   const [state, setState] = useState<GlobalState>(() => {
     if (initialData) {
@@ -1009,27 +1152,50 @@ export const AppProvider: React.FC<{
     }
   }, [userIntegrationBrendi, syncIfoodSubscriptionAndCampaign]);
 
-  const onStateChangeRef = useRef<((newState: GlobalState, sourceStoreId?: string) => void) | undefined>(onStateChange);
+  const onStateChangeRef = useRef<((newState: GlobalState, sourceStoreId?: string) => Promise<StoreSaveResult> | StoreSaveResult | void) | undefined>(onStateChange);
   const lastObservedStateRef = useRef<PersistedStateSnapshot<GlobalState>>({
     storeId,
     state,
   });
+  const confirmationRegistryRef = useRef(createPersistenceConfirmationRegistry());
+  const latestStateRef = useRef(state);
+  latestStateRef.current = state;
+
+  // Registra interesse na próxima emissão de persistência. Deve ser chamado
+  // ANTES da alteração de estado que se quer confirmar (ex.: importação).
+  const beginStatePersistenceConfirmation = (expectedImportIds: string[] = []) =>
+    confirmationRegistryRef.current.begin(userId, storeId, expectedImportIds);
+
+  // Reemite o estado atual para nova tentativa após falha de persistência,
+  // sem alterar dados (o importId impede duplicidade na retentativa).
+  const retryStatePersistence = (): Promise<StoreSaveResult> => {
+    const result = onStateChangeRef.current?.(latestStateRef.current, storeId);
+    return Promise.resolve(
+      result ?? ({ status: 'cancelled', userId: null, storeId, reason: 'no-persistence-handler' } as StoreSaveResult)
+    );
+  };
 
   useEffect(() => {
     onStateChangeRef.current = onStateChange;
   }, [onStateChange]);
 
   useEffect(() => {
+    confirmationRegistryRef.current.cancelOutsideStore(userId, storeId);
     if (!shouldEmitStatePersistence(lastObservedStateRef.current, storeId, state)) {
       if (isValidPersistenceScopeId(storeId) && lastObservedStateRef.current.storeId !== storeId) {
         lastObservedStateRef.current = { storeId, state };
+        confirmationRegistryRef.current.cancelOutsideStore(userId, storeId);
       }
       return;
     }
 
     lastObservedStateRef.current = { storeId, state };
-    onStateChangeRef.current?.(state, storeId);
-  }, [state, storeId]);
+    const result = onStateChangeRef.current?.(state, storeId);
+    const promise = Promise.resolve(
+      result ?? ({ status: 'cancelled', userId: null, storeId, reason: 'no-persistence-handler' } as StoreSaveResult)
+    );
+    confirmationRegistryRef.current.onEmission(userId, storeId, state, promise);
+  }, [state, storeId, userId]);
 
   // --- ACTIONS ---
 
@@ -1465,7 +1631,12 @@ export const AppProvider: React.FC<{
     const finalBaseExp = { ...baseExp, tipo_patrimonio: finalTipo };
 
     if (installments <= 1) {
-      addExpense({ ...finalBaseExp, id: Math.random().toString(36).substr(2, 9) });
+      // Idempotência da importação (2B2): importId já gravado não duplica,
+      // mesmo após resposta perdida/recarregamento. Checagem dentro do
+      // atualizador de estado: tentativas simultâneas rodam em sequência.
+      setState(s => (finalBaseExp.importId && s.expenses.some(e => e.importId === finalBaseExp.importId))
+        ? s
+        : { ...s, expenses: [...s.expenses, { ...finalBaseExp, id: Math.random().toString(36).substr(2, 9) }] });
       return;
     }
     const newExpenses: Expense[] = [];
@@ -3101,6 +3272,7 @@ export const AppProvider: React.FC<{
       setComboCategories, addComboCategory, renameComboCategory, deleteComboCategory, reorderComboCategory,
       updateDefaultMargins,
       addExpense, updateExpense, updateExpenseAndFutureInstallments, deleteExpense, addExpenseWithInstallments,
+      beginStatePersistenceConfirmation, retryStatePersistence,
       addCategory, deleteCategory,
       addSupplier, deleteSupplier,
       updateCfi, updatePlatformConfig, updateMonthlyRevenue, updateStoreInfo,
