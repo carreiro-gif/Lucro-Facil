@@ -341,6 +341,7 @@ test('Transaction contention triggers retry safely without repeating OAuth/order
         return new Response(
           JSON.stringify({
             id: 'ord_tx_retry',
+            merchantId: 'store-uuid-12345',
             status: 'CONFIRMED',
             eventVersion: 2,
             items: [{ id: 'it-1', name: 'X-Burger', quantity: 1, unitPrice: 30, totalPrice: 30 }],

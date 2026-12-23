@@ -15,6 +15,8 @@ import {
   resolveSafeAppOrigin,
   validateChatInput,
   validatePlanAndCycle,
+  decideBrendiWebhookAuth,
+  isFetchedOrderMatch,
   verifyBrendiWebhookSecret,
   verifyStoneEventWithPagarmeApi,
   verifyStoneSignatureOrSecret,
@@ -946,4 +948,26 @@ test('Secret hygiene, Vite define cleanup & authenticated Xande callers: zero cl
     assert.match(code, /Bearer \$\{idToken\}/, `${callerPath} must send Authorization: Bearer token`);
     assert.doesNotMatch(code, /@google\/genai/, `${callerPath} must not import @google/genai on client`);
   }
+});
+
+
+test('Brendi webhook auth decision: secret, verified orderURL, reject', () => {
+  assert.equal(decideBrendiWebhookAuth('s3cret', 's3cret', false), 'secret');
+  assert.equal(decideBrendiWebhookAuth('s3cret', 'wrong', true), 'reject');
+  assert.equal(decideBrendiWebhookAuth('s3cret', '', true), 'verified_order_url');
+  assert.equal(decideBrendiWebhookAuth('s3cret', '', false), 'reject');
+  assert.equal(decideBrendiWebhookAuth('', '', false), 'reject');
+});
+
+
+test('Fetched order match: strict merchant and order id required', () => {
+  assert.equal(isFetchedOrderMatch('loja-1', 'loja-1', 'ped-9', 'ped-9'), true);
+  assert.equal(isFetchedOrderMatch('', 'loja-1', 'ped-9', 'ped-9'), false);
+  assert.equal(isFetchedOrderMatch(null, 'loja-1', 'ped-9', 'ped-9'), false);
+  assert.equal(isFetchedOrderMatch(undefined, 'loja-1', 'ped-9', 'ped-9'), false);
+  assert.equal(isFetchedOrderMatch('outra-loja', 'loja-1', 'ped-9', 'ped-9'), false);
+  assert.equal(isFetchedOrderMatch('loja-1', 'loja-1', '', 'ped-9'), false);
+  assert.equal(isFetchedOrderMatch('loja-1', 'loja-1', null, 'ped-9'), false);
+  assert.equal(isFetchedOrderMatch('loja-1', 'loja-1', undefined, 'ped-9'), false);
+  assert.equal(isFetchedOrderMatch('loja-1', 'loja-1', 'ped-8', 'ped-9'), false);
 });

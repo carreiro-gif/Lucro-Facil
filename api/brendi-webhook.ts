@@ -1,11 +1,13 @@
 import type { Firestore } from "firebase-admin/firestore";
-import { getAdminDb } from "./firebaseAdmin";
+import { getAdminDb } from "./firebaseAdmin.js";
 import {
   DEFAULT_ADMIN_EMAIL,
   isOriginAllowed,
   isValidBrendiOrderUrl,
-  verifyBrendiWebhookSecret,
-} from "./security";
+  decideBrendiWebhookAuth,
+  verifyBrendiSignature,
+  isFetchedOrderMatch,
+} from "./security.js";
 import type {
   BrendiDataIntegrity,
   BrendiOrderItem,
@@ -17,7 +19,7 @@ import type {
   BrendiSettlementStatus,
   FeeDetail,
   PaymentDetail,
-} from "../types";
+} from "../types.js";
 
 // Known Brendi & Marketplace identifiers
 const IFOOD_MERCHANT_ID = "6ed5af29-ea4c-4282-9d22-171d9ccb8fe6";
@@ -299,7 +301,7 @@ async function getBrendiAccessToken(
   fetchFn: typeof fetch = fetch
 ): Promise<string | null> {
   if (!clientId || !clientSecret) return null;
-  const cacheKey = `${clientId}:${clientSecret}`;
+  const cacheKey = clientId;
   const now = Date.now();
   if (brendiTokenCache[cacheKey] && brendiTokenCache[cacheKey].expiresAt > now + 60000) {
     return brendiTokenCache[cacheKey].token;
@@ -308,6 +310,8 @@ async function getBrendiAccessToken(
   try {
     const res = await fetchFn("https://api.brendi.com.br/oauth/token", {
       method: "POST",
+      redirect: "error",
+      signal: AbortSignal.timeout(8000),
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({
         client_id: clientId.trim(),
@@ -344,6 +348,8 @@ async function fetchBrendiOrderDetails(
   if (!isValidBrendiOrderUrl(orderUrl) || !token) return null;
   try {
     const res = await fetchFn(orderUrl, {
+      redirect: "error",
+      signal: AbortSignal.timeout(8000),
       headers: {
         Authorization: `Bearer ${token}`,
         Accept: "application/json",
@@ -1929,7 +1935,12 @@ export async function handleBrendiWebhook(req: any, res: any, deps?: BrendiWebho
       (req.headers["authorization"] ? String(req.headers["authorization"]).replace(/^Bearer\s+/i, "") : "")
     ).trim();
 
-    if (!verifyBrendiWebhookSecret(expectedSecret, incomingSecret)) {
+    const signature = String(req.headers["x-app-signature"] || "");
+    const signatureValid = signature ? verifyBrendiSignature(signature, req.rawBody ?? JSON.stringify(payload), process.env.BRENDI_CLIENT_SECRET || "") : false;
+    const authDecision = signature
+      ? (signatureValid ? "secret" : "reject")
+      : decideBrendiWebhookAuth(expectedSecret, incomingSecret, isValidBrendiOrderUrl(payload.orderURL));
+    if (authDecision === "reject") {
       console.warn(`[BRENDI-WEBHOOK] Autenticação falhou para a loja ${merchantId}.`);
       return res.status(401).json({ error: "Credencial do webhook inválida ou ausente." });
     }
@@ -1942,7 +1953,7 @@ export async function handleBrendiWebhook(req: any, res: any, deps?: BrendiWebho
     let lastEnrichmentStatus: string | undefined = undefined;
 
     // Fetch full order details OUTSIDE Firestore transaction so retries never repeat HTTP calls
-    if (payload.orderURL && items.length === 0 && isValidBrendiOrderUrl(payload.orderURL)) {
+    if (payload.orderURL && (items.length === 0 || authDecision === "verified_order_url") && isValidBrendiOrderUrl(payload.orderURL)) {
       const oauthCreds = resolveBrendiOAuthCredentials();
       if (!oauthCreds) {
         lastEnrichmentStatus = "oauth_not_configured";
@@ -1951,7 +1962,9 @@ export async function handleBrendiWebhook(req: any, res: any, deps?: BrendiWebho
         const token = await getBrendiAccessToken(oauthCreds.clientId, oauthCreds.clientSecret, deps?.fetchFn);
         if (token) {
           const fullOrder = await fetchBrendiOrderDetails(payload.orderURL, token, deps?.fetchFn);
-          if (fullOrder) {
+          const fetchedMerchant = extractMerchantId(fullOrder);
+          const fetchedOrderId = String(fullOrder?.id || fullOrder?.orderId || fullOrder?.order?.id || "");
+          if (fullOrder && isFetchedOrderMatch(fetchedMerchant, merchantId, fetchedOrderId, orderId)) {
             workingPayload = { ...payload, ...fullOrder, order: fullOrder };
             items = extractItems(workingPayload);
             totalInfo = extractTotalWithSource(workingPayload, items);
@@ -1963,6 +1976,11 @@ export async function handleBrendiWebhook(req: any, res: any, deps?: BrendiWebho
           lastEnrichmentStatus = "oauth_token_failed";
         }
       }
+    }
+
+    if (authDecision === "verified_order_url" && lastEnrichmentStatus !== "enriched" && lastEnrichmentStatus !== "enriched_empty_items") {
+      console.warn(`[BRENDI-WEBHOOK] Evento sem segredo não comprovado via orderURL para a loja ${merchantId}: ${lastEnrichmentStatus || "sem_enriquecimento"}.`);
+      return res.status(401).json({ error: "Evento não comprovado." });
     }
 
     const nowMs = Date.now();

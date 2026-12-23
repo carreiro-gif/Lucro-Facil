@@ -1,7 +1,7 @@
 import express, { type Request, type Response, type NextFunction } from "express";
 import path from "path";
 import { GoogleGenAI } from "@google/genai";
-import { getAdminDb, hasExplicitAdminCredentials, verifyBearerToken, type VerifiedCaller } from "./firebaseAdmin";
+import { getAdminDb, hasExplicitAdminCredentials, verifyBearerToken, type VerifiedCaller } from "./firebaseAdmin.js";
 import {
   DEFAULT_ADMIN_EMAIL,
   SlidingWindowRateLimiter,
@@ -15,8 +15,8 @@ import {
   validatePlanAndCycle,
   verifyStoneEventWithPagarmeApi,
   verifyStoneSignatureOrSecret,
-} from "./security";
-import brendiWebhookHandler from "./brendi-webhook";
+} from "./security.js";
+import brendiWebhookHandler from "./brendi-webhook.js";
 
 interface AuthenticatedRequest extends Request {
   authUser?: VerifiedCaller;

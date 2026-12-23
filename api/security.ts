@@ -2,7 +2,7 @@ import crypto from "crypto";
 import {
   evaluateSubscriptionStateDetailed,
   parseFlexibleSubscriptionDateMs,
-} from "../utils/subscriptionDates";
+} from "../utils/subscriptionDates.js";
 
 export const DEFAULT_ADMIN_EMAIL = "espacocarreiro@gmail.com";
 export const DEFAULT_CANONICAL_APP_URL = "https://app-cardapioblindado.vercel.app";
@@ -1025,6 +1025,25 @@ export function verifyBrendiWebhookSecret(expectedSecret: string, incomingSecret
   return timingSafeEqualStrings(expected, incoming);
 }
 
+export function verifyBrendiSignature(signature: string, rawBody: Buffer | string, clientSecret: string): boolean {
+  const provided = signature.replace(/^sha256=/i, "").trim().toLowerCase();
+  if (!provided || !clientSecret.trim()) return false;
+  const bodyBuf = Buffer.isBuffer(rawBody) ? rawBody : Buffer.from(rawBody || "", "utf8");
+  const expected = crypto.createHmac("sha256", clientSecret.trim()).update(bodyBuf).digest("hex").toLowerCase();
+  return timingSafeEqualStrings(provided, expected);
+}
+
+export type BrendiWebhookAuthDecision = "secret" | "verified_order_url" | "reject";
+export function decideBrendiWebhookAuth(expectedSecret: string, incomingSecret: string, hasValidOrderUrl: boolean): BrendiWebhookAuthDecision {
+  if (incomingSecret.trim()) {
+    return verifyBrendiWebhookSecret(expectedSecret, incomingSecret) ? "secret" : "reject";
+  }
+  // Brendi may not send a secret header. Absence is never enough by itself:
+  // caller must prove the event by fetching the order from a valid Brendi URL
+  // with OAuth credentials before anything is saved.
+  return hasValidOrderUrl ? "verified_order_url" : "reject";
+}
+
 export function isValidBrendiOrderUrl(rawUrl: unknown): boolean {
   if (typeof rawUrl !== "string" || !rawUrl.trim()) return false;
   try {
@@ -1059,4 +1078,11 @@ export function computeEffectiveSubscriptionState(profile: {
     effectiveStatus: detailed.effectiveStatus,
     isAccessActive: detailed.isAccessActive,
   };
+}
+
+export function isFetchedOrderMatch(fetchedMerchant: unknown, merchantId: string, fetchedOrderId: unknown, orderId: string): boolean {
+  const merchant = typeof fetchedMerchant === "string" ? fetchedMerchant.trim() : "";
+  const fetchedId = typeof fetchedOrderId === "string" ? fetchedOrderId.trim() : "";
+  if (!merchant || !fetchedId || !merchantId || !orderId) return false;
+  return merchant === merchantId && fetchedId.replace(/[^a-zA-Z0-9_\-]/g, "_") === orderId;
 }
