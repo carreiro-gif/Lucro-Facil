@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
-import { CARDAPIO_BLINDADO_MASCOTE } from '../assets/brandImages';
+import { CARDAPIO_BLINDADO_LOGO } from '../assets/brandImages';
 import { resolveEffectiveTrialEndMs } from '../utils/subscriptionDates';
 import { 
   LayoutDashboard, 
@@ -358,33 +358,36 @@ const Sidebar: React.FC<SidebarProps> = ({
       <div
         className={`sidebar-v2-modern w-64 bg-white border-r border-[#E2EBF0] text-[#0F172A] h-full flex flex-col fixed md:relative left-0 top-0 z-40 transition-transform duration-200 md:translate-x-0 ${isOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'} shadow-[1px_0_3px_rgba(15,23,42,0.03)] font-sans shrink-0 overflow-hidden`}
       >
-        <div className="relative z-10 px-5 py-4 border-b border-[#E2EBF0] flex items-center justify-between gap-2 shrink-0 bg-white">
-          <div className="flex items-center gap-3 min-w-0 flex-1">
-            <img src={CARDAPIO_BLINDADO_MASCOTE} alt="Mascote cofre do Cardápio Blindado" className="w-14 h-14 rounded-2xl object-cover shrink-0 shadow-md" />
-            <div className="flex-1 min-w-0">
-              <p className="text-base font-black text-[#0B3D2A] leading-tight">Cardápio Blindado</p>
-              <h1 className="text-xs font-semibold text-[#475569] truncate leading-tight mt-0.5 flex items-center gap-1.5">
-                {storeInfo.logo ? <img src={storeInfo.logo} alt="" className="w-4 h-4 rounded object-cover shrink-0" /> : null}
-                <span className="truncate">{storeInfo.name}</span>
-              </h1>
-              <button title="Abrir as configurações da loja (nome, logo e dados)"
-                onClick={openSettings}
-                className="text-[11px] text-[#64748B] hover:text-[#2563EB] flex items-center gap-1 transition-colors mt-0.5 font-semibold truncate cursor-pointer"
+        <div className="relative z-10 border-b border-[#E2EBF0] shrink-0 bg-white">
+          <div className="relative bg-[#062A7A] px-3 pt-3 pb-2">
+            <img
+              src={CARDAPIO_BLINDADO_LOGO}
+              alt="Cardápio Blindado — Preço certo. Lucro blindado."
+              className="w-full h-48 object-contain"
+            />
+            {onClose && (
+              <button
+                onClick={onClose}
+                aria-label="Fechar menu"
+                className="md:hidden absolute top-2 right-2 w-9 h-9 rounded-lg bg-white/90 hover:bg-white text-[#64748B] hover:text-[#0F172A] flex items-center justify-center cursor-pointer shadow-sm"
+                title="Fechar menu"
               >
-                <Settings size={11} className="shrink-0" /> Configurar
+                <X size={18} />
               </button>
-            </div>
+            )}
           </div>
-          {onClose && (
-            <button
-              onClick={onClose}
-              aria-label="Fechar menu"
-              className="md:hidden w-9 h-9 rounded-lg hover:bg-[#F1F5F9] text-[#64748B] hover:text-[#0F172A] flex items-center justify-center cursor-pointer"
-              title="Fechar menu"
+          <div className="px-5 py-3 min-w-0">
+            <h1 className="text-sm font-bold text-[#0F172A] truncate leading-tight flex items-center gap-2">
+              {storeInfo.logo ? <img src={storeInfo.logo} alt="" className="w-5 h-5 rounded object-cover shrink-0" /> : null}
+              <span className="truncate">{storeInfo.name}</span>
+            </h1>
+            <button title="Abrir as configurações da loja (nome, logo e dados)"
+              onClick={openSettings}
+              className="text-xs text-[#64748B] hover:text-[#2563EB] flex items-center gap-1.5 transition-colors mt-1 font-semibold truncate cursor-pointer"
             >
-              <X size={18} />
+              <Settings size={13} className="shrink-0" /> Configurar
             </button>
-          )}
+          </div>
         </div>
 
         <nav className="relative z-10 flex-1 px-3 py-5 space-y-5 overflow-y-auto sidebar-v2-modern-scroll">
