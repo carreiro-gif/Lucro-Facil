@@ -4,6 +4,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { DollarSign, Target, Dna, UtensilsCrossed, Settings, Receipt, Beef, AlertTriangle, CheckCircle, TrendingUp, TrendingDown, ChevronRight, ChevronLeft, Calendar, Zap, Trophy, Radio, Clock, ShoppingBag, Store, RefreshCw, ArrowRight } from 'lucide-react';
 import { formatPercent } from '../constants';
 import { TrialBlindagemWidget } from '../components/TrialBlindagemWidget';
+import GuidedJourney from '../components/GuidedJourney';
 import { BrendiLogo, IFoodLogo, Food99Logo, KeetaLogo } from '../components/PlatformLogos';
 import { isCorruptedBrendiImportTransaction } from '../utils/brendiReportParser';
 import { calculateRealSalesPeriodCmv } from '../services/realSalesCmvService';
@@ -370,6 +371,7 @@ const Dashboard: React.FC = () => {
     <div className="w-full space-y-6 animate-fade-in pb-20">
       {/* 14-Day Gamified Discovery Experience Widget for Trial Users */}
       <TrialBlindagemWidget onNavigateTab={navigateTo} />
+      <GuidedJourney onNavigateTab={navigateTo} />
 
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
