@@ -1,3 +1,4 @@
+@import url("https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap");
 @import "tailwindcss";
 
 /*
@@ -10,7 +11,7 @@
 @theme {
   /* Tipografia */
   --font-sans: "Inter", "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-display: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Baloo 2", "Plus Jakarta Sans", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 
   /* Paleta Oficial — Fundação Visual Clara */
   --color-canvas: #93D7B4;
@@ -115,6 +116,34 @@ html, body {
   .currency-value {
     font-variant-numeric: tabular-nums;
   }
+}
+
+/*
+ * Fonte única de títulos do Cardápio Blindado (Baloo 2: forte e arredondada).
+ * Regras fora de camada vencem as utilidades do Tailwind, então todo título
+ * de página e de cartão usa a mesma fonte mesmo quando a tela antiga pede
+ * outra (font-sans) ou aperta as letras (tracking-tight). O texto comum,
+ * tabelas e campos continuam na fonte de leitura.
+ */
+h1, h2, h3 {
+  font-family: var(--font-display);
+  letter-spacing: 0;
+}
+
+h4, h5, h6 {
+  font-family: var(--font-display);
+}
+
+/* Títulos grandes escritos em div/span/p (sem etiqueta de título) */
+:is(div, span, p):is([class~="text-2xl"], [class~="text-3xl"], [class~="text-4xl"]):is([class~="font-bold"], [class~="font-extrabold"], [class~="font-black"]):not([class~="font-mono"]) {
+  font-family: var(--font-display);
+  letter-spacing: 0;
+}
+
+/* Itens do menu lateral na mesma fonte dos títulos */
+.sidebar-v2-modern-scroll button {
+  font-family: var(--font-display);
+  font-weight: 600;
 }
 
 /* Garante altura mínima para gráficos Recharts */
