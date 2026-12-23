@@ -1,7 +1,8 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
-import { Target, Anchor, Plus, Calculator, Zap, AlertTriangle, ArrowRight, Tag, HelpCircle, Copy, Check, TrendingUp, TrendingDown, Edit3 } from 'lucide-react';
+import { Target, Info, Anchor, Plus, Calculator, Zap, AlertTriangle, ArrowRight, Tag, HelpCircle, Copy, Check, TrendingUp, TrendingDown, Edit3 } from 'lucide-react';
 import { Product, ProductIngredient } from '../types';
+import { buildMenuMap, QUADRANTS, QuadrantId } from '../utils/menuMap';
 
 const formatMoney = (val: number) => `R$ ${val.toFixed(2).replace('.', ',')}`;
 
@@ -67,6 +68,18 @@ const SmartOffers: React.FC = () => {
   // We should recalculate visually, or automatically? Prompt says: "Deve haver um botão chamado Calcular Régua da Casa que soma automaticamente..."
   
   const currentRegua = reguaDaCasa ?? (topSellers.length > 0 ? topSellers.reduce((a, b) => a + getProductMargin(b), 0) / topSellers.length : 0);
+
+  // Raio-X do Cardápio: popularidade real x lucro
+  const salesQtyByProduct = useMemo(() => {
+    const vols: Record<string, number> = {};
+    salesTransactions.forEach(t => { vols[t.productId] = (vols[t.productId] || 0) + t.qty; });
+    return vols;
+  }, [salesTransactions]);
+  const menuMap = useMemo(() => buildMenuMap(
+    products.map(p => ({ id: p.id, name: p.name, marginPercent: getProductMargin(p), isTopSeller: p.isTopSeller, isSlowMover: p.isSlowMover })),
+    salesQtyByProduct, currentRegua,
+  ), [products, salesQtyByProduct, currentRegua, cfi.profitMargin]);
+  const semDado = menuMap.items.filter(i => i.quadrant === null);
 
   const fatProducts = products.filter(p => getProductMargin(p) > currentRegua && currentRegua > 0);
   const thinProducts = products.filter(p => getProductMargin(p) < currentRegua && currentRegua > 0);
@@ -213,6 +226,63 @@ const SmartOffers: React.FC = () => {
           </div>
         </div>
       </div>
+
+
+      {/* Raio-X do Cardápio (quadrantes popularidade x lucro) + Ofertas */}
+      <section id="section-mapa" className="space-y-4">
+        <div className="border-b border-gray-200 dark:border-gray-800 pb-4">
+          <h2 className="text-xl font-extrabold text-gray-900 dark:text-white uppercase tracking-tight flex items-center gap-2">
+            <Target className="text-brand-yellow" /> Raio-X do Cardápio
+            <span className="relative group inline-flex" title="Cruzamento entre volume de vendas e margem de lucro dos seus produtos.">
+              <Info size={16} className="text-gray-400 cursor-help" />
+              <span className="pointer-events-none absolute left-1/2 top-full z-20 mt-2 hidden w-64 -translate-x-1/2 rounded-xl bg-gray-900 px-3 py-2 text-xs font-normal normal-case tracking-normal text-white shadow-lg group-hover:block">Cruzamento entre volume de vendas e margem de lucro dos seus produtos.</span>
+            </span>
+          </h2>
+          <p className="text-xs text-gray-500 mt-1" title="Cada produto cai em um dos 4 grupos conforme quanto vende e quanto lucra">
+            Cada produto aparece no grupo dele: de um lado quem vende bem, do outro quem vende pouco; em cima quem lucra bem, embaixo quem lucra pouco.
+            {hasSalesData ? ' A popularidade vem das suas vendas importadas.' : ' Sem vendas importadas, usamos sua marcação de Campeões e Parados abaixo.'}
+          </p>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {(['tesouros','estrelas','peso','puxa-publico'] as QuadrantId[]).map(q => {
+            const info = QUADRANTS[q];
+            const list = menuMap.items.filter(i => i.quadrant === q);
+            const colors: Record<QuadrantId,string> = {
+              estrelas: 'bg-emerald-50 border-emerald-200',
+              'puxa-publico': 'bg-amber-50 border-amber-200',
+              tesouros: 'bg-sky-50 border-sky-200',
+              peso: 'bg-rose-50 border-rose-200',
+            };
+            return (
+              <div key={q} className={`relative rounded-2xl border p-5 ${colors[q]}`}>
+                <span className="absolute right-4 top-4 group inline-flex" title={info.tooltip}>
+                  <button type="button" aria-label={`Detalhes: ${info.title}`} className="text-gray-400 hover:text-gray-700 cursor-help"><Info size={16} /></button>
+                  <span className="pointer-events-none absolute right-0 top-full z-20 mt-2 hidden w-72 rounded-xl bg-gray-900 px-3 py-2 text-xs font-normal leading-relaxed text-white shadow-lg group-hover:block">{info.tooltip}</span>
+                </span>
+                <h3 className="font-extrabold text-gray-900 pr-6">{info.title} <span className="text-xs font-bold text-gray-500">({list.length})</span></h3>
+                <p className="text-xs text-gray-600 mt-1">{info.subtitle}</p>
+                <div className="flex flex-wrap gap-2 mt-3">
+                  {list.length === 0 && <span className="text-xs text-gray-400">Nenhum produto aqui.</span>}
+                  {list.map(i => (
+                    <button key={i.id}
+                      title={`${i.name}: ${i.qtySold !== null ? `vendeu ${i.qtySold} un. nas vendas importadas` : 'popularidade marcada por você'} · lucro ${i.marginPercent}%. Clique para montar oferta com ele.`}
+                      onClick={() => { setOfferProduct1Id(i.id); document.getElementById('section-ofertas')?.scrollIntoView({ behavior: 'smooth' }); }}
+                      className="px-3 py-1.5 bg-white border border-gray-200 rounded-full text-xs font-bold text-gray-800 shadow-sm hover:border-brand-yellow transition">
+                      {i.name} <span className="text-gray-400 font-semibold">{i.marginPercent}%</span>
+                    </button>
+                  ))}
+                </div>
+                <p className="text-xs font-extrabold tracking-wide text-gray-800 mt-4 pt-3 border-t border-black/10" title="O que fazer com os produtos deste grupo">{info.action}</p>
+              </div>
+            );
+          })}
+        </div>
+        {semDado.length > 0 && (
+          <p className="text-xs text-gray-500 bg-gray-50 border border-gray-200 rounded-xl p-3" title="Estes produtos não têm dado de venda nem marcação, por isso ficam fora do mapa">
+            Fora do mapa por falta de dado ({semDado.length}): {semDado.map(i => i.name).join(', ')}. Importe as vendas em "Integrar Vendas" ou marque Campeões e Parados abaixo — o sistema não inventa venda.
+          </p>
+        )}
+      </section>
 
       {/* Section 1: As 4 Listas do Cardápio */}
       <section id="section-listas" className="space-y-6">

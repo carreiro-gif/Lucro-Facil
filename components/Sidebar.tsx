@@ -126,7 +126,7 @@ const MENU_ITEM_MAP: Record<string, { label: string; icon: React.ComponentType<{
   integrations: { label: 'Integrações', icon: Plug },
   'store-settings': { label: 'Configurações da Loja', icon: Settings },
   'buffet-simulator': { label: 'Buffet', icon: UtensilsCrossed },
-  'smart-offers': { label: 'Ofertas Inteligentes', icon: Zap },
+  'smart-offers': { label: 'Raio-X do Cardápio', icon: Zap },
   'smart-simulator': { label: 'Simulador Inteligente', icon: Percent },
   pricing: { label: 'Precificação', icon: Calculator },
   calculator: { label: 'Calculadora', icon: Calculator },
