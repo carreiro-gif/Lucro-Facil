@@ -61,7 +61,7 @@ const StoreLogoBadge: React.FC<{ store: StoreInfo }> = ({ store }) => {
   const showImage = Boolean(store.logo) && !imgError;
 
   return (
-    <div className="w-12 h-12 rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] flex items-center justify-center overflow-hidden shrink-0">
+    <div className="w-16 h-16 rounded-2xl bg-[#ECFDF5] border-2 border-[#A7F3D0] shadow-sm flex items-center justify-center overflow-hidden shrink-0">
       {showImage ? (
         <img
           src={store.logo}
@@ -71,7 +71,7 @@ const StoreLogoBadge: React.FC<{ store: StoreInfo }> = ({ store }) => {
           className="w-full h-full object-cover"
         />
       ) : (
-        <span className="text-sm font-bold text-[#2563EB] tracking-wide">
+        <span className="text-lg font-black text-[#047857] tracking-wide">
           {getStoreInitials(store.name)}
         </span>
       )}
@@ -229,19 +229,19 @@ const StoreList: React.FC<StoreListProps> = ({
   };
 
   return (
-    <div className="min-h-screen w-full flex flex-col bg-[#93D7B4] text-[#0F172A] relative overflow-x-hidden">
+    <div className="min-h-screen w-full flex flex-col bg-[radial-gradient(ellipse_at_top,#34D399_0%,#10B981_45%,#047857_100%)] text-[#0F172A] relative overflow-x-hidden">
       {/* Cabeçalho principal */}
-      <header className="relative z-10 w-full border-b border-[#E2EBF0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
+      <header className="relative z-10 w-full bg-transparent">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center min-w-0 shrink-0">
-            <img src={CARDAPIO_BLINDADO_LOGO} alt="Cardápio Blindado — Preço certo. Lucro blindado." className="h-16 sm:h-[4.5rem] w-auto rounded-2xl object-cover shrink-0 shadow-md" />
+            <span className="text-white/90 text-xs font-bold tracking-widest uppercase">Ambiente multi-lojas</span>
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             {userEmail && (
-              <div className="hidden sm:flex items-center gap-2 text-xs text-[#475569] min-w-0 pr-3 border-r border-[#E2EBF0]">
+              <div className="hidden sm:flex items-center gap-2 text-xs text-white min-w-0 pr-3 border-r border-white/30">
                 {userRoleLabel && (
-                  <span className="font-semibold text-[#2563EB] whitespace-nowrap shrink-0">
+                  <span className="font-bold text-[#FDE68A] whitespace-nowrap shrink-0">
                     {userRoleLabel}
                   </span>
                 )}
@@ -260,7 +260,7 @@ const StoreList: React.FC<StoreListProps> = ({
               <button title="Sair da sua conta neste aparelho"
                 type="button"
                 onClick={onSignOut}
-                className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-[10px] border border-[#E2EBF0] bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#475569] hover:text-[#0F172A] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/30"
+                className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-[10px] border border-white/40 bg-white/15 hover:bg-white/25 text-xs font-semibold text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/30"
               >
                 <LogOut size={14} />
                 <span>Sair</span>
@@ -271,21 +271,22 @@ const StoreList: React.FC<StoreListProps> = ({
       </header>
 
       {/* Conteúdo central */}
-      <main className="relative z-10 flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12 flex flex-col">
+      <main className="relative z-10 flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-14 pt-2 sm:pt-4 flex flex-col">
+        <div className="flex flex-col items-center text-center mb-8">
+          <img src={CARDAPIO_BLINDADO_LOGO} alt="Cardápio Blindado — Preço certo. Lucro blindado." className="w-56 sm:w-72 lg:w-80 h-auto rounded-[2rem] shadow-2xl ring-4 ring-white/30" />
+        </div>
         {/* Bloco de título e ações secundárias */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-9">
-          <div className="space-y-2 max-w-2xl">
-            <p className="text-xs font-semibold text-[#2563EB]">
-              Ambiente multi-lojas
-            </p>
-            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-[#0F172A] [text-wrap:balance]">
+        <div className="flex flex-col items-center text-center gap-5 mb-9">
+          <div className="space-y-2 max-w-3xl flex flex-col items-center">
+            
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white drop-shadow [text-wrap:balance]">
               Selecione uma loja para começar
             </h1>
-            <p className="text-sm sm:text-base text-[#475569] leading-relaxed">
+            <p className="text-sm sm:text-base text-emerald-50 leading-relaxed">
               Cada loja mantém seu próprio Cardápio Central, fichas técnicas, custos, preços por canal e indicadores financeiros isolados.
             </p>
             {viewState === 'ready' && (
-              <p className="text-xs text-[#64748B] pt-1 tabular-nums">
+              <p className="text-xs text-emerald-100 pt-1 tabular-nums">
                 {stores.length} {stores.length === 1 ? 'loja disponível' : 'lojas disponíveis'}
                 {userEmail && (
                   <span className="sm:hidden">
@@ -325,7 +326,7 @@ const StoreList: React.FC<StoreListProps> = ({
         {viewState === 'loading' && (
           <div
             data-testid="store-list-loading"
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"
+            className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5 w-full"
             aria-busy="true"
             aria-label="Carregando lojas"
           >
@@ -410,7 +411,7 @@ const StoreList: React.FC<StoreListProps> = ({
         {viewState === 'ready' && (
           <div
             data-testid="store-list-grid"
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"
+            className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5 w-full"
           >
             {stores.map((store) => {
               const isRecent =
@@ -427,7 +428,7 @@ const StoreList: React.FC<StoreListProps> = ({
                       onSelectStore(store.id);
                     }
                   }}
-                  className={`bg-white rounded-2xl p-6 flex flex-col justify-between gap-6 text-left transition-all duration-150 cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/30 ${
+                  className={`bg-white rounded-3xl p-6 flex flex-col justify-between gap-6 hover:-translate-y-1 text-left transition-all duration-150 cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/30 ${
                     isRecent
                       ? 'border border-[#2563EB]/60 shadow-[0_4px_16px_rgba(37,99,235,0.10)]'
                       : 'border border-[#E2EBF0] hover:border-[#93C5FD] shadow-[0_1px_2px_rgba(15,23,42,0.04),0_4px_12px_rgba(15,23,42,0.03)] hover:shadow-[0_4px_16px_rgba(15,23,42,0.08)]'
@@ -497,7 +498,7 @@ const StoreList: React.FC<StoreListProps> = ({
             <button title="Cadastrar uma nova loja, com dados separados das outras"
               type="button"
               onClick={() => handleOpenModal()}
-              className="bg-white/70 border border-dashed border-[#CBD5E1] hover:border-[#7C3AED] hover:bg-white rounded-2xl p-6 flex flex-col items-center justify-center gap-3 text-[#475569] hover:text-[#7C3AED] transition-all min-h-[210px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7C3AED]/30"
+              className="bg-white/85 border-2 border-dashed border-white hover:border-[#F59E0B] hover:bg-white rounded-3xl p-6 flex flex-col items-center justify-center gap-3 text-[#475569] hover:text-[#7C3AED] transition-all min-h-[230px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7C3AED]/30"
             >
               <div className="w-12 h-12 rounded-xl bg-[#F5F3FF] border border-[#DDD6FE] text-[#7C3AED] flex items-center justify-center">
                 <Plus size={22} />
