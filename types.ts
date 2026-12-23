@@ -21,6 +21,7 @@ export interface Ingredient {
   isSubRecipe?: boolean;
   ingredients?: ProductIngredient[]; // The ingredients used to make this sub-recipe
   categoryId?: string; // New: Optional category ID for the ingredient
+  photoUrl?: string; // Foto opcional: link (sem custo) ou imagem leve reduzida no navegador
 }
 
 export interface ProductIngredient {

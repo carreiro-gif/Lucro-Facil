@@ -3,6 +3,8 @@ import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { Info, Settings2, TrendingDown, TrendingUp, Minus, HelpCircle, X } from 'lucide-react';
 import { formatPercent } from '../constants';
+import { TermExplain } from '../components/TermExplain';
+import { cfiHealth } from '../utils/cfiHealth';
 
 const Dna: React.FC = () => {
   const { cfi, updateCfi, calculateFixedCostPercent, fixedCostMode, setFixedCostMode } = useApp();
@@ -48,6 +50,7 @@ const Dna: React.FC = () => {
   };
 
   const status = getStatus(totalCfiCost);
+  const health = cfiHealth(totalCfiCost, fixedCostPercent > 0);
   const StatusIcon = status.icon;
 
   return (
@@ -56,7 +59,7 @@ const Dna: React.FC = () => {
       {/* EXPLANATORY BANNER - CFI (TOGGLEABLE) */}
       <div className="flex justify-between items-center">
           <h2 className="text-3xl font-bold text-gray-900 dark:text-white uppercase flex items-center gap-2">
-               CFI – Custo Fixo Integrado
+               <TermExplain term="CFI" showShort={false} /> – Custos da casa
                <button 
                 onClick={() => setShowHelp(!showHelp)} 
                 className="text-gray-400 hover:text-brand-red transition-colors"
@@ -277,6 +280,10 @@ const Dna: React.FC = () => {
                  <div className="mt-4 bg-black/20 rounded p-2 text-center text-xs font-bold text-white uppercase tracking-wider">
                      {status.label}
                  </div>
+                 <p className="mt-3 text-xs leading-relaxed bg-black/20 rounded-lg p-3">{health.message}</p>
+                 {health.excessPercent > 0 && (
+                   <p className="mt-2 text-xs leading-relaxed">Excesso acima do saudável: <strong>{health.excessPercent.toFixed(1).replace('.', ',')} ponto(s)</strong>. Esse excesso sai direto do seu lucro em cada venda.</p>
+                 )}
             </div>
 
         </div>

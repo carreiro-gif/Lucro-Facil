@@ -16,6 +16,9 @@ import {
   removeIngredientRow,
   updateIngredientRow,
 } from '../utils/importPreviewIngredients';
+import { ImagePicker } from '../components/ImagePicker';
+import { spreadsheetFileToText } from '../utils/spreadsheetText';
+import { validateImageValue } from '../utils/imageLite';
 
 const Ingredients: React.FC = () => {
   const { 
@@ -128,6 +131,8 @@ const Ingredients: React.FC = () => {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const photoCheck = validateImageValue(formData.photoUrl);
+    if (!photoCheck.ok) { window.alert(photoCheck.message); return; }
     const payload = {
       name: formData.name || '',
       unit: (formData.unit as MeasureUnit) || MeasureUnit.UN,
@@ -136,7 +141,8 @@ const Ingredients: React.FC = () => {
       lossPercent: Number(formData.lossPercent) || 0,
       isSubRecipe: formData.isSubRecipe || false,
       ingredients: formData.ingredients || [],
-      categoryId: formData.categoryId || undefined
+      categoryId: formData.categoryId || undefined,
+      photoUrl: formData.photoUrl?.trim() || undefined
     };
 
     if (editingId) {
@@ -581,6 +587,10 @@ const Ingredients: React.FC = () => {
             >
               Montar prévia
             </button>
+            <label title="Escolher planilha .xlsx, .xls ou .csv. Ela vira texto na caixa acima para você montar a prévia e conferir antes de salvar" className="bg-white border border-gray-300 hover:bg-gray-50 text-gray-800 px-5 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wide transition cursor-pointer">
+              Ou enviar planilha
+              <input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; e.target.value=''; if (!f) return; try { setImportText(await spreadsheetFileToText(f)); setImportMessage('Planilha lida! Confira o texto e clique em Montar prévia. Nada foi salvo ainda.'); } catch (err:any) { setImportMessage(err?.message || 'Não consegui ler essa planilha.'); } }} />
+            </label>
             {importRows.length > 0 && (
               <button
                 title="Descartar a prévia atual sem salvar nada"
@@ -841,7 +851,10 @@ const Ingredients: React.FC = () => {
                                 <tr key={ing.id} className="hover:bg-gray-50 transition group border-b border-gray-105">
                                     <td className="px-6 py-4 text-gray-400 font-mono text-xs text-center">{idx + 1}</td>
                                     <td className="px-6 py-4">
-                                        <span className="font-bold text-gray-950 uppercase text-xs block">{ing.name}</span>
+                                        <span className="flex items-center gap-2.5">
+                                          {ing.photoUrl && <img src={ing.photoUrl} alt={ing.name} referrerPolicy="no-referrer" loading="lazy" className="w-10 h-10 rounded-lg object-cover border border-gray-200 shrink-0" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />}
+                                          <span className="font-bold text-gray-950 uppercase text-xs block">{ing.name}</span>
+                                        </span>
                                         <div className="flex flex-wrap items-center gap-1.5 mt-1">
                                             {ing.isSubRecipe && (
                                                 <span 
@@ -996,6 +1009,8 @@ const Ingredients: React.FC = () => {
                             placeholder={formData.isSubRecipe ? "Ex: Molho Especial Verde Chef" : "Ex: Hambúrguer de Frisa 120g"} 
                           />
                        </div>
+
+                       <ImagePicker value={formData.photoUrl || ''} onChange={(v) => setFormData({ ...formData, photoUrl: v })} label="Foto do insumo (opcional)" />
 
                        {/* Categoria Selection Dropdown - dynamic with option fallback */}
                        <div>

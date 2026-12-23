@@ -5,6 +5,7 @@ import { DollarSign, Target, Dna, UtensilsCrossed, Settings, Receipt, Beef, Aler
 import { formatPercent } from '../constants';
 import { TrialBlindagemWidget } from '../components/TrialBlindagemWidget';
 import GuidedJourney from '../components/GuidedJourney';
+import { TermExplain } from '../components/TermExplain';
 import { BrendiLogo, IFoodLogo, Food99Logo, KeetaLogo } from '../components/PlatformLogos';
 import { isCorruptedBrendiImportTransaction } from '../utils/brendiReportParser';
 import { calculateRealSalesPeriodCmv } from '../services/realSalesCmvService';
@@ -449,7 +450,7 @@ const Dashboard: React.FC = () => {
                   </p>
                 </div>
               </div>
-              <button 
+              <button title="Ir para a tela de Despesas para editar estes valores" 
                 onClick={() => navigateTo('expenses')} 
                 className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-bold transition flex items-center gap-2 shadow-md shrink-0"
               >
@@ -477,7 +478,7 @@ const Dashboard: React.FC = () => {
                   </p>
                 </div>
               </div>
-              <button className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-bold transition flex items-center gap-2 shadow-md shrink-0">
+              <button title="Ver os recebimentos que estão vencidos" className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-bold transition flex items-center gap-2 shadow-md shrink-0">
                 VER RECEBIMENTOS <ChevronRight size={14}/>
               </button>
             </div>
@@ -500,7 +501,7 @@ const Dashboard: React.FC = () => {
                   <p className="text-xs text-red-700">Você possui <strong>{overdueExpensesCount}</strong> {overdueExpensesCount === 1 ? 'despesa vencida' : 'despesas vencidas'} que ainda não foram pagas. Clique para regularizar e evitar juros!</p>
                 </div>
               </div>
-              <button className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-bold transition flex items-center gap-2 shadow-md shrink-0">
+              <button title="Ver as contas a pagar que estão vencidas" className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-bold transition flex items-center gap-2 shadow-md shrink-0">
                 Ver Contas Vencidas <ChevronRight size={14}/>
               </button>
             </div>
@@ -517,7 +518,7 @@ const Dashboard: React.FC = () => {
                  <p className="text-xs text-amber-700">Seu CMV médio das fichas técnicas está alto ({avgCmvPercent.toFixed(1)}%). Recomendamos revisar suas fichas técnicas ou negociar com fornecedores.</p>
                </div>
              </div>
-             <button onClick={() => navigateTo('products')} className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-bold transition flex items-center gap-2">
+             <button title="Ir revisar as fichas dos produtos do cardápio" onClick={() => navigateTo('products')} className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-bold transition flex items-center gap-2">
                Revisar Fichas <ChevronRight size={14}/>
              </button>
            </div>
@@ -534,7 +535,7 @@ const Dashboard: React.FC = () => {
                  <p className="text-xs text-orange-700">Seu faturamento caiu {Math.abs(((monthRevenue - avg3Months) / avg3Months) * 100).toFixed(0)}% em relação à média dos últimos 3 meses.</p>
                </div>
              </div>
-             <button onClick={() => navigateTo('smart-offers')} className="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-lg text-xs font-bold transition flex items-center gap-2">
+             <button title="Ir montar uma oferta para vender mais" onClick={() => navigateTo('smart-offers')} className="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-lg text-xs font-bold transition flex items-center gap-2">
                Criar Oferta Bomba <Zap size={14}/>
              </button>
            </div>
@@ -551,7 +552,7 @@ const Dashboard: React.FC = () => {
                  <p className="text-xs text-red-700">Ainda faltam {formatMoney(gapToBe)} para você conseguir pagar todas as despesas deste mês.</p>
                </div>
              </div>
-             <button onClick={() => navigateTo('sales-import')} className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-bold transition flex items-center gap-2">
+             <button title="Ir lançar ou importar as vendas da loja" onClick={() => navigateTo('sales-import')} className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-bold transition flex items-center gap-2">
                Lançar Vendas <ChevronRight size={14}/>
              </button>
            </div>
@@ -626,7 +627,7 @@ const Dashboard: React.FC = () => {
               {formatMoney(realProfit)}
             </h3>
 
-            <button 
+            <button title="Mostrar ou ocultar os detalhes de como o resultado foi calculado" 
               type="button" 
               onClick={() => setShowProfitBreakdown(!showProfitBreakdown)} 
               className="mt-3 text-[11px] font-bold text-brand-red hover:underline flex items-center gap-1"
@@ -692,7 +693,7 @@ const Dashboard: React.FC = () => {
             </div>
 
             <p className="text-gray-500 text-[10px] font-black tracking-widest uppercase mb-1">
-              CMV Real ({selectedMonth})
+              <TermExplain term="CMV" /> Real ({selectedMonth})
             </p>
 
             {realCmvResult.salesCount > 0 ? (
@@ -777,7 +778,7 @@ const Dashboard: React.FC = () => {
                 <Dna size={24} />
               </div>
             </div>
-            <p className="text-gray-500 text-[10px] font-black tracking-widest uppercase mb-1">CFI da Empresa</p>
+            <p className="text-gray-500 text-[10px] font-black tracking-widest uppercase mb-1"><TermExplain term="CFI" /> da Empresa</p>
             <h3 className="text-3xl font-black text-gray-900">{formatPercent(totalCfiPercent)}</h3>
         </div>
 
@@ -788,7 +789,7 @@ const Dashboard: React.FC = () => {
                 <Receipt size={24} />
               </div>
               {orderCount === 0 && (
-                <button onClick={() => navigateTo('break-even')} className="text-[9px] font-black px-2 py-1 rounded-full uppercase bg-yellow-100 text-yellow-700 hover:underline">
+                <button title="Ir para a tela do ponto de equilíbrio e cadastrar os pedidos" onClick={() => navigateTo('break-even')} className="text-[9px] font-black px-2 py-1 rounded-full uppercase bg-yellow-100 text-yellow-700 hover:underline">
                   Cadastrar Pedidos
                 </button>
               )}
@@ -842,7 +843,7 @@ const Dashboard: React.FC = () => {
 
           {/* Quick Action Buttons */}
           <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <button
+            <button title="Abrir as vendas da Brendi em tempo real"
               onClick={() => navigateTo('sales-import', 'brendi')}
               className="flex items-center gap-2 px-4 py-2.5 bg-purple-600 hover:bg-purple-700 text-white font-black text-xs uppercase tracking-wider rounded-xl shadow-md shadow-purple-600/20 transition cursor-pointer"
             >
@@ -934,7 +935,7 @@ const Dashboard: React.FC = () => {
               Últimos Pedidos Recebidos da Brendi
             </h4>
             {latestBrendiOrders.length > 0 && (
-              <button
+              <button title="Ver todos os pedidos recebidos pela Brendi"
                 onClick={() => navigateTo('sales-import', 'brendi')}
                 className="text-[11px] font-black text-purple-600 hover:underline uppercase flex items-center gap-1 cursor-pointer"
               >
@@ -1023,13 +1024,13 @@ const Dashboard: React.FC = () => {
                 </p>
               </div>
               <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-                <button
+                <button title="Abrir a central da Brendi para integrar as vendas"
                   onClick={() => navigateTo('sales-import', 'brendi')}
                   className="px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-xs font-bold transition cursor-pointer"
                 >
                   Acessar Central Brendi (Integrar Vendas)
                 </button>
-                <button
+                <button title="Ver como configurar a integração automática de vendas"
                   onClick={() => navigateTo('integrations')}
                   className="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-xs font-bold transition cursor-pointer"
                 >
@@ -1116,7 +1117,7 @@ const Dashboard: React.FC = () => {
             <div>
                 <div className="flex justify-between items-start mb-6">
                    <h3 className="font-bold text-gray-900 uppercase text-sm">Meta de Faturamento (Mensal)</h3>
-                   <button onClick={() => setIsEditingGoal(!isEditingGoal)} className="text-gray-400 hover:text-brand-red p-1 rounded hover:bg-gray-100 transition">
+                   <button title="Editar a meta de faturamento do mês" onClick={() => setIsEditingGoal(!isEditingGoal)} className="text-gray-400 hover:text-brand-red p-1 rounded hover:bg-gray-100 transition">
                        <Settings size={16} />
                    </button>
                 </div>
@@ -1131,7 +1132,7 @@ const Dashboard: React.FC = () => {
                             className="w-full bg-transparent p-1 rounded font-bold text-gray-900 outline-none"
                             placeholder="Digite a meta"
                         />
-                        <button onClick={handleSaveGoal} className="px-3 py-1.5 bg-brand-red text-white text-xs font-bold rounded-lg hover:bg-red-700 transition shadow-sm">OK</button>
+                        <button title="Salvar a meta de faturamento do mês" onClick={handleSaveGoal} className="px-3 py-1.5 bg-brand-red text-white text-xs font-bold rounded-lg hover:bg-red-700 transition shadow-sm">OK</button>
                     </div>
                 ) : (
                     <div className="mb-8">
@@ -1204,7 +1205,7 @@ const Dashboard: React.FC = () => {
           </div>
         </div>
         <div className="flex items-center gap-2.5 w-full md:w-auto shrink-0">
-          <button
+          <button title="Ver o ranking dos produtos que mais vendem e dão lucro"
             onClick={() => navigateTo('profit')}
             className="flex-1 md:flex-initial flex items-center justify-center gap-2 px-4 py-2.5 bg-brand-red hover:bg-[#b00720] text-white font-black text-xs uppercase tracking-wider rounded-xl shadow-md shadow-brand-red/20 transition cursor-pointer"
           >
@@ -1212,7 +1213,7 @@ const Dashboard: React.FC = () => {
             <span>Ver Ranking</span>
             <ChevronRight size={15} />
           </button>
-          <button
+          <button title="Ir integrar as vendas da loja ao sistema"
             onClick={() => navigateTo('sales-import')}
             className="flex-1 md:flex-initial flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-white hover:bg-gray-100 text-gray-700 border border-gray-200 font-bold text-xs uppercase tracking-wider rounded-xl transition cursor-pointer"
           >

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { CheckCircle2, Circle, ArrowRight, HelpCircle, Map } from 'lucide-react';
+import { CheckCircle2, Circle, ArrowRight, HelpCircle, Map, Sparkles } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { computeGuidedJourney } from '../utils/guidedJourney';
 
@@ -28,6 +28,24 @@ const GuidedJourney: React.FC<{ onNavigateTab: (tab: string) => void }> = ({ onN
       <p className="text-sm text-gray-500 mb-3">
         Siga a ordem recomendada ou acesse qualquer módulo livremente pelo menu, sem bloqueios.
       </p>
+      {nextStep && progressPercent < 100 && (
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3 bg-blue-600 text-white rounded-xl p-4 mb-4">
+          <Sparkles size={22} className="shrink-0" />
+          <p className="text-sm flex-1">
+            <strong>{progressPercent === 0 ? 'Comece aqui:' : 'Continue por aqui:'}</strong> o próximo passo é <strong>{nextStep.label}</strong>. {nextStep.help}
+          </p>
+          <button type="button" onClick={() => onNavigateTab(nextStep.tab)}
+            title={`Ir agora para ${nextStep.label}, o próximo passo recomendado`}
+            className="bg-white text-blue-700 font-extrabold text-sm px-4 py-2.5 rounded-xl shrink-0 cursor-pointer hover:bg-blue-50">
+            Ir para {nextStep.label} →
+          </button>
+        </div>
+      )}
+      {progressPercent === 100 && (
+        <p className="text-sm text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3 mb-4 font-semibold">
+          Loja configurada! Despesas, custos da casa, insumos, cardápio, preço e equilíbrio já conversam entre si.
+        </p>
+      )}
       <div className="h-2 bg-gray-100 rounded-full overflow-hidden mb-4" role="progressbar" aria-valuenow={progressPercent} aria-valuemin={0} aria-valuemax={100}>
         <div className="h-full bg-blue-600 rounded-full transition-all" style={{ width: `${progressPercent}%` }} />
       </div>
