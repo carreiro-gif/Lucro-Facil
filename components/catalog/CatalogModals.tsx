@@ -39,6 +39,8 @@ import {
 } from '../../services/catalogAdapter';
 import { computeRecipeLineSubtotal } from '../../pages/Products';
 import { ContextualHelp } from '../pricing/ContextualHelp';
+import { ImagePicker } from '../ImagePicker';
+import { validateImageValue } from '../../utils/imageLite';
 import { Food99Logo, IFoodLogo, KeetaLogo } from '../PlatformLogos';
 import {
   CATALOG_HELP_TEXTS,
@@ -100,6 +102,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
   const [prepNotes, setPrepNotes] = useState('');
   const [notes, setNotes] = useState('');
   const [isActive, setIsActive] = useState(true);
+  const [isLeverProduct, setIsLeverProduct] = useState(false);
   const [recipeItems, setRecipeItems] = useState<ProductIngredient[]>([]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -146,6 +149,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
       setPrepNotes(editingProduct.prepNotes || '');
       setNotes(editingProduct.notes || '');
       setIsActive(editingProduct.isActive !== false);
+      setIsLeverProduct(!!editingProduct.isLeverProduct);
       setRecipeItems((editingProduct.ingredients || []).map((i) => ({ ...i })));
     } else {
       const firstCat = sortedCategories[0];
@@ -161,6 +165,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
       setPrepNotes('');
       setNotes('');
       setIsActive(true);
+      setIsLeverProduct(false);
       setRecipeItems([]);
     }
   }, [isOpen, editingProduct]);
@@ -201,6 +206,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
     prepNotes: prepNotes.trim() || undefined,
     notes: notes.trim() || undefined,
     isActive,
+    isLeverProduct,
     ingredients: catalogMode === 'with_ficha' ? recipeItems.map((i) => ({ ...i })) : [],
   };
 
@@ -252,6 +258,8 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
       setErrorMsg('Informe o nome do produto.');
       return;
     }
+    const photoCheck = validateImageValue(photoUrl);
+    if (!photoCheck.ok) { setErrorMsg(photoCheck.message || 'Foto inválida.'); return; }
     if (
       catalogMode === 'simple_resale' &&
       parsedDirectCost !== undefined &&
@@ -291,6 +299,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
         prepNotes: prepNotes.trim() || undefined,
         notes: notes.trim() || undefined,
         isActive,
+        isLeverProduct,
         ingredients: catalogMode === 'with_ficha' ? recipeItems.map((i) => ({ ...i })) : [],
       };
       onSave({ isNew: false, product: { ...editingProduct, ...patch }, patch });
@@ -315,6 +324,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
         ...(prepNotes.trim() ? { prepNotes: prepNotes.trim() } : {}),
         ...(notes.trim() ? { notes: notes.trim() } : {}),
         isActive,
+        isLeverProduct,
         ingredients: catalogMode === 'with_ficha' ? recipeItems.map((i) => ({ ...i })) : [],
         pricing: { profitMargin: defaultProductProfitMargin },
         order: 0,
@@ -497,16 +507,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
             </div>
 
             <div className="space-y-1.5 sm:col-span-2">
-              <label className="text-xs font-semibold text-slate-700 block">
-                URL da foto (opcional)
-              </label>
-              <input
-                type="url"
-                value={photoUrl}
-                onChange={(e) => setPhotoUrl(e.target.value)}
-                placeholder="https://..."
-                className="w-full bg-[#f7fbfc] border border-[#cfe2e8] text-[#0f2e38] rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-[#0f5261]"
-              />
+              <ImagePicker value={photoUrl} onChange={setPhotoUrl} label="Foto do lanche (opcional)" />
             </div>
           </div>
 
@@ -734,6 +735,16 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
               className="rounded border-slate-300 text-[#0f5261] focus:ring-[#0f5261]"
             />
             <span>Produto ativo no cardápio</span>
+          </label>
+          <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer ml-4" title="Marque se este item é um produto alavanca: custo baixo, lucro alto e forte percepção de valor. Ele aparece na aba Produto Alavanca.">
+            <input
+              type="checkbox"
+              checked={isLeverProduct}
+              onChange={(e) => setIsLeverProduct(e.target.checked)}
+              className="rounded border-slate-300 text-[#0f5261] focus:ring-[#0f5261]"
+            />
+            <span>Produto alavanca</span>
+            <span className="text-slate-500">— aparece na aba Produto Alavanca</span>
           </label>
         </form>
 
