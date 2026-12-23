@@ -3,6 +3,7 @@ import { useApp } from '../context/AppContext';
 import { Target, Info, Anchor, Plus, Calculator, Zap, AlertTriangle, ArrowRight, Tag, HelpCircle, Copy, Check, TrendingUp, TrendingDown, Edit3 } from 'lucide-react';
 import { Product, ProductIngredient } from '../types';
 import { buildMenuMap, QUADRANTS, QuadrantId } from '../utils/menuMap';
+import { PROMOTION_TYPES, PromotionTypeId, simulateDiscount, compareOfferProfit } from '../utils/promotionTypes';
 
 const formatMoney = (val: number) => `R$ ${val.toFixed(2).replace('.', ',')}`;
 
@@ -190,6 +191,32 @@ const SmartOffers: React.FC = () => {
   let pAddedStr = p1FullPrice > p2FullPrice ? offerP2?.name : offerP1?.name;
   let priceAdded = Math.max(0, offerSuggestedPrice - pFullValue);
 
+  // Lucro antes/depois do combo (mesma fórmula de lucro do sistema)
+  const offerProfit = compareOfferProfit({
+    originalTotalPrice,
+    comboPrice: offerSuggestedPrice,
+    totalCmv: offerTotalCMV,
+    cfiPercent: totalCfi,
+  });
+
+  // Simulador "E se eu der desconto?" — preço e custo reais do produto escolhido
+  const [discountProductId, setDiscountProductId] = useState('');
+  const [discountPercent, setDiscountPercent] = useState(10);
+  const discountEligible = products.filter(p => {
+    const info = resolveProductCostInfo(p);
+    return (p.fixedPriceStore || 0) > 0 && info.hasValidCost && info.unitCmv > 0;
+  });
+  const discountProduct = discountEligible.find(p => p.id === discountProductId) || discountEligible[0];
+  const discountSim = discountProduct
+    ? simulateDiscount({
+        price: discountProduct.fixedPriceStore || 0,
+        cmv: resolveProductCostInfo(discountProduct).unitCmv,
+        cfiPercent: totalCfi,
+        discountPercent,
+        reguaPercent: currentRegua,
+      })
+    : null;
+
   return (
     <div className="space-y-12">
       {/* Xande Intro Banner */}
@@ -266,7 +293,7 @@ const SmartOffers: React.FC = () => {
                   {list.map(i => (
                     <button key={i.id}
                       title={`${i.name}: ${i.qtySold !== null ? `vendeu ${i.qtySold} un. nas vendas importadas` : 'popularidade marcada por você'} · lucro ${i.marginPercent}%. Clique para montar oferta com ele.`}
-                      onClick={() => { setOfferProduct1Id(i.id); document.getElementById('section-ofertas')?.scrollIntoView({ behavior: 'smooth' }); }}
+                      onClick={() => { setOfferProduct1Id(i.id); setDiscountProductId(i.id); document.getElementById('section-ofertas')?.scrollIntoView({ behavior: 'smooth' }); }}
                       className="px-3 py-1.5 bg-white border border-gray-200 rounded-full text-xs font-bold text-gray-800 shadow-sm hover:border-brand-yellow transition">
                       {i.name} <span className="text-gray-400 font-semibold">{i.marginPercent}%</span>
                     </button>
@@ -631,24 +658,55 @@ const SmartOffers: React.FC = () => {
           </h2>
         </div>
 
+        {offerProduct1Id && !selectedOfferType && (
+          <p className="text-xs font-bold text-blue-700 bg-blue-50 border border-blue-200 rounded-lg p-3" title="Produto escolhido no Raio-X do Cardápio, já carregado aqui e no simulador de desconto abaixo">
+            Produto vindo do Raio-X: {products.find(p => p.id === offerProduct1Id)?.name}. Agora escolha o tipo de oferta — ele já entra como produto principal, e o simulador de desconto abaixo também já está com ele.
+          </p>
+        )}
+        <p className="text-xs text-gray-500 leading-relaxed" title="Escolha pelo objetivo: proteger o lucro, recuperar o lucro, vender mais ou atrair gente nova">
+          Quatro jeitos de montar promoção, do mais seguro ao mais arriscado. Passe o mouse no <Info size={12} className="inline" /> de cada um para entender antes de escolher — e veja abaixo, em R$, o que um desconto faz com o seu lucro.
+        </p>
         {!selectedOfferType ? (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <button title="Escolher a Oferta do Dia, para usar todos os dias sem risco" onClick={() => { setSelectedOfferType('dia'); setOfferDesiredMargin(currentRegua); setOfferProduct1Id(''); setOfferProduct2Id(''); }} className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 hover:border-blue-500 dark:hover:border-blue-500 p-6 rounded-xl text-left transition-all group">
-              <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2 flex items-center gap-2 group-hover:text-blue-600"><Tag size={20}/> Oferta do Dia</h3>
-              <p className="text-xs text-gray-500 leading-relaxed">Sem risco, use todo dia, combina dois produtos lucrativos (Gordo + Gordo/Âncora). Mantém a Régua da Casa.</p>
-            </button>
-            <button title="Escolher a Oferta Salva Margem, para proteger o lucro do campeão de vendas" onClick={() => { setSelectedOfferType('salva_margem'); setOfferDesiredMargin(currentRegua); setOfferProduct1Id(''); setOfferProduct2Id(''); }} className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 hover:border-emerald-500 dark:hover:border-emerald-500 p-6 rounded-xl text-left transition-all group">
-              <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2 flex items-center gap-2 group-hover:text-emerald-600"><TrendingUp size={20}/> Oferta Salva Margem</h3>
-              <p className="text-xs text-gray-500 leading-relaxed">Salva o lucro do seu produto mais vendido usando um Produto Turbinado. Eleva a margem do campeão.</p>
-            </button>
-            <button title="Escolher a Oferta Bomba de Vendas, para vender muito mais pedidos" onClick={() => { setSelectedOfferType('bomba'); setOfferDesiredMargin(currentRegua - 2); setOfferProduct1Id(''); setOfferProduct2Id(''); }} className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 hover:border-amber-500 dark:hover:border-amber-500 p-6 rounded-xl text-left transition-all group">
-              <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2 flex items-center gap-2 group-hover:text-amber-600"><Zap size={20}/> Oferta Bomba de Vendas</h3>
-              <p className="text-xs text-gray-500 leading-relaxed">Escala seus pedidos unindo seu campeão de vendas com um Produto Turbinado. Foca em volume financeiro total.</p>
-            </button>
-            <button title="Escolher a Oferta Chamariz, só para ações pontuais de divulgação" onClick={() => { setSelectedOfferType('chamariz'); setOfferDesiredMargin(currentRegua - 10); setOfferProduct1Id(''); setOfferProduct2Id(''); }} className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 hover:border-red-500 dark:hover:border-red-500 p-6 rounded-xl text-left transition-all group">
-              <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2 flex items-center gap-2 group-hover:text-red-600"><AlertTriangle size={20}/> Oferta Chamariz</h3>
-              <p className="text-xs text-gray-500 leading-relaxed">Use só na inauguração, lançamento de produto ou ação de marketing pontual. Nunca use no dia a dia. Sacrifica lucro para giro rápido.</p>
-            </button>
+            {PROMOTION_TYPES.map(t => {
+              const icons: Record<PromotionTypeId, React.ReactNode> = {
+                dia: <Tag size={20}/>, salva_margem: <TrendingUp size={20}/>,
+                bomba: <Zap size={20}/>, chamariz: <AlertTriangle size={20}/>,
+              };
+              const hover: Record<PromotionTypeId, string> = {
+                dia: 'hover:border-blue-500 dark:hover:border-blue-500',
+                salva_margem: 'hover:border-emerald-500 dark:hover:border-emerald-500',
+                bomba: 'hover:border-amber-500 dark:hover:border-amber-500',
+                chamariz: 'hover:border-red-500 dark:hover:border-red-500',
+              };
+              const targetMargin = currentRegua + t.marginDeltaVsRegua;
+              return (
+                <div key={t.id} className={`relative bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 ${hover[t.id]} p-6 rounded-xl text-left transition-all`}>
+                  <span className="absolute right-4 top-4 group inline-flex" title={t.tooltip}>
+                    <button type="button" aria-label={`Explicação: ${t.name}`} className="text-gray-400 hover:text-gray-700 cursor-help"><Info size={16} /></button>
+                    <span className="pointer-events-none absolute right-0 top-full z-20 mt-2 hidden w-72 rounded-xl bg-gray-900 px-3 py-2 text-xs font-normal leading-relaxed text-white shadow-lg group-hover:block">{t.tooltip}</span>
+                  </span>
+                  <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2 flex items-center gap-2 pr-6">{icons[t.id]} {t.name}</h3>
+                  <p className="text-xs text-gray-500 leading-relaxed">{t.plain}</p>
+                  <p className="text-xs mt-3"><span className="font-bold text-gray-700 dark:text-gray-300">Quando usar:</span> <span className="text-gray-500">{t.whenToUse}</span></p>
+                  <p className="text-xs mt-1"><span className="font-bold text-gray-700 dark:text-gray-300">Cuidado:</span> <span className="text-gray-500">{t.caution}</span></p>
+                  <div className="flex flex-wrap items-center gap-2 mt-4">
+                    <span className="text-[10px] font-bold uppercase px-2 py-1 rounded bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300" title="O que acontece com o lucro de cada pedido neste tipo de oferta">{t.profitEffectLabel}</span>
+                    <span className="text-[10px] font-bold uppercase px-2 py-1 rounded bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300" title="Lucro que o combo tenta manter, comparado ao lucro normal dos seus campeões (Régua da Casa)">
+                      Lucro alvo: {targetMargin.toFixed(1).replace('.', ',')}%{t.marginDeltaVsRegua !== 0 ? ` (Régua ${t.marginDeltaVsRegua > 0 ? '+' : ''}${t.marginDeltaVsRegua})` : ' (= Régua da Casa)'}
+                    </span>
+                    {targetMargin <= 0 && (
+                      <span className="text-[10px] font-bold uppercase px-2 py-1 rounded bg-red-100 text-red-700" title="Com a sua Régua atual, este tipo de oferta não deixa lucro">
+                        ⚠ Sem lucro com sua Régua atual
+                      </span>
+                    )}
+                  </div>
+                  <button title={`Montar uma ${t.name}`} onClick={() => { setSelectedOfferType(t.id); setOfferDesiredMargin(targetMargin); }} className="mt-4 w-full bg-brand-yellow hover:bg-yellow-500 text-slate-900 font-bold text-xs uppercase px-4 py-2.5 rounded-lg shadow-md transition-all">
+                    Montar esta oferta
+                  </button>
+                </div>
+              );
+            })}
           </div>
         ) : (
           <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-6 shadow-sm">
@@ -668,7 +726,7 @@ const SmartOffers: React.FC = () => {
               <div className="space-y-4">
                 <div>
                   <label className="text-[10px] uppercase font-bold text-gray-500 mb-1 block">Produto Principal</label>
-                  <select value={offerProduct1Id} onChange={e => setOfferProduct1Id(e.target.value)} className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-3 text-sm text-gray-900 dark:text-white outline-none focus:border-brand-red">
+                  <select value={offerProduct1Id} onChange={e => { setOfferProduct1Id(e.target.value); setDiscountProductId(e.target.value); }} className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-3 text-sm text-gray-900 dark:text-white outline-none focus:border-brand-red">
                     <option value="">Selecione...</option>
                     {products.map(p => <option key={p.id} value={p.id}>{p.name} (Margem: {getProductMargin(p)}%)</option>)}
                   </select>
@@ -678,6 +736,9 @@ const SmartOffers: React.FC = () => {
                   <select value={offerProduct2Id} onChange={e => setOfferProduct2Id(e.target.value)} className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-3 text-sm text-gray-900 dark:text-white outline-none focus:border-brand-red">
                     <option value="">Selecione...</option>
                     {anchorProducts.map(p => <option key={p.id} value={p.id}>{p.name} (Âncora)</option>)}
+                    <optgroup label="Produtos Alavanca (aba Produto Alavanca)">
+                      {products.filter(p => p.isLeverProduct && !p.isAnchor).map(p => <option key={p.id} value={p.id}>{p.name} (Alavanca)</option>)}
+                    </optgroup>
                     <optgroup label="Outros Produtos Gordos">
                       {fatProducts.filter(f => !f.isAnchor).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
                     </optgroup>
@@ -689,7 +750,12 @@ const SmartOffers: React.FC = () => {
                     <span className="text-brand-red">Régua atual: {currentRegua}%</span>
                   </label>
                   <input type="number" step="1" value={offerDesiredMargin} onChange={e => setOfferDesiredMargin(parseFloat(e.target.value))} className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-3 text-sm text-gray-900 dark:text-white outline-none focus:border-brand-red font-bold" />
-                  <p className="text-[10px] text-gray-400 mt-1">Este é o percentual livre que vai sobrar além dos custos do produto e despesas fixas da loja.</p>
+                  <p className="text-[10px] text-gray-400 mt-1" title="Exemplo: 15% quer dizer que, de cada R$ 100 vendidos, sobram R$ 15 depois de pagar produto e despesas da loja">Este é o percentual livre que vai sobrar além dos custos do produto e despesas fixas da loja.</p>
+                  {offerDesiredMargin <= 0 && (
+                    <p className="text-[11px] font-bold text-red-700 bg-red-50 border border-red-200 rounded-lg p-2 mt-2" title="Alerta: lucro mínimo zerado ou negativo">
+                      ⚠ Com lucro mínimo de {offerDesiredMargin}%, esta oferta não deixa lucro. Só use assim por poucos dias, como divulgação.
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -701,10 +767,40 @@ const SmartOffers: React.FC = () => {
                     <div className="text-[10px] text-emerald-600 font-bold mt-2">Garante {offerDesiredMargin}% de Lucro Real</div>
                   </div>
 
+                  {/* Efeito no lucro, em R$ e %: separado (preço normal) x combo */}
+                  <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg p-4 mb-4">
+                    <div className="text-[10px] uppercase font-bold text-gray-500 mb-2 flex items-center gap-1" title="Lucro que sobra depois de pagar o custo dos produtos e as despesas da loja">
+                      O que acontece com seu lucro <Info size={12} className="text-gray-400" />
+                    </div>
+                    <div className="grid grid-cols-2 gap-3 text-center">
+                      <div title="Lucro vendendo os dois produtos separados, cada um no preço normal">
+                        <span className="block text-[10px] text-gray-400 uppercase font-bold">Separados (preço normal)</span>
+                        <span className="block text-lg font-black text-gray-900 dark:text-white">{formatMoney(offerProfit.separate.profitValue)}</span>
+                        <span className="block text-[10px] text-gray-500">{offerProfit.separate.profitPercent.toFixed(1).replace('.', ',')}% de lucro</span>
+                      </div>
+                      <div title="Lucro vendendo o combo pelo preço sugerido acima">
+                        <span className="block text-[10px] text-gray-400 uppercase font-bold">Neste combo</span>
+                        <span className={`block text-lg font-black ${offerProfit.combo.profitValue <= 0 ? 'text-red-600' : 'text-emerald-600'}`}>{formatMoney(offerProfit.combo.profitValue)}</span>
+                        <span className="block text-[10px] text-gray-500">{offerProfit.combo.profitPercent.toFixed(1).replace('.', ',')}% de lucro</span>
+                      </div>
+                    </div>
+                    <p className="text-[11px] text-gray-500 mt-3 text-center">
+                      {offerProfit.profitDeltaValue < 0
+                        ? <>Você abre mão de <strong>{formatMoney(Math.abs(offerProfit.profitDeltaValue))}</strong> por combo para atrair o cliente. Só compensa se vender mais combos.</>
+                        : <>O combo mantém (ou melhora) o lucro de vender separado: <strong>{formatMoney(offerProfit.profitDeltaValue)}</strong> por combo.</>}
+                    </p>
+                    {offerProfit.zeroOrNegativeProfit && (
+                      <p className="text-xs font-bold text-red-700 bg-red-50 border border-red-200 rounded-lg p-3 mt-3 flex gap-2" title="Alerta: esta oferta não deixa lucro">
+                        <AlertTriangle size={16} className="shrink-0" />
+                        Atenção: neste preço o combo não deixa lucro{offerProfit.combo.profitValue < 0 ? ' — você perde dinheiro em cada venda' : ''}. Aumente o lucro mínimo desejado ou escolha produtos de custo menor antes de divulgar.
+                      </p>
+                    )}
+                  </div>
+
                   <div className="space-y-4">
                     <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg p-4 relative group">
                       <div className="absolute top-0 right-0 bg-blue-100 text-blue-700 text-[9px] font-bold px-2 py-1 rounded-bl-lg uppercase">Versão Direta</div>
-                      <div className="text-[10px] text-gray-400 mb-1">Custo original dos dois: {formatMoney(originalTotalPrice)}</div>
+                      <div className="text-[10px] text-gray-400 mb-1" title="Quanto o cliente pagaria comprando os dois produtos separados, cada um no seu preço normal">Somando os dois no preço normal: {formatMoney(originalTotalPrice)}</div>
                       <div className="font-medium text-sm text-gray-700 dark:text-gray-300">
                         Combo {offerP1?.name} + {offerP2?.name} por R$ {offerSuggestedPrice.toFixed(2)}.
                       </div>
@@ -791,6 +887,71 @@ const SmartOffers: React.FC = () => {
             </div>
           </div>
         )}
+        {/* Simulador de desconto em linguagem simples */}
+        <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-6 shadow-sm">
+          <h3 className="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
+            <Tag className="text-brand-yellow" /> E se eu der desconto?
+            <span className="relative group inline-flex" title="Mostra, com o preço e o custo reais do produto, quanto sobra de lucro antes e depois do desconto.">
+              <Info size={16} className="text-gray-400 cursor-help" />
+              <span className="pointer-events-none absolute left-1/2 top-full z-20 mt-2 hidden w-72 -translate-x-1/2 rounded-xl bg-gray-900 px-3 py-2 text-xs font-normal leading-relaxed text-white shadow-lg group-hover:block">Desconto sai direto do seu lucro: o custo do produto e as despesas da loja continuam os mesmos. Aqui você vê isso em R$, antes de anunciar qualquer promoção.</span>
+            </span>
+          </h3>
+          <p className="text-xs text-gray-500 mt-1">Escolha um produto e um desconto. A conta usa o preço que você cobra hoje e o custo real dele — nada de número inventado.</p>
+
+          {!discountProduct || !discountSim ? (
+            <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-3 mt-4" title="Sem preço ou custo cadastrado não dá para simular">
+              Nenhum produto com preço de venda e custo cadastrados ainda. Cadastre o preço e a ficha do produto para simular o desconto aqui.
+            </p>
+          ) : (
+            <>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                <div>
+                  <label className="text-[10px] uppercase font-bold text-gray-500 mb-1 block" title="Produto que receberia o desconto">Produto</label>
+                  <select value={discountProduct.id} onChange={e => setDiscountProductId(e.target.value)} className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-3 text-sm text-gray-900 dark:text-white outline-none focus:border-brand-red">
+                    {discountEligible.map(p => <option key={p.id} value={p.id}>{p.name} — hoje {formatMoney(p.fixedPriceStore || 0)}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="text-[10px] uppercase font-bold text-gray-500 mb-1 block" title="Quanto você quer baixar do preço, em porcentagem">Desconto (%)</label>
+                  <div className="flex gap-2">
+                    {[5, 10, 15, 20].map(v => (
+                      <button key={v} type="button" title={`Simular ${v}% de desconto`} onClick={() => setDiscountPercent(v)} className={`flex-1 py-2 rounded-lg text-xs font-bold border transition ${discountPercent === v ? 'bg-brand-yellow border-brand-yellow text-slate-900' : 'border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:border-brand-yellow'}`}>{v}%</button>
+                    ))}
+                    <input type="number" min={0} max={100} step={1} value={discountPercent} onChange={e => setDiscountPercent(parseFloat(e.target.value) || 0)} title="Ou digite outro desconto, de 0 a 100%" className="w-20 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-2 text-sm text-center text-gray-900 dark:text-white outline-none focus:border-brand-red font-bold" />
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4 text-center">
+                <div className="bg-gray-50 dark:bg-gray-800/30 border border-gray-200 dark:border-gray-700 rounded-lg p-4" title="Preço e lucro de hoje, sem promoção">
+                  <span className="block text-[10px] uppercase font-bold text-gray-400">Hoje, sem desconto</span>
+                  <span className="block text-xl font-black text-gray-900 dark:text-white mt-1">{formatMoney(discountSim.before.price)}</span>
+                  <span className="block text-xs text-gray-500 mt-1">Lucro: <strong>{formatMoney(discountSim.before.profitValue)}</strong> ({discountSim.before.profitPercent.toFixed(1).replace('.', ',')}%)</span>
+                </div>
+                <div className="bg-gray-50 dark:bg-gray-800/30 border border-gray-200 dark:border-gray-700 rounded-lg p-4" title="Preço que o cliente pagaria e lucro que sobraria com o desconto escolhido">
+                  <span className="block text-[10px] uppercase font-bold text-gray-400">Com {discountPercent}% de desconto</span>
+                  <span className="block text-xl font-black text-gray-900 dark:text-white mt-1">{formatMoney(discountSim.after.price)}</span>
+                  <span className={`block text-xs mt-1 ${discountSim.after.profitValue <= 0 ? 'text-red-600 font-bold' : 'text-gray-500'}`}>Lucro: <strong>{formatMoney(discountSim.after.profitValue)}</strong> ({discountSim.after.profitPercent.toFixed(1).replace('.', ',')}%)</span>
+                </div>
+                <div className="bg-gray-50 dark:bg-gray-800/30 border border-gray-200 dark:border-gray-700 rounded-lg p-4" title="Quanto de lucro você entrega em cada venda com esse desconto">
+                  <span className="block text-[10px] uppercase font-bold text-gray-400">Você entrega por venda</span>
+                  <span className="block text-xl font-black text-red-600 mt-1">{formatMoney(Math.abs(discountSim.profitDeltaValue))}</span>
+                  <span className="block text-xs text-gray-500 mt-1">de lucro ({Math.abs(discountSim.profitDeltaPoints).toFixed(1).replace('.', ',')} pontos a menos)</span>
+                </div>
+              </div>
+
+              <p className={`text-xs font-bold rounded-lg p-3 mt-4 flex gap-2 ${discountSim.status === 'prejuizo' || discountSim.status === 'sem-lucro' ? 'text-red-700 bg-red-50 border border-red-200' : discountSim.status === 'abaixo-da-regua' ? 'text-amber-700 bg-amber-50 border border-amber-200' : 'text-emerald-700 bg-emerald-50 border border-emerald-200'}`} title="Resumo do simulador para este desconto">
+                {(discountSim.status === 'prejuizo' || discountSim.status === 'sem-lucro') && <AlertTriangle size={16} className="shrink-0" />}
+                <span>
+                  {discountSim.message}
+                  {discountSim.maxDiscountPercentWithoutLoss !== null && (
+                    <> Neste produto, o desconto máximo sem perder dinheiro é de <strong>{discountSim.maxDiscountPercentWithoutLoss.toFixed(1).replace('.', ',')}%</strong>.</>
+                  )}
+                </span>
+              </p>
+            </>
+          )}
+        </div>
       </section>
 
       {/* Section 4: Xande Recomenda */}

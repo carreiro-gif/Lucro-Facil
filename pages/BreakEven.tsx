@@ -46,6 +46,7 @@ import { ExportReportButton } from '../components/ExportReportButton';
 import { exportBreakEvenReport } from '../utils/pdfExport';
 import { getExpenseEffectiveMonth, isJuridicaExpense } from '../utils/expenseUtils';
 import { calculateRealSalesPeriodCmv } from '../services/realSalesCmvService';
+import { buildBreakEvenSummary } from '../utils/breakEvenSummary';
 
 interface VarCostEntry {
     id: string;
@@ -618,6 +619,26 @@ const BreakEven: React.FC = () => {
         ? (revenue / breakEvenR$) * 100 
         : (revenue > 0 && fixedCosts === 0 ? 100 : 0);
 
+    // Resumo direto do topo: só organiza os números acima, sem fórmula nova.
+    // Ticket presumido = fallback de R$ 35 (nem informado, nem calculado das vendas).
+    const ticketIsAssumed = monthlyTicketMedio[selectedMonth] === undefined && suggestedTicketMedio === null;
+    const ordersAreAuto = autoOrdersCount > 0 && (monthlyOrders[selectedMonth] === undefined || monthlyOrders[selectedMonth] === '');
+    const beSummary = buildBreakEvenSummary({
+        breakEvenValue: breakEvenR$,
+        breakEvenUnits,
+        gapToBe,
+        progressPct,
+        revenue,
+        effectiveOrders: effectiveOrdersNum,
+        ticketMedio,
+        ticketIsAssumed,
+        fixedCosts,
+        mcPct,
+    });
+    const fmtBRL = (v: number) => `R$ ${v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    const fmtInt = (v: number) => Math.round(v).toLocaleString('pt-BR');
+    const fmtPerDay = (v: number) => v.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+
     // Lançamentos extras locais (para memória/simulação)
     const dynamicExtras = useMemo(() => {
         return localEntries.filter(e => e.category !== 'Compras' && e.category !== 'Tx Entrega').reduce((s, e) => s + e.value, 0);
@@ -833,6 +854,177 @@ const BreakEven: React.FC = () => {
                         <RotateCcw size={15}/> Resetar
                     </button>
                 </div>
+            </div>
+
+            {/* RESPOSTA DIRETA: quanto preciso vender para empatar? */}
+            <div
+                title="Resumo simples do mês: quantos pedidos e quanto em R$ você precisa vender para pagar todas as contas (empatar), onde você está hoje e quanto ainda falta. Os detalhes e simulações continuam abaixo."
+                className="bg-white dark:bg-[#1e293b]/50 rounded-3xl border border-gray-200 dark:border-gray-800 shadow-sm p-6 space-y-5"
+            >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3
+                        title="Empatar é vender o suficiente para pagar todas as contas do mês: nem lucro, nem prejuízo. Daí para frente, o que entra vira lucro."
+                        className="text-base font-black text-gray-900 dark:text-white uppercase tracking-tight flex items-center gap-2"
+                    >
+                        <Scale className="h-5 w-5 text-brand-red" />
+                        Quanto preciso vender para empatar?
+                    </h3>
+                    <span
+                        title="Mês usado nesta conta. Para ver outro mês, troque o mês de referência na configuração abaixo."
+                        className="text-[11px] font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-800 px-2.5 py-1 rounded-full"
+                    >
+                        {formatMonthLabel(selectedMonth)}
+                    </span>
+                </div>
+
+                <p
+                    title="A resposta em uma frase, com os números do mês selecionado."
+                    className="text-sm leading-relaxed text-gray-700 dark:text-gray-200"
+                >
+                    {beSummary.status === 'batida' && (
+                        <>🎉 <strong>Meta batida!</strong> Você já vendeu o suficiente para pagar as contas do mês. Tudo o que vender daqui para frente é lucro.</>
+                    )}
+                    {beSummary.status === 'abaixo' && beSummary.ordersPerMonth !== null && (
+                        <>Você precisa de cerca de <strong>{fmtInt(beSummary.ordersPerMonth)} pedidos no mês</strong>
+                        {beSummary.ordersPerDay !== null && <> (uns <strong>{fmtPerDay(beSummary.ordersPerDay)} por dia</strong>, na conta de 30 dias)</>}
+                        {' '}para pagar todas as contas.
+                        {beSummary.missingOrders !== null
+                            ? <> Ainda <strong>faltam {fmtInt(beSummary.missingOrders)} pedidos</strong>.</>
+                            : beSummary.missingValue !== null && <> Ainda <strong>faltam {fmtBRL(beSummary.missingValue)}</strong> em vendas.</>}
+                        </>
+                    )}
+                    {beSummary.status === 'sem-vendas' && beSummary.ordersPerMonth !== null && (
+                        <>Para pagar as contas do mês, a meta é cerca de <strong>{fmtInt(beSummary.ordersPerMonth)} pedidos</strong>
+                        {beSummary.ordersPerDay !== null && <> (uns <strong>{fmtPerDay(beSummary.ordersPerDay)} por dia</strong>, na conta de 30 dias)</>}.
+                        {' '}Ainda não há venda registrada neste mês, então não dá para dizer quanto já foi feito.</>
+                    )}
+                    {beSummary.status === 'sem-meta' && (
+                        <>Ainda não dá para calcular a meta deste mês: falta cadastrar os dados abaixo. Sem eles, qualquer número seria chute — e aqui a gente não chuta.</>
+                    )}
+                </p>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div
+                        title={beSummary.ticketIsAssumed
+                            ? `Estimativa: como ainda não há ticket médio real, a conta usa um valor presumido de ${fmtBRL(beSummary.ticketMedio)} por pedido. Informe o número de pedidos ou o ticket real na configuração abaixo para firmar esse número.`
+                            : `Quantos pedidos, no ticket médio de ${fmtBRL(beSummary.ticketMedio)}, pagam todas as contas do mês. Por dia é a mesma conta dividida por 30 dias.`}
+                        className="p-4 rounded-2xl bg-[#EFF6FF] dark:bg-blue-950/30 border border-blue-100 dark:border-blue-900/50"
+                    >
+                        <p className="text-[10px] font-black uppercase tracking-wider text-[#2563EB]">Pedidos para empatar{beSummary.ticketIsAssumed ? ' (estimativa)' : ''}</p>
+                        {beSummary.ordersPerMonth !== null ? (
+                            <>
+                                <p className="text-2xl font-black text-gray-900 dark:text-white mt-1">{fmtInt(beSummary.ordersPerMonth)} <span className="text-sm font-bold text-gray-500">no mês</span></p>
+                                {beSummary.ordersPerDay !== null && (
+                                    <p className="text-xs font-bold text-gray-600 dark:text-gray-300 mt-0.5">≈ {fmtPerDay(beSummary.ordersPerDay)} pedidos por dia <span className="font-normal text-gray-400">(base de 30 dias)</span></p>
+                                )}
+                            </>
+                        ) : (
+                            <p className="text-sm font-bold text-gray-500 mt-1">Ainda sem dados para calcular</p>
+                        )}
+                    </div>
+
+                    <div
+                        title="Quanto você precisa faturar no mês para pagar todas as contas: despesas fixas e custos de cada venda. É o ponto de equilíbrio em dinheiro."
+                        className="p-4 rounded-2xl bg-red-50 dark:bg-red-950/20 border border-red-100 dark:border-red-900/50"
+                    >
+                        <p className="text-[10px] font-black uppercase tracking-wider text-brand-red">Meta do mês em R$</p>
+                        {beSummary.goalValue !== null ? (
+                            <p className="text-2xl font-black text-gray-900 dark:text-white mt-1">{fmtBRL(beSummary.goalValue)}</p>
+                        ) : (
+                            <p className="text-sm font-bold text-gray-500 mt-1">Ainda sem dados para calcular</p>
+                        )}
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Vendendo isso, as contas se pagam.</p>
+                    </div>
+
+                    <div
+                        title="O que já foi registrado de venda neste mês. Se estiver vazio, é porque nenhuma venda foi registrada ainda — não quer dizer que você vendeu zero."
+                        className="p-4 rounded-2xl bg-gray-50 dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700"
+                    >
+                        <p className="text-[10px] font-black uppercase tracking-wider text-gray-500 dark:text-gray-400">Onde você está hoje</p>
+                        {beSummary.currentRevenue !== null ? (
+                            <p className="text-2xl font-black text-gray-900 dark:text-white mt-1">{fmtBRL(beSummary.currentRevenue)}</p>
+                        ) : (
+                            <p className="text-sm font-bold text-gray-500 mt-1">Nenhuma venda registrada neste mês</p>
+                        )}
+                        {beSummary.currentOrders !== null && (
+                            <p className="text-xs font-bold text-gray-600 dark:text-gray-300 mt-0.5">
+                                {fmtInt(beSummary.currentOrders)} pedidos {ordersAreAuto ? 'reais registrados' : 'informados'}
+                            </p>
+                        )}
+                    </div>
+
+                    <div
+                        title={beSummary.status === 'batida'
+                            ? 'Você já passou da meta: as contas do mês estão pagas pelas vendas registradas.'
+                            : beSummary.missingOrders !== null
+                                ? 'Quantos pedidos ainda faltam, comparando os pedidos registrados/informados com a meta de pedidos do mês.'
+                                : 'Quanto ainda falta vender em R$ para chegar na meta. Sem o número de pedidos do mês, não transformamos isso em pedidos para não inventar número.'}
+                        className={`p-4 rounded-2xl border ${beSummary.status === 'batida'
+                            ? 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-900/50'
+                            : 'bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-900/50'}`}
+                    >
+                        <p className={`text-[10px] font-black uppercase tracking-wider ${beSummary.status === 'batida' ? 'text-emerald-600' : 'text-amber-600'}`}>
+                            {beSummary.status === 'batida' ? 'Meta batida 🎉' : 'Ainda falta'}
+                        </p>
+                        {beSummary.status === 'batida' ? (
+                            <p className="text-sm font-black text-emerald-700 dark:text-emerald-300 mt-1">Contas do mês pagas pelas vendas. Daqui para frente é lucro!</p>
+                        ) : beSummary.missingOrders !== null ? (
+                            <>
+                                <p className="text-2xl font-black text-gray-900 dark:text-white mt-1">{fmtInt(beSummary.missingOrders)} <span className="text-sm font-bold text-gray-500">pedidos</span></p>
+                                {beSummary.missingValue !== null && (
+                                    <p className="text-xs font-bold text-gray-600 dark:text-gray-300 mt-0.5">({fmtBRL(beSummary.missingValue)} em vendas)</p>
+                                )}
+                            </>
+                        ) : beSummary.missingValue !== null ? (
+                            <p className="text-2xl font-black text-gray-900 dark:text-white mt-1">{fmtBRL(beSummary.missingValue)}</p>
+                        ) : (
+                            <p className="text-sm font-bold text-gray-500 mt-1">Ainda não dá para dizer — veja o que falta cadastrar abaixo.</p>
+                        )}
+                    </div>
+                </div>
+
+                {beSummary.goalValue !== null && (
+                    <div title="Quanto da meta do mês já foi vendido, pelas vendas registradas. A barra para em 100%, mas o percentual ao lado mostra o número real, mesmo passando da meta.">
+                        <div className="flex items-center justify-between text-xs font-black mb-1.5">
+                            <span className="uppercase tracking-wider text-gray-500 dark:text-gray-400">Progresso até empatar</span>
+                            <span className={beSummary.status === 'batida' ? 'text-emerald-600' : 'text-brand-red'}>
+                                {beSummary.status === 'sem-vendas'
+                                    ? 'sem venda registrada'
+                                    : `${beSummary.progressPct.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}% da meta`}
+                            </span>
+                        </div>
+                        <div className="h-4 w-full bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden border border-gray-200 dark:border-gray-700">
+                            <div
+                                title={`Barra do progresso: ${beSummary.progressPct.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}% da meta vendido${beSummary.progressPct > 100 ? ' (a barra para em 100%, o número real é o percentual)' : ''}.`}
+                                className={`h-full rounded-full transition-all duration-1000 ${beSummary.status === 'batida' ? 'bg-emerald-500' : beSummary.progressBarPct > 80 ? 'bg-amber-500' : 'bg-brand-red'}`}
+                                style={{ width: `${beSummary.progressBarPct}%` }}
+                            />
+                        </div>
+                        <div className="flex items-center justify-between text-[11px] font-bold text-gray-500 dark:text-gray-400 mt-1">
+                            <span title="Vendido até agora, pelas vendas registradas no mês.">{beSummary.currentRevenue !== null ? fmtBRL(beSummary.currentRevenue) : 'R$ 0,00 registrado'}</span>
+                            <span title="Meta do mês: vendendo esse valor, todas as contas se pagam.">meta {fmtBRL(beSummary.goalValue)}</span>
+                        </div>
+                    </div>
+                )}
+
+                {beSummary.ticketIsAssumed && beSummary.ordersPerMonth !== null && (
+                    <p
+                        title="O ticket médio é quanto cada pedido vale, em média. Sem vendas/pedidos reais, usamos um valor presumido só para estimar os pedidos. Cadastre as vendas ou informe o ticket real abaixo e a estimativa vira número firme."
+                        className="text-xs leading-relaxed text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/50 rounded-xl px-3.5 py-2.5"
+                    >
+                        ⚠️ <strong>Estimativa:</strong> os pedidos acima usam um ticket médio presumido de {fmtBRL(beSummary.ticketMedio)} por pedido, porque ainda não há ticket real neste mês. Registre as vendas ou informe o ticket na configuração abaixo para firmar o número.
+                    </p>
+                )}
+
+                {beSummary.missingData.length > 0 && (
+                    <div
+                        title="Dados que faltam para esta resposta ficar completa e firme. Nada aqui é inventado: sem cadastro, a tela avisa em vez de chutar um número."
+                        className="text-xs leading-relaxed text-gray-700 dark:text-gray-200 bg-gray-50 dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700 rounded-xl px-3.5 py-2.5"
+                    >
+                        <strong>Para completar a conta, cadastre:</strong>{' '}
+                        {beSummary.missingData.join('; ')}.
+                    </div>
+                )}
             </div>
 
             {/* INTERACTIVE WALKTHROUGH PANEL WITH XANDE */}
