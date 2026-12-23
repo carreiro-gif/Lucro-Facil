@@ -23,12 +23,12 @@ export interface KnowledgeBaseVersion {
 }
 
 export const KNOWLEDGE_BASE_VERSION: KnowledgeBaseVersion = {
-  version: '1.0.1',
+  version: '2.0.0',
   systemName: 'Cardápio Blindado',
   createdAt: '2026-11-13',
-  lastReviewedAt: '2026-11-13',
+  lastReviewedAt: '2026-12-23',
   validationStatus: 'VALIDADA_CONTRA_CODIGO_PENDENTE_CONEXAO',
-  verifiedAgainstCodebase: 'Auditoria técnica READ-ONLY (Etapa 1B) e correção documental (Etapa 1C) concluídas em 2026-11-13',
+  verifiedAgainstCodebase: 'Base única knowledge/systemGuide.ts ligada ao Xande (FloatingChat) e à tela de Ajuda em 2026-12-23, refletindo o sistema atual',
   trialPolicy: {
     officialTrialDays: 14,
     sources: [
@@ -58,7 +58,13 @@ export const KNOWLEDGE_BASE_VERSION: KnowledgeBaseVersion = {
   },
   changelog: [
     {
-      version: '1.0.1',
+      version: '2.0.0',
+      date: '2026-12-23',
+      summary:
+        'Xande consultor/suporte e tela de Ajuda atualizados para o sistema atual a partir da base única knowledge/systemGuide.ts: abas integradas, Despesas com importação/sugeridas/parcelas sem limite, CUSTOS FIXOS (CFI) média ou mês/editor de bandeiras/compor margem, Insumos e Cardápio com foto, Raio-X do Cardápio, Produto Alavanca, Promoções, Ponto de Equilíbrio, Brendi, multi-lojas, mascote, números formatados e hover. Regra: toda mudança no sistema atualiza a base na mesma entrega.'
+    },
+    {
+      version: '2.0.0',
       date: '2026-11-13',
       summary:
         'Etapa 1C: correção das divergências comprovadas na Etapa 1B em regras (cmv-tecnico, cfi-empresa, competencia-despesas-parcelas, precificacao-loja, margem-contribuicao, ponto-de-equilibrio), módulos (shopping-list, dna, pricing, aliases), artigos de ajuda e pend-09, além do fortalecimento dos testes de integridade documental.'

@@ -174,7 +174,7 @@ export const XandePanel: React.FC<XandePanelProps> = ({ isOpen, onClose }) => {
                     ))}
                   </div>
                   <div className="p-3 bg-gray-50 dark:bg-gray-800/40 rounded-lg text-[11px] text-gray-500 dark:text-gray-400">
-                    💡 <strong>Conselho do Xande:</strong> Itens com margem muito magra sugam o caixa se venderem muito! Recupere essa margem aumentando o preço em R$ 2,00 a R$ 4,00 OU crie uma <strong>Oferta Salva Margem</strong> combinando esse hambúrguer com Batata Frita e Refri. O lucro massivo dos acompanhamentos turbina o lucro da transação!
+                    💡 <strong>Conselho do Xande:</strong> Itens com margem muito magra sugam o caixa se venderem muito! Recupere essa margem aumentando o preço em R$ 2,00 a R$ 4,00 OU crie uma <strong>Oferta Salva Margem (no Raio-X do Cardápio)</strong> combinando esse hambúrguer com Batata Frita e Refri. O lucro massivo dos acompanhamentos turbina o lucro da transação!
                   </div>
                 </div>
               )}
