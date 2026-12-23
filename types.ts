@@ -283,6 +283,25 @@ export interface SalesDataRecord {
   updatedAt?: string;
 }
 
+export interface CardBrandRate {
+  id: string;
+  name: string;
+  debitTax: number;
+  creditTax: number;
+}
+
+export interface VoucherBrandRate {
+  id: string;
+  name: string;
+  tax: number;
+}
+
+export interface CustomTaxRate {
+  id: string;
+  name: string;
+  rate: number;
+}
+
 export interface CfiConfig {
   debitTax: number;
   creditTax: number;
@@ -290,6 +309,14 @@ export interface CfiConfig {
   tax: number;
   royalties: number;
   marketing: number;
+  commission?: number;
+  otherTaxes?: number;
+  cardBrands?: CardBrandRate[];
+  voucherBrands?: VoucherBrandRate[];
+  /** Taxas personalizadas (% sobre a venda), somam no CFI. */
+  customTaxes?: CustomTaxRate[];
+  /** Mês escolhido (YYYY-MM) quando o custo fixo é calculado por mês. */
+  fixedCostMonth?: string;
   profitMargin: number;
 }
 

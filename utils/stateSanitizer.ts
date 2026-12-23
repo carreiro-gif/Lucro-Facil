@@ -425,13 +425,48 @@ export const sanitizeGlobalState = (
     : [];
 
   // 6. CFI Config (Raw Inputs only)
+  const brandRows = (raw: any) =>
+    Array.isArray(raw)
+      ? raw.filter((b: any) => b && typeof b === 'object').slice(0, 30)
+      : undefined;
+  const sanitizeCardBrands = (raw: any) =>
+    brandRows(raw)?.map((b: any, i: number) => ({
+      id: String(b.id || `cartao-${i}`),
+      name: String(b.name || 'Bandeira').slice(0, 40),
+      debitTax: fixOptionalRate2Dec(b.debitTax) ?? 0,
+      creditTax: fixOptionalRate2Dec(b.creditTax) ?? 0,
+    }));
+  const sanitizeVoucherBrands = (raw: any) =>
+    brandRows(raw)?.map((b: any, i: number) => ({
+      id: String(b.id || `voucher-${i}`),
+      name: String(b.name || 'Bandeira').slice(0, 40),
+      tax: fixOptionalRate2Dec(b.tax) ?? 0,
+    }));
   const cfi: CfiConfig = {
-    debitTax: fixPercent(safeData.cfi?.debitTax),
-    creditTax: fixPercent(safeData.cfi?.creditTax),
-    voucherTax: fixPercent(safeData.cfi?.voucherTax),
+    debitTax: fixOptionalRate2Dec(safeData.cfi?.debitTax) ?? 0,
+    creditTax: fixOptionalRate2Dec(safeData.cfi?.creditTax) ?? 0,
+    voucherTax: fixOptionalRate2Dec(safeData.cfi?.voucherTax) ?? 0,
     tax: fixPercent(safeData.cfi?.tax),
     royalties: fixPercent(safeData.cfi?.royalties),
     marketing: fixPercent(safeData.cfi?.marketing),
+    commission: fixPercent(safeData.cfi?.commission),
+    otherTaxes: fixPercent(safeData.cfi?.otherTaxes),
+    cardBrands: sanitizeCardBrands(safeData.cfi?.cardBrands),
+    voucherBrands: sanitizeVoucherBrands(safeData.cfi?.voucherBrands),
+    customTaxes: Array.isArray(safeData.cfi?.customTaxes)
+      ? safeData.cfi.customTaxes
+          .filter((t: any) => t && typeof t === 'object')
+          .slice(0, 20)
+          .map((t: any, i: number) => ({
+            id: String(t.id || `taxa-${i}`),
+            name: String(t.name || 'Nova taxa').slice(0, 40),
+            rate: fixPercent(t.rate),
+          }))
+      : undefined,
+    fixedCostMonth:
+      typeof safeData.cfi?.fixedCostMonth === 'string' && /^\d{4}-\d{2}$/.test(safeData.cfi.fixedCostMonth)
+        ? safeData.cfi.fixedCostMonth
+        : undefined,
     profitMargin: fixPercent(safeData.cfi?.profitMargin ?? 20.0),
   };
 
