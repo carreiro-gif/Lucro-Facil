@@ -14,7 +14,9 @@ describe('Base única Xande + Ajuda (systemGuide)', () => {
       'Raio-X do Cardápio', 'Burros de Carga', 'Produto Alavanca', 'CUSTOS FIXOS (CFI)',
       'Editar bandeiras e taxas', 'compor a margem', 'Importar texto', 'planilha',
       'parcelas sem limite', 'despesas sugeridas', 'Foto do lanche', 'Brendi',
-      'Ponto de Equilíbrio', 'Oferta Chamariz', 'multi', 'mascote', 'passar o mouse'
+      'Ponto de Equilíbrio', 'Oferta Chamariz', 'multi', 'mascote', 'passar o mouse',
+      'Relatório Xande', 'prioridades ordenadas', 'plano de ação', 'diagnóstico em 30 segundos',
+      'confirmar', 'contrato', 'Cupom Inteligente', 'frete', 'campanha', 'parecer do Xande'
     ]) {
       assert.ok(guideText.toLowerCase().includes(term.toLowerCase()), `termo ausente na base: ${term}`);
     }

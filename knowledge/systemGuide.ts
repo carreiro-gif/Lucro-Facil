@@ -10,7 +10,9 @@
  * importação/sugeridas/parcelas sem limite, CUSTOS FIXOS (CFI) com média ou mês,
  * editor de bandeiras e compor margem, Insumos/Cardápio com foto, Raio-X do
  * Cardápio, Produto Alavanca, Promoções, Ponto de Equilíbrio, Brendi, multi-lojas,
- * mascote cofre, números formatados e explicações ao passar o mouse.
+ * Relatório Xande como consultoria completa (diagnóstico, prioridades ordenadas,
+ * plano de ação, preço direto e marketplaces pelo cadastro, com confirmação de
+ * taxa no contrato), mascote cofre, números formatados e explicações ao passar o mouse.
  */
 
 export interface GuideArticle {
@@ -206,8 +208,12 @@ export const SYSTEM_GUIDE: GuideSection[] = [
           'Salve o preço praticado e confira depois no Lucro Atual.'
         ],
         example: 'Exemplo: custo de R$ 15,00, CFI 30% e lucro 15% = preço sugerido de R$ 27,27 na loja. Vender a R$ 24,90 deixa abaixo do sugerido.',
-        alerts: ['Nunca some percentual em cima do custo na mão: o sistema divide pelo que sobra, que é o jeito certo de não perder margem.'],
-        keywords: 'preço precificação ifood 99 keeta canal comissão cupom margem lucro sugerido'
+        alerts: [
+          'Nunca some percentual em cima do custo na mão: custo mais 30% não é margem de 30%. O sistema divide o custo pelo que sobra depois de CFI, taxas e lucro (markup divisor), que é o jeito certo de não perder margem.',
+          'Embalagem fora da ficha deixa o CMV menor que o real e o preço baixo demais, principalmente no delivery.',
+          'Taxa de aplicativo é a do seu contrato: confirme comissão, pagamento online, antecipação, frete, cupom e campanha no contrato e no repasse, e deixe o cadastro igual. Referência pública de taxa não é a taxa da sua loja.'
+        ],
+        keywords: 'preço precificação ifood 99 keeta canal comissão cupom frete campanha contrato margem lucro sugerido markup'
       },
       {
         id: 'combos',
@@ -347,15 +353,28 @@ export const SYSTEM_GUIDE: GuideSection[] = [
       },
       {
         id: 'relatorio-xande',
-        title: 'Relatório Xande: a leitura completa da loja',
+        title: 'Relatório Xande: consultoria completa da loja, com prioridades e plano de ação',
         summary:
-          'O relatório consolida faturamento, custos, lucro, equilíbrio e produtos para você enxergar a loja inteira de uma vez e decidir prioridade.',
+          'O Relatório Xande junta tudo que já está cadastrado e integrado — despesas, faturamento, fichas técnicas, vendas, CFI e taxas dos aplicativos — e devolve a consultoria em linguagem simples: diagnóstico em 30 segundos (CMV, CFI, margem média e ponto de equilíbrio, cada número com a fonte do dado), semáforo da loja, prioridades ordenadas (primeiro parar a perda, depois cadastro, campeão magro, custo, meta e só então vender mais), plano de ação para hoje, esta semana e próximas semanas, precificação direta, marketplaces, evolução histórica de CMV x CFI, Raio-X do Cardápio, Produto Alavanca, promoções e o parecer detalhado do Xande. Cada prioridade mostra a evidência com número real, por que importa, o que fazer, em qual aba resolver e como o sistema ajuda. Sem cadastro, o relatório diz o que falta em vez de inventar número: sem venda importada, por exemplo, o Raio-X fica em espera e popularidade não é afirmada.',
         steps: [
-          'Abra Relatório Xande e escolha o período.',
-          'Leia primeiro os alertas e os produtos que mais pesam no resultado.',
-          'Exporte ou imprima quando precisar mostrar para sócio ou contador.'
+          'Abra Relatório Xande no menu e leia o diagnóstico em 30 segundos, passando o mouse nos cartões para entender CMV, CFI, margem e equilíbrio.',
+          'Desça para as prioridades ordenadas e faça de cima para baixo: cada uma indica a aba onde resolver (Despesas, CUSTOS FIXOS (CFI), Insumos, Cardápio, Precificação, Integrar Vendas, Raio-X, Alavanca ou Equilíbrio).',
+          'Use o plano de ação como ordem de trabalho: hoje parar a perda, esta semana preço/casa/meta, próximas semanas cardápio e destaque.',
+          'Na precificação direta, confira os produtos abaixo do preço sugerido ou no prejuízo: o sugerido cobre ingrediente e embalagem, custos da casa, impostos e taxas e o lucro desejado, dividindo o custo pelo que sobra (nunca somando percentual em cima do custo).',
+          'Nos marketplaces iFood, 99Food e Keeta, confira comissão, pagamento online, antecipação, entrega/frete, cupom, Cupom Inteligente, campanha e frete subsidiado exatamente como estão cadastrados, e compare com o preço sugerido de cada canal.',
+          'Leia Raio-X (Estrelas, Burros de Carga, Enigmas e Abacaxis), Alavancas e os 4 tipos de promoção com a recomendação para a sua loja agora.',
+          'Leia o parecer do Xande no fim; se a geração detalhada não responder, o parecer é montado localmente só com os dados cadastrados, e isso vem avisado na tela.',
+          'Use "Atualizar parecer" depois de cadastrar ou importar vendas, e "Salvar PDF / Imprimir" para mostrar a sócio ou contador.'
         ],
-        keywords: 'relatório xande consolidado exportar imprimir análise'
+        example:
+          'Exemplo de leitura: se um campeão de venda aparece como Burro de Carga com margem abaixo da meta, a prioridade manda salvar a margem dele antes de qualquer promoção — subindo preço com o sugerido, enxugando a ficha ou montando Oferta Salva Margem com um Produto Alavanca, sempre conferindo o lucro antes e depois.',
+        alerts: [
+          'Taxa de marketplace do relatório é a cadastrada na Precificação: confirme comissão, frete, cupom e campanha no contrato e no repasse de cada canal. A referência pública do iFood mostrada na tela (comissão de plano, pagamento online e mensalidade) varia por plano, categoria, região e contrato e nunca deve ser tratada como a taxa da sua loja.',
+          'Mesmo preço da loja no aplicativo significa lucro menor no aplicativo: comissão, antecipação, frete e cupom saem de cada pedido.',
+          'Promoção Chamariz nunca é rotina diária, e nenhuma promoção deve ir ao ar sem conferir o lucro depois.',
+          'O relatório não muda preço nem cadastro sozinho: ele aponta, você decide e ajusta na aba indicada.'
+        ],
+        keywords: 'relatório xande consultoria diagnóstico prioridades ordenadas plano de ação semáforo precificação direta marketplace ifood 99food keeta comissão frete cupom cupom inteligente campanha contrato repasse raio-x alavanca promoções parecer imprimir pdf'
       },
       {
         id: 'receber-compras-lista',
