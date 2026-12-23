@@ -502,7 +502,7 @@ const Help: React.FC = () => {
                 <p>
                   O <strong>iFood Hits</strong> é uma promoção estratégica do iFood onde o seu restaurante oferece um desconto estruturado e obrigatório em um prato participante e, em contrapartida, o iFood subsidia <strong>100% da taxa de entrega em até R$ 10,00</strong> para pedidos realizados em um raio de até 3km. Essa ação gera uma visibilidade massiva e prioritária dentro do aplicativo, impulsionando a atração de novos clientes e podendo **aumentar em até 67%** o volume total de pedidos da sua loja!
                 </p>
-                <button
+                <button title="Abrir o chat para tirar dúvidas com o Xande"
                   onClick={handleOpenXandeChat}
                   className="mt-1.5 text-[11px] font-extrabold text-amber-500 hover:text-amber-400 flex items-center gap-1 transition"
                 >
@@ -522,7 +522,7 @@ const Help: React.FC = () => {
                   <li>Taxa de cancelamento geral da loja rigorosamente <strong>abaixo de 10%</strong>.</li>
                   <li>Ter uma <strong>taxa de entrega configurada e paga pelo cliente</strong> (não utilize entrega grátis padrão).</li>
                 </ul>
-                <button
+                <button title="Abrir o chat para tirar dúvidas com o Xande"
                   onClick={handleOpenXandeChat}
                   className="mt-1.5 text-[11px] font-extrabold text-amber-500 hover:text-amber-400 flex items-center gap-1 transition"
                 >
@@ -540,7 +540,7 @@ const Help: React.FC = () => {
                   <li>O preço de venda original cadastrado no app deve estar obrigatoriamente entre <strong>R$ 15,00 e R$ 80,00</strong>.</li>
                   <li>Pratos com valores abaixo de R$ 15,00 ou acima de R$ 80,00 são automaticamente inelegíveis para a promoção.</li>
                 </ul>
-                <button
+                <button title="Abrir o chat para tirar dúvidas com o Xande"
                   onClick={handleOpenXandeChat}
                   className="mt-1.5 text-[11px] font-extrabold text-amber-500 hover:text-amber-400 flex items-center gap-1 transition"
                 >
@@ -557,7 +557,7 @@ const Help: React.FC = () => {
                 <p>
                   Para aproveitar o benefício real, é necessário configurar uma taxa de entrega de <strong>pelo menos R$ 7,00</strong> para pedidos em até 3km. Funciona assim: o iFood cobre até R$ 10,00 da taxa. Se sua taxa de entrega configurada for de R$ 7,00, o cliente final visualizará <strong>R$ 0,00 (Entrega Grátis)</strong>, e você receberá os R$ 7,00 integrais de repasse mais um bônus de <strong>R$ 3,00 adicionais</strong> pago diretamente pelo iFood como subsídio complementar!
                 </p>
-                <button
+                <button title="Abrir o chat para tirar dúvidas com o Xande"
                   onClick={handleOpenXandeChat}
                   className="mt-1.5 text-[11px] font-extrabold text-amber-500 hover:text-amber-400 flex items-center gap-1 transition"
                 >
@@ -574,7 +574,7 @@ const Help: React.FC = () => {
                 <p>
                   O simulador cruza automaticamente o preço de venda e o CMV real do seu produto cadastrado com o CFI (Custos Fixos Integrados) da sua empresa para prever o lucro por venda. Além disso, realiza um comparativo consolidado simulando o cenário com Hits (projetando 100 vendas mínimas mensais com desconto) versus o cenário normal sem Hits (estimando cerca de 60 vendas com preço cheio). Se o lucro total com 100 pedidos for maior, a participação é viável!
                 </p>
-                <button
+                <button title="Abrir o chat para tirar dúvidas com o Xande"
                   onClick={handleOpenXandeChat}
                   className="mt-1.5 text-[11px] font-extrabold text-amber-500 hover:text-amber-400 flex items-center gap-1 transition"
                 >
@@ -621,7 +621,7 @@ const Help: React.FC = () => {
                     </tbody>
                   </table>
                 </div>
-                <button
+                <button title="Abrir o chat para tirar dúvidas com o Xande"
                   onClick={handleOpenXandeChat}
                   className="mt-1.5 text-[11px] font-extrabold text-amber-500 hover:text-amber-400 flex items-center gap-1 transition"
                 >
@@ -640,7 +640,7 @@ const Help: React.FC = () => {
                   <li><strong>Monitore a Margem após Desconto:</strong> Evite itens cuja margem líquida calculada no simulador fique abaixo de 10%. Se a margem projetada for inferior a 10%, aumente o preço original do item ou selecione outro produto.</li>
                   <li><strong>Aproveite a Venda Cruzada:</strong> O Hits vai atrair um volume gigante de clientes. Configure na jornada de compra complementos lucrativos (os chamados <i>Produtos Turbinados</i> como batatas e bebidas) para que o cliente adicione ao carrinho e eleve a margem de contribuição média do pedido!</li>
                 </ul>
-                <button
+                <button title="Abrir o chat para tirar dúvidas com o Xande"
                   onClick={handleOpenXandeChat}
                   className="mt-1.5 text-[11px] font-extrabold text-amber-500 hover:text-amber-400 flex items-center gap-1 transition"
                 >
@@ -661,7 +661,7 @@ const Help: React.FC = () => {
                 <p>
                   A <strong>Campanha Inteligente</strong> é uma funcionalidade avançada do iFood que utiliza algoritmos de inteligência de dados para otimizar a distribuição do seu orçamento de marketing. Em vez de você adivinhar quais cupons ou descontos funcionam melhor, a plataforma do iFood analisa o comportamento de compra dos usuários em tempo real e entrega as promoções mais relevantes (como Clube iFood, listas especiais ou cupons de incentivo) para os clientes com maior chance de conversão.
                 </p>
-                <button
+                <button title="Abrir o chat para tirar dúvidas com o Xande"
                   onClick={handleOpenXandeChat}
                   className="mt-1.5 text-[11px] font-extrabold text-amber-500 hover:text-amber-400 flex items-center gap-1 transition"
                 >
@@ -675,7 +675,7 @@ const Help: React.FC = () => {
                 <p>
                   Participar é simples e flexível. No seu <strong>Portal do Parceiro iFood</strong>, acesse o menu lateral de <strong>Central de Crescimento</strong>, clique em <strong>Promoções</strong> e selecione <strong>Campanha Inteligente</strong>. Basta configurar seu orçamento máximo diário (com o limite mínimo de R$ 100,00) e ativar o program. Você pode pausar ou desativar a campanha a qualquer momento, tendo controle total do seu fluxo promocional.
                 </p>
-                <button
+                <button title="Abrir o chat para tirar dúvidas com o Xande"
                   onClick={handleOpenXandeChat}
                   className="mt-1.5 text-[11px] font-extrabold text-amber-500 hover:text-amber-400 flex items-center gap-1 transition"
                 >
@@ -689,7 +689,7 @@ const Help: React.FC = () => {
                 <p>
                   O custo é totalmente baseado em performance. A taxa cobrada é de <strong>até R$ 5,00 por pedido finalizado</strong> que tenha sido originado pelas ações da campanha. Além disso, o orçamento diário configurado é flexível: se a sua hamburgueria não receber pedidos através da campanha em um dia, você não pagará absolutamente nada. Lembre-se de que o orçamento diário não é cumulativo — o saldo não utilizado expira à meia-noite e não acumula para o dia seguinte.
                 </p>
-                <button
+                <button title="Abrir o chat para tirar dúvidas com o Xande"
                   onClick={handleOpenXandeChat}
                   className="mt-1.5 text-[11px] font-extrabold text-amber-500 hover:text-amber-400 flex items-center gap-1 transition"
                 >
@@ -703,7 +703,7 @@ const Help: React.FC = () => {
                 <p>
                   Ao ativar a Campanha Inteligente, seu restaurante ganha prioridade algorítmica de visibilidade. Isso inclui destaque em listas selecionadas no app, disparos inteligentes de notificações push e inserção automática no Clube iFood e em ofertas de cupons sob demanda direcionados especificamente a clientes propensos a comprar de você, maximizando a taxa de conversão sem desperdiçar seu capital de marketing.
                 </p>
-                <button
+                <button title="Abrir o chat para tirar dúvidas com o Xande"
                   onClick={handleOpenXandeChat}
                   className="mt-1.5 text-[11px] font-extrabold text-amber-500 hover:text-amber-400 flex items-center gap-1 transition"
                 >
@@ -717,7 +717,7 @@ const Help: React.FC = () => {
                 <p>
                   Para descobrir se o investimento compensa, você deve calcular o lucro incremental trazido pela campanha e compará-lo ao custo de marketing. No Cardápio Blindado, criamos uma aba dedicada chamada <strong>Simulador de Descontos &gt; Campanha Inteligente</strong> que automatiza essa matemática. O sistema cruza o seu investimento simulado com o seu faturamento, ticket médio e margem operacional líquida para emitir o veredito exato de viabilidade.
                 </p>
-                <button
+                <button title="Abrir o chat para tirar dúvidas com o Xande"
                   onClick={handleOpenXandeChat}
                   className="mt-1.5 text-[11px] font-extrabold text-amber-500 hover:text-amber-400 flex items-center gap-1 transition"
                 >
@@ -731,7 +731,7 @@ const Help: React.FC = () => {
                 <p>
                   <strong>Xande aconselha:</strong> Nunca inicie com orçamentos altos sem validação. Ative o plano básico de <strong>R$ 100,00 por dia</strong> na Central de Crescimento do iFood e monitore os resultados rigorosamente por <strong>15 dias</strong> na seção de Desempenho do Portal do Parceiro. Se o lucro adicional das novas vendas superar o investimento diário máximo consumido, aumente o orçamento gradualmente. Se o resultado for apertado, foque em elevar o seu Ticket Médio oferecendo complementos turbinados na jornada de compra.
                 </p>
-                <button
+                <button title="Abrir o chat para tirar dúvidas com o Xande"
                   onClick={handleOpenXandeChat}
                   className="mt-1.5 text-[11px] font-extrabold text-amber-500 hover:text-amber-400 flex items-center gap-1 transition"
                 >
@@ -745,7 +745,7 @@ const Help: React.FC = () => {
                 <p>
                   A Campanha Inteligente pode coexistir e rodar de forma simultânea com outras grandes campanhas, inclusive com o <strong>iFood Hits</strong>. No entanto, é crucial lembrar que o iFood não acumula os descontos de promoções internas criadas manualmente por você (como promoções comuns ou cupons normais na loja) com as otimizações automáticas. Ao rodar a campanha inteligente, deixe as demais promoções internas desativadas para evitar conflitos de margem.
                 </p>
-                <button
+                <button title="Abrir o chat para tirar dúvidas com o Xande"
                   onClick={handleOpenXandeChat}
                   className="mt-1.5 text-[11px] font-extrabold text-amber-500 hover:text-amber-400 flex items-center gap-1 transition"
                 >
@@ -963,7 +963,7 @@ const Help: React.FC = () => {
             Manual prático e didático para proprietários de comida e bebida dominarem o CMV, CFI e precificação.
           </p>
         </div>
-        <button 
+        <button title="Abrir o chat para falar com o Xande" 
           onClick={handleOpenXandeChat}
           className="mx-auto md:mx-0 shrink-0 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 text-xs font-bold tracking-wider uppercase px-5 py-3 rounded-xl flex items-center gap-2 transition duration-300 hover:scale-[1.03] active:scale-95 shadow-md shadow-amber-500/10"
         >
@@ -984,7 +984,7 @@ const Help: React.FC = () => {
           className="w-full bg-transparent text-sm text-gray-900 dark:text-gray-100 focus:outline-none placeholder-gray-400 py-2.5 pr-4"
         />
         {searchTerm && (
-          <button 
+          <button title="Apagar o texto da busca e mostrar todos os temas" 
             onClick={() => setSearchTerm('')}
             className="text-xs text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 px-3 py-1 font-bold font-mono transition-colors"
           >
@@ -1027,7 +1027,7 @@ const Help: React.FC = () => {
                         className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl overflow-hidden shadow-sm hover:border-gray-300 dark:hover:border-gray-700 transition duration-300"
                       >
                         {/* ACCORDION HOVER BAR TRIGGER */}
-                        <button
+                        <button title={`Abrir ou fechar a explicação: ${article.title}`}
                           onClick={() => toggleAccordion(article.id)}
                           className="w-full flex items-center justify-between p-5 text-left focus:outline-none hover:bg-gray-50 dark:hover:bg-slate-800/40 transition duration-300"
                         >
@@ -1060,7 +1060,7 @@ const Help: React.FC = () => {
                                     Ainda tem dúvidas? Pergunte ao Xande
                                   </span>
                                 </div>
-                                <button
+                                <button title="Abrir o chat do Xande para perguntar o que quiser"
                                   onClick={handleOpenXandeChat}
                                   className="w-full sm:w-auto px-4 py-2 rounded-lg bg-amber-500 text-slate-950 text-xs font-bold uppercase hover:bg-amber-400 active:scale-95 transition-all flex items-center justify-center gap-1.5 shrink-0"
                                 >
@@ -1083,7 +1083,7 @@ const Help: React.FC = () => {
           <p className="text-gray-500 dark:text-gray-400 text-sm italic">
             Nenhum artigo ou ajuda encontrada para "{searchTerm}".
           </p>
-          <button
+          <button title="Limpar a busca e ver todos os capítulos de ajuda"
             onClick={() => setSearchTerm('')}
             className="text-xs text-amber-500 underline font-bold"
           >

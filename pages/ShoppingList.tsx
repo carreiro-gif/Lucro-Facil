@@ -95,7 +95,7 @@ const ShoppingList: React.FC = () => {
       {/* Help Box */}
       {showHelp && (
         <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-500/30 p-4 rounded-xl relative animate-fade-in shadow-sm max-w-4xl no-print">
-            <button onClick={() => setShowHelp(false)} className="absolute top-2 right-2 text-blue-400 hover:text-blue-300"><X size={16}/></button>
+            <button title="Fechar esta explicação" onClick={() => setShowHelp(false)} className="absolute top-2 right-2 text-blue-400 hover:text-blue-300"><X size={16}/></button>
             <h4 className="font-bold text-blue-700 dark:text-blue-300 mb-3 flex items-center gap-2"><HelpCircle size={18} /> Como usar a Lista de Compras?</h4>
             <div className="text-sm text-blue-800 dark:text-blue-200 space-y-4 leading-relaxed">
                 <p>A Lista de Compras ajuda a estimar quanto você vai gastar ao comprar insumos. Ela usa os dados cadastrados na aba de Insumos:</p>
@@ -161,7 +161,7 @@ const ShoppingList: React.FC = () => {
                           <p className="text-center text-gray-400 text-xs py-2">Nenhum insumo encontrado.</p>
                       )}
                       {filteredIngredientsForShopping.map(ing => (
-                          <button 
+                          <button title={`Adicionar ${ing.name} à lista de compras`} 
                             key={ing.id}
                             onClick={() => handleSelectIngredient(ing)}
                             className="w-full text-left bg-white dark:bg-gray-800 p-3 rounded-lg border border-gray-200 dark:border-gray-700 hover:border-emerald-500 hover:shadow-sm transition group"
@@ -207,8 +207,8 @@ const ShoppingList: React.FC = () => {
                                   <p className="font-bold text-gray-900 dark:text-white">= R$ {(Math.floor(packQtyInput) * selectedIngForQty.price).toFixed(2)}</p>
                               </div>
                               <div className="flex gap-2">
-                                  <button onClick={() => setQtyModalOpen(false)} className="flex-1 py-3 bg-gray-200 dark:bg-gray-800 text-gray-700 dark:text-white rounded-lg font-bold">Cancelar</button>
-                                  <button onClick={confirmAddToList} className="flex-1 py-3 bg-emerald-600 text-white rounded-lg font-bold hover:bg-emerald-700">Confirmar</button>
+                                  <button title="Voltar sem adicionar à lista" onClick={() => setQtyModalOpen(false)} className="flex-1 py-3 bg-gray-200 dark:bg-gray-800 text-gray-700 dark:text-white rounded-lg font-bold">Cancelar</button>
+                                  <button title="Confirmar a quantidade e adicionar à lista de compras" onClick={confirmAddToList} className="flex-1 py-3 bg-emerald-600 text-white rounded-lg font-bold hover:bg-emerald-700">Confirmar</button>
                               </div>
                           </div>
                       </div>
@@ -245,7 +245,7 @@ const ShoppingList: React.FC = () => {
                                       <td className="px-4 py-3 text-right font-mono text-gray-500">R$ {item.ingredient.price.toFixed(2)}</td>
                                       <td className="px-4 py-3 text-right font-bold text-gray-900 dark:text-white font-mono">R$ {(item.packages * item.ingredient.price).toFixed(2)}</td>
                                       <td className="px-4 py-3 text-center no-print">
-                                          <button onClick={() => removeShoppingListItem(idx)} className="text-gray-400 hover:text-red-500"><Trash2 size={14} /></button>
+                                          <button title="Tirar este item da lista de compras" onClick={() => removeShoppingListItem(idx)} className="text-gray-400 hover:text-red-500"><Trash2 size={14} /></button>
                                       </td>
                                   </tr>
                               ))}
@@ -267,14 +267,14 @@ const ShoppingList: React.FC = () => {
                   * Dados baseados no cadastro de insumos.
               </div>
               <div className="flex gap-2">
-                  <button 
+                  <button title="Imprimir a lista de compras" 
                     onClick={handlePrint} 
                     disabled={shoppingList.length === 0}
                     className="px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-white font-bold hover:bg-gray-50 dark:hover:bg-gray-800 transition flex items-center gap-2 disabled:opacity-50"
                   >
                       <Printer size={16} /> Imprimir
                   </button>
-                  <button 
+                  <button title="Salvar a lista de compras em PDF (pela tela de impressão)" 
                     onClick={handlePrint}
                     disabled={shoppingList.length === 0}
                     className="px-4 py-2 rounded-lg bg-emerald-600 text-white font-bold hover:bg-emerald-700 transition flex items-center gap-2 disabled:opacity-50"

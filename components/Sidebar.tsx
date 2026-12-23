@@ -365,7 +365,7 @@ const Sidebar: React.FC<SidebarProps> = ({
             </div>
             <div className="flex-1 min-w-0">
               <h1 className="text-sm font-bold text-[#0F172A] truncate leading-tight">{storeInfo.name}</h1>
-              <button
+              <button title="Abrir as configurações da loja (nome, logo e dados)"
                 onClick={openSettings}
                 className="text-[11px] text-[#64748B] hover:text-[#2563EB] flex items-center gap-1 transition-colors mt-0.5 font-semibold truncate cursor-pointer"
               >
@@ -420,7 +420,7 @@ const Sidebar: React.FC<SidebarProps> = ({
                         <div className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 bg-[#2563EB] rounded-r-full" />
                       )}
 
-                      <button
+                      <button title={`Abrir a tela ${itemConfig.label}`}
                         disabled={isOrganizing}
                         onClick={() => {
                           if (itemConfig.adminOnly && !isAdmin) return;
@@ -494,7 +494,7 @@ const Sidebar: React.FC<SidebarProps> = ({
           <div className="px-1.5 space-y-2">
             {/* Organize Menu Toggle */}
             <div className="flex items-center justify-between pb-2 border-b border-dashed border-[#E2EBF0]">
-              <button
+              <button title="Reorganizar a ordem e as seções do menu lateral; clique de novo para salvar"
                 type="button"
                 onClick={() => setIsOrganizing(!isOrganizing)}
                 className={`text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
@@ -505,7 +505,7 @@ const Sidebar: React.FC<SidebarProps> = ({
                 {isOrganizing ? 'Salvar Menu' : 'Organizar Menu'}
               </button>
               {isOrganizing && (
-                <button
+                <button title="Voltar o menu lateral à ordem original"
                   type="button"
                   onClick={handleResetMenu}
                   className="text-[11px] text-[#DC2626] hover:underline font-semibold cursor-pointer"
@@ -515,7 +515,7 @@ const Sidebar: React.FC<SidebarProps> = ({
               )}
             </div>
 
-            <button
+            <button title="Mostrar ou ocultar os detalhes da aparência do sistema"
               type="button"
               onClick={() => setIsPaletteOpen(!isPaletteOpen)}
               className="w-full flex items-center justify-between text-xs font-medium text-[#64748B] hover:text-[#2563EB] transition-colors cursor-pointer"
@@ -556,7 +556,7 @@ const Sidebar: React.FC<SidebarProps> = ({
               </div>
 
               {profile.plan !== 'pro' && (
-                <button
+                <button title="Ver os planos e assinar ou melhorar o seu plano atual"
                   id="sidebar-upgrade-btn"
                   onClick={() => {
                     setActiveTab('plans');
@@ -572,7 +572,7 @@ const Sidebar: React.FC<SidebarProps> = ({
 
           <div className="space-y-1">
             {onLogout && (
-              <button
+              <button title="Voltar à lista de lojas para escolher outra loja"
                 onClick={() => {
                   onLogout();
                   onClose?.();
@@ -584,7 +584,7 @@ const Sidebar: React.FC<SidebarProps> = ({
               </button>
             )}
             {onSignOut && (
-              <button
+              <button title="Sair da sua conta neste aparelho"
                 onClick={() => {
                   onSignOut();
                   onClose?.();

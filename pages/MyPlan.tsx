@@ -216,7 +216,7 @@ export const MyPlan: React.FC = () => {
           </div>
 
           <div className="mt-8 pt-4">
-            <button
+            <button title="Ver os planos disponíveis para trocar ou melhorar o seu plano"
               onClick={handleUpgradeRedirect}
               className="w-full py-4 bg-brand-yellow hover:bg-yellow-400 text-slate-950 font-bold text-xs uppercase tracking-wider rounded-xl transition shadow-lg shadow-brand-yellow/10 hover:shadow-brand-yellow/20 flex items-center justify-center gap-2 group"
             >

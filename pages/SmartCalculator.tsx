@@ -149,7 +149,7 @@ const SmartCalculator: React.FC = () => {
       {/* PLATFORM TABS */}
       <div className="flex flex-wrap gap-3 mb-6">
         <div className="flex items-center">
-          <button 
+          <button title="Calcular as taxas e o preço para vender no iFood" 
             onClick={() => setActivePlatform('ifood')} 
             className={`px-6 py-3 rounded-l-xl font-black uppercase tracking-wider text-sm transition-all flex items-center gap-2 ${activePlatform === 'ifood' ? 'bg-[#ea1d2c] text-white shadow-lg shadow-red-900/20 scale-105 z-10' : 'bg-gray-100 dark:bg-gray-800 text-gray-500 hover:bg-gray-200 dark:hover:bg-gray-700'}`}
           >
@@ -162,7 +162,7 @@ const SmartCalculator: React.FC = () => {
         </div>
 
         <div className="flex items-center ml-2">
-          <button 
+          <button title="Calcular as taxas e o preço para vender na 99Food" 
             onClick={() => setActivePlatform('99food')} 
             className={`px-6 py-3 rounded-l-xl font-black uppercase tracking-wider text-sm transition-all flex items-center gap-2 ${activePlatform === '99food' ? 'bg-[#FFCC00] text-black shadow-lg shadow-yellow-900/20 scale-105 z-10' : 'bg-gray-100 dark:bg-gray-800 text-gray-500 hover:bg-gray-200 dark:hover:bg-gray-700'}`}
           >
@@ -175,7 +175,7 @@ const SmartCalculator: React.FC = () => {
         </div>
 
         <div className="flex items-center ml-2">
-          <button 
+          <button title="Calcular as taxas e o preço para vender na Keeta" 
             onClick={() => setActivePlatform('keeta')} 
             className={`px-6 py-3 rounded-l-xl font-black uppercase tracking-wider text-sm transition-all flex items-center gap-2 ${activePlatform === 'keeta' ? 'bg-[#00E16A] text-black shadow-lg shadow-green-900/20 scale-105 z-10' : 'bg-gray-100 dark:bg-gray-800 text-gray-500 hover:bg-gray-200 dark:hover:bg-gray-700'}`}
           >
@@ -215,13 +215,13 @@ const SmartCalculator: React.FC = () => {
                 />
               </div>
               <div className="flex gap-2 p-1 bg-gray-100 dark:bg-gray-950 rounded-xl">
-                <button
+                <button title="Usar o plano em que a entrega é feita pela sua loja"
                   onClick={() => handleIfoodPlanChange('basico')}
                   className={`flex-1 py-3 rounded-lg text-sm font-bold transition-all ${ifoodPlan === 'basico' ? 'bg-[#ea1d2c] text-white shadow-sm' : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'}`}
                 >
                   Entrega Própria
                 </button>
-                <button
+                <button title="Usar o plano em que a entrega é feita pelo iFood"
                   onClick={() => handleIfoodPlanChange('entrega')}
                   className={`flex-1 py-3 rounded-lg text-sm font-bold transition-all ${ifoodPlan === 'entrega' ? 'bg-[#ea1d2c] text-white shadow-sm' : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'}`}
                 >
@@ -458,13 +458,13 @@ const SmartCalculator: React.FC = () => {
                 />
               </div>
               <div className="flex gap-2 p-1 bg-gray-100 dark:bg-gray-950 rounded-xl">
-                <button
+                <button title="Usar o plano em que a entrega é feita pela sua loja"
                   onClick={() => handleFood99PlanChange('propria')}
                   className={`flex-1 py-3 rounded-lg text-sm font-bold transition-all ${food99Plan === 'propria' ? 'bg-[#FFCC00] text-black shadow-sm' : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'}`}
                 >
                   Entrega Própria (8,9%)
                 </button>
-                <button
+                <button title="Usar o plano em que a entrega é feita pela 99Food"
                   onClick={() => handleFood99PlanChange('parceira')}
                   className={`flex-1 py-3 rounded-lg text-sm font-bold transition-all ${food99Plan === 'parceira' ? 'bg-[#FFCC00] text-black shadow-sm' : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'}`}
                 >
@@ -721,13 +721,13 @@ const SmartCalculator: React.FC = () => {
                 />
               </div>
               <div className="flex gap-2 p-1 bg-gray-100 dark:bg-gray-950 rounded-xl mb-3">
-                <button
+                <button title="Usar o plano promocional do primeiro ano na Keeta"
                   onClick={() => handleKeetaPlanChange('promocional')}
                   className={`flex-1 py-3 rounded-lg text-sm font-bold transition-all ${keetaPlan === 'promocional' ? 'bg-[#00E16A] text-black shadow-sm' : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'}`}
                 >
                   Promocional (1º ano)
                 </button>
-                <button
+                <button title="Usar o plano padrão da Keeta, depois do primeiro ano"
                   onClick={() => handleKeetaPlanChange('padrao')}
                   className={`flex-1 py-3 rounded-lg text-sm font-bold transition-all ${keetaPlan === 'padrao' ? 'bg-[#00E16A] text-black shadow-sm' : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'}`}
                 >
@@ -1001,7 +1001,7 @@ const SmartCalculator: React.FC = () => {
                 <HelpCircle className={activePlatform === 'ifood' ? 'text-[#ea1d2c]' : activePlatform === '99food' ? 'text-[#FFCC00]' : 'text-[#00E16A]'} />
                 Como usar a Calculadora {activePlatform === 'ifood' ? 'iFood' : activePlatform === '99food' ? '99Food' : 'Keeta'}
               </h2>
-              <button onClick={() => setIsHelpOpen(false)} className="p-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
+              <button title="Fechar esta explicação" onClick={() => setIsHelpOpen(false)} className="p-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
                 <X size={24} />
               </button>
             </div>

@@ -174,19 +174,19 @@ const Billing: React.FC = () => {
          </div>
 
          <div className="flex items-center gap-4 bg-white dark:bg-gray-900 p-3 rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm">
-             <button onClick={() => handleYearChange(-1)} className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg text-gray-500 dark:text-gray-400 transition"><ChevronLeft size={20}/></button>
+             <button title="Ver o ano anterior" onClick={() => handleYearChange(-1)} className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg text-gray-500 dark:text-gray-400 transition"><ChevronLeft size={20}/></button>
              <div className="text-center">
                <span className="text-xs text-gray-500 uppercase font-bold">Ano Referência</span>
                <div className="text-2xl font-bold text-gray-900 dark:text-white leading-none">{viewYear}</div>
              </div>
-             <button onClick={() => handleYearChange(1)} className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg text-gray-500 dark:text-gray-400 transition"><ChevronRight size={20}/></button>
+             <button title="Ver o ano seguinte" onClick={() => handleYearChange(1)} className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg text-gray-500 dark:text-gray-400 transition"><ChevronRight size={20}/></button>
          </div>
       </div>
 
       {/* Standardized Help Panel */}
       {showHelp && (
         <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-500/30 p-4 rounded-xl relative animate-fade-in shadow-sm max-w-4xl no-print">
-            <button onClick={() => setShowHelp(false)} className="absolute top-2 right-2 text-blue-400 hover:text-blue-300"><X size={16}/></button>
+            <button title="Fechar esta explicação" onClick={() => setShowHelp(false)} className="absolute top-2 right-2 text-blue-400 hover:text-blue-300"><X size={16}/></button>
             <h4 className="font-bold text-blue-700 dark:text-blue-300 mb-3 flex items-center gap-2"><HelpCircle size={18} /> Por que preencher isso?</h4>
             <div className="text-sm text-blue-800 dark:text-blue-200 space-y-4 leading-relaxed">
                 <p>Este é o histórico do quanto sua loja vendeu (faturamento bruto).</p>

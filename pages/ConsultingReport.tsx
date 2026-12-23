@@ -397,14 +397,14 @@ const ConsultingReport: React.FC = () => {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <button
+          <button title="Recalcular o diagnóstico com os dados mais recentes da loja"
             onClick={fetchXandeCustomReport}
             disabled={isGenerating}
             className="px-4 py-2 text-xs font-bold rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 hover:bg-gray-100 dark:bg-gray-800/50 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-300 transition"
           >
             {isGenerating ? 'Recalculando...' : 'Atualizar Diagnóstico'}
           </button>
-          <button 
+          <button title="Imprimir o relatório ou salvar em PDF" 
             onClick={handlePrintReport}
             className="flex items-center gap-1.5 px-4 py-2 text-xs font-black rounded-lg bg-brand-red hover:bg-red-700 text-white transition shadow-sm"
           >

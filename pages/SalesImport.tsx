@@ -1069,7 +1069,7 @@ const SalesImport: React.FC<SalesImportProps> = ({ initialSubTab = 'paste', onSu
 
             {/* Atalho Mês Atual */}
             {selectedMonth !== defaultMonthKey && (
-              <button
+              <button title="Voltar para o mês atual"
                 type="button"
                 onClick={() => setSelectedMonth(defaultMonthKey)}
                 className="px-3.5 py-2 bg-[#EFF6FF] hover:bg-blue-100 text-[#2563EB] border border-blue-200 rounded-xl text-xs font-black uppercase tracking-wider transition shadow-sm"
@@ -1109,7 +1109,7 @@ const SalesImport: React.FC<SalesImportProps> = ({ initialSubTab = 'paste', onSu
             </div>
 
             <div className="space-y-3">
-              <button
+              <button title="Apagar somente os pedidos do mês selecionado"
                 type="button"
                 onClick={() => {
                   clearSalesTransactionsByMonth(selectedMonth);
@@ -1130,7 +1130,7 @@ const SalesImport: React.FC<SalesImportProps> = ({ initialSubTab = 'paste', onSu
                 </div>
               </button>
 
-              <button
+              <button title="Apagar todo o histórico de vendas de todos os meses"
                 type="button"
                 onClick={() => {
                   clearSalesTransactions();
@@ -1152,7 +1152,7 @@ const SalesImport: React.FC<SalesImportProps> = ({ initialSubTab = 'paste', onSu
             </div>
 
             <div className="pt-2 flex justify-end">
-              <button
+              <button title="Voltar sem apagar nada"
                 type="button"
                 onClick={() => setShowClearModal(false)}
                 className="px-4 py-2 bg-gray-100 hover:bg-gray-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-gray-700 dark:text-slate-300 rounded-xl text-xs font-bold transition"
@@ -1189,7 +1189,7 @@ const SalesImport: React.FC<SalesImportProps> = ({ initialSubTab = 'paste', onSu
               });
             }}
           />
-          <button 
+          <button title="Mostrar ou ocultar a ajuda desta tela" 
             onClick={() => setShowHelp(!showHelp)}
             className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition"
           >
@@ -1248,7 +1248,7 @@ const SalesImport: React.FC<SalesImportProps> = ({ initialSubTab = 'paste', onSu
               </p>
             </div>
           </div>
-          <button
+          <button title="Corrigir os valores de faturamento que estão errados"
             type="button"
             onClick={handleSanitizeCorrupted}
             disabled={isSanitizing}
@@ -1299,7 +1299,7 @@ const SalesImport: React.FC<SalesImportProps> = ({ initialSubTab = 'paste', onSu
                   </p>
                 </div>
               </div>
-              <button 
+              <button title="Remover os pedidos duplicados da lista de vendas" 
                 onClick={handleResolveDuplicates}
                 className="px-4 py-1.5 text-xs font-black bg-blue-600 text-white hover:bg-blue-700 rounded-lg shadow transition whitespace-nowrap uppercase tracking-wider"
               >
@@ -1319,7 +1319,7 @@ const SalesImport: React.FC<SalesImportProps> = ({ initialSubTab = 'paste', onSu
                   </p>
                 </div>
               </div>
-              <button 
+              <button title="Perguntar ao Xande como corrigir a margem das vendas" 
                 onClick={() => {
                   const itemsStr = deficitSales.map(t => t.productName).slice(0, 3).join(', ');
                   setXandeInput(`Como posso recuperar a margem de itens em prejuízo como: ${itemsStr}?`);
@@ -1412,7 +1412,7 @@ const SalesImport: React.FC<SalesImportProps> = ({ initialSubTab = 'paste', onSu
           activeSubTab === 'brendi' || activeSubTab === 'ranking' ? 'col-span-1 lg:col-span-12' : 'col-span-1 lg:col-span-7'
         }`}>
           <div className="flex border-b border-gray-200 dark:border-gray-800 pb-2 overflow-x-auto gap-2">
-            <button 
+            <button title="Colar uma planilha de vendas copiada para importar" 
               onClick={() => handleSelectSubTab('paste')}
               className={`pb-2 px-3 sm:px-4 text-xs sm:text-sm font-black transition tracking-wider uppercase whitespace-nowrap ${
                 activeSubTab === 'paste' 
@@ -1422,7 +1422,7 @@ const SalesImport: React.FC<SalesImportProps> = ({ initialSubTab = 'paste', onSu
             >
               Copiar & Colar Planilha
             </button>
-            <button 
+            <button title="Importar um arquivo de vendas do computador" 
               onClick={() => handleSelectSubTab('file')}
               className={`pb-2 px-3 sm:px-4 text-xs sm:text-sm font-black transition tracking-wider uppercase whitespace-nowrap ${
                 activeSubTab === 'file' 
@@ -1432,7 +1432,7 @@ const SalesImport: React.FC<SalesImportProps> = ({ initialSubTab = 'paste', onSu
             >
               Importar Arquivo
             </button>
-            <button 
+            <button title="Lançar uma venda manualmente, pedido por pedido" 
               onClick={() => handleSelectSubTab('manual')}
               className={`pb-2 px-3 sm:px-4 text-xs sm:text-sm font-black transition tracking-wider uppercase whitespace-nowrap ${
                 activeSubTab === 'manual' 
@@ -1442,7 +1442,7 @@ const SalesImport: React.FC<SalesImportProps> = ({ initialSubTab = 'paste', onSu
             >
               Lançamento Manual
             </button>
-            <button 
+            <button title="Ver as vendas da Brendi chegando em tempo real" 
               onClick={() => handleSelectSubTab('brendi')}
               className={`pb-2 px-3 sm:px-4 text-xs sm:text-sm font-black transition tracking-wider uppercase whitespace-nowrap flex items-center gap-1.5 ${
                 activeSubTab === 'brendi' 
@@ -1454,7 +1454,7 @@ const SalesImport: React.FC<SalesImportProps> = ({ initialSubTab = 'paste', onSu
               Brendi em tempo real
               <span className="bg-emerald-500 text-white text-[9px] px-1.5 py-0.2 rounded-full font-black animate-pulse">AO VIVO</span>
             </button>
-            <button 
+            <button title="Ver o ranking de vendas e lucro real dos produtos" 
               onClick={() => handleSelectSubTab('ranking')}
               className={`pb-2 px-3 sm:px-4 text-xs sm:text-sm font-black transition tracking-wider uppercase whitespace-nowrap flex items-center gap-1.5 ${
                 activeSubTab === 'ranking' 
@@ -1525,7 +1525,7 @@ Guaraná Lata	1	6.00	Loja Física	pedido-5555`}
                 </div>
               )}
 
-              <button 
+              <button title="Processar as vendas coladas da planilha e importar para o sistema" 
                 onClick={handlePasteImport}
                 className="w-full py-2.5 bg-brand-red hover:bg-red-700 text-white font-black hover:shadow-lg rounded-xl transition text-xs uppercase tracking-widest flex items-center justify-center gap-1.5"
               >
@@ -1721,7 +1721,7 @@ Guaraná Lata	1	6.00	Loja Física	pedido-5555`}
                 </div>
               </div>
 
-              <button 
+              <button title="Lançar um pedido manualmente" 
                 type="submit"
                 className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black hover:shadow-lg rounded-xl transition text-xs uppercase tracking-widest flex items-center justify-center gap-1.5"
               >
@@ -1779,19 +1779,19 @@ Guaraná Lata	1	6.00	Loja Física	pedido-5555`}
 
           {/* Quick Shortcuts questions */}
           <div className="border-t border-[#E2EBF0] pt-2 pb-2 flex flex-wrap gap-1.5">
-            <button 
+            <button title="Perguntar ao Xande por que as vendas importadas dão prejuízo" 
               onClick={() => handleSendXandeConsultation('Por que minhas vendas importadas estão dando prejuízo?')}
               className="text-[10px] font-bold bg-[#EFF6FF] hover:bg-blue-100 transition px-2.5 py-1 rounded-lg text-[#1D4ED8] border border-blue-200"
             >
               ❓ CMV de Prejuízo
             </button>
-            <button 
+            <button title="Perguntar ao Xande como a Campanha Inteligente entra no lucro" 
               onClick={() => handleSendXandeConsultation('Como funciona a Campanha Inteligente do iFood no cálculo de lucro?')}
               className="text-[10px] font-bold bg-[#EFF6FF] hover:bg-blue-100 transition px-2.5 py-1 rounded-lg text-[#1D4ED8] border border-blue-200"
             >
               💰 Campanhas
             </button>
-            <button 
+            <button title="Perguntar ao Xande o que fazer com vendas duplicadas" 
               onClick={() => handleSendXandeConsultation('Minhas vendas estão duplicando entre o PDV e os apps. O que eu faço?')}
               className="text-[10px] font-bold bg-[#EFF6FF] hover:bg-blue-100 transition px-2.5 py-1 rounded-lg text-[#1D4ED8] border border-blue-200"
             >
@@ -1810,7 +1810,7 @@ Guaraná Lata	1	6.00	Loja Física	pedido-5555`}
               placeholder="Pergunte ao Xande sobre suas vendas..."
               className="flex-1 bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl px-3 py-2 text-xs text-[#0F172A] outline-none focus:border-[#2563EB] font-bold"
             />
-            <button 
+            <button title="Enviar a sua pergunta para o Xande" 
               type="submit"
               className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-xl p-2 transition flex items-center justify-center shrink-0"
             >
@@ -1969,7 +1969,7 @@ Guaraná Lata	1	6.00	Loja Física	pedido-5555`}
                         </div>
                       </td>
                       <td className="px-4 py-3 text-center">
-                        <button 
+                        <button title="Excluir este pedido do histórico de vendas" 
                           onClick={() => deleteSalesTransaction(t.id)}
                           className="p-1 px-1.5 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/20 rounded transition"
                         >

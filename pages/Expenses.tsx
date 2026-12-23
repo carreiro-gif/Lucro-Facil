@@ -3,7 +3,7 @@ import { useApp } from '../context/AppContext';
 import { 
   Plus, Settings, Calendar, Edit2, AlertTriangle, X, ChevronLeft, ChevronRight, 
   CheckCircle, Clock, HelpCircle, Trash, Search, RotateCcw, 
-  FileText, Building2, ChevronDown, DollarSign, Tag, Layers, Printer, Link2
+  FileText, Building2, ChevronDown, DollarSign, Tag, Layers, Printer, Link2, ListChecks
 } from 'lucide-react';
 import { Expense } from '../types';
 import { formatPercent } from '../constants';
@@ -11,6 +11,11 @@ import { exportExpensesReport } from '../utils/pdfExport';
 import { ExpensesReportModal } from '../components/ExpensesReportModal';
 import ImportPreview from '../components/ImportPreview';
 import { ImportConfirmedItem } from '../utils/importPreview';
+import {
+  SUGGESTED_EXPENSES, SuggestedExpenseRow, buildSuggestedRows,
+  confirmableSuggestedItems, existingNamesInMonth, expensesDueInNextDays,
+  isSuggestedDuplicate,
+} from '../utils/suggestedExpenses';
 
 const MONTHS = [
   { value: '01', label: 'Janeiro' },
@@ -79,6 +84,10 @@ const Expenses: React.FC = () => {
   const [showOverdueModal, setShowOverdueModal] = useState(false);
   const [showReportModal, setShowReportModal] = useState(false);
   const [showImportPreview, setShowImportPreview] = useState(false);
+  const [showSuggested, setShowSuggested] = useState(false);
+  const [suggestedRows, setSuggestedRows] = useState<SuggestedExpenseRow[]>([]);
+  const [suggestedSaving, setSuggestedSaving] = useState(false);
+  const [filterDue7, setFilterDue7] = useState(false);
   const [showManualLinkModal, setShowManualLinkModal] = useState(false);
   const [currentLinkingExpense, setCurrentLinkingExpense] = useState<Expense | null>(null);
   const [selectedLinkExpenseIds, setSelectedLinkExpenseIds] = useState<string[]>([]);
@@ -193,6 +202,13 @@ const Expenses: React.FC = () => {
     return globalOverdueExpenses.reduce((sum, e) => sum + (Number(e.value) || 0), 0);
   }, [globalOverdueExpenses]);
 
+  // Contas não pagas vencendo hoje ou nos próximos 7 dias (todos os meses)
+  const dueIn7DaysExpenses = useMemo(() => expensesDueInNextDays(expenses, 7), [expenses]);
+  const dueIn7DaysTotal = useMemo(
+    () => dueIn7DaysExpenses.reduce((sum, e) => sum + (Number(e.value) || 0), 0),
+    [dueIn7DaysExpenses],
+  );
+
   // Filter expenses strictly according to the period
   const periodFilteredExpenses = useMemo(() => {
     return expenses.filter(e => {
@@ -251,6 +267,12 @@ const Expenses: React.FC = () => {
       result = result.filter(e => Boolean(e.installment));
     }
 
+    // Filtro do aviso "vencendo nos próximos 7 dias"
+    if (filterDue7) {
+      const due7Ids = new Set(expensesDueInNextDays(expenses, 7).map(e => e.id));
+      result = result.filter(e => due7Ids.has(e.id));
+    }
+
     // Patrimonio filter
     if (patrimonioFilter === 'JURIDICA') {
       result = result.filter(e => isJuridicaExpense(e));
@@ -280,7 +302,7 @@ const Expenses: React.FC = () => {
       const dateB = b.dueDate || b.month;
       return dateA.localeCompare(dateB);
     });
-  }, [periodFilteredExpenses, statusFilter, patrimonioFilter, selectedCategories, searchTerm]);
+  }, [periodFilteredExpenses, expenses, filterDue7, statusFilter, patrimonioFilter, selectedCategories, searchTerm]);
 
   // Check how many active filters are applied
   const activeFiltersCount = useMemo(() => {
@@ -290,8 +312,9 @@ const Expenses: React.FC = () => {
     if (patrimonioFilter !== 'ALL') count++;
     if (selectedCategories.length > 0) count++;
     if (searchTerm.trim() !== '') count++;
+    if (filterDue7) count++;
     return count;
-  }, [periodMode, viewYear, viewMonth, currentYear, currentMonthVal, statusFilter, patrimonioFilter, selectedCategories, searchTerm]);
+  }, [periodMode, viewYear, viewMonth, currentYear, currentMonthVal, statusFilter, patrimonioFilter, selectedCategories, searchTerm, filterDue7]);
 
   // Reset all filters to default
   const handleClearFilters = () => {
@@ -304,6 +327,7 @@ const Expenses: React.FC = () => {
     setPatrimonioFilter('ALL');
     setSelectedCategories([]);
     setSearchTerm('');
+    setFilterDue7(false);
   };
 
   // Toggle category in multi-select
@@ -480,6 +504,74 @@ const Expenses: React.FC = () => {
     }
   };
 
+  // Despesas sugeridas: abre a lista típica; nada grava até confirmar.
+  const openSuggestedModal = () => {
+    setSuggestedRows(buildSuggestedRows(
+      (categories || []).map(c => c.name),
+      existingNamesInMonth(expenses, selectedMonthKey),
+    ));
+    setShowSuggested(true);
+  };
+
+  const updateSuggestedRow = (id: string, patch: Partial<SuggestedExpenseRow>) => {
+    setSuggestedRows(prev => prev.map(r => (r.id === id ? { ...r, ...patch } : r)));
+  };
+
+  const suggestedItems = useMemo(() => confirmableSuggestedItems(suggestedRows), [suggestedRows]);
+  const suggestedTotal = useMemo(
+    () => suggestedItems.reduce((sum, i) => sum + i.value, 0),
+    [suggestedItems],
+  );
+
+  const confirmSuggestedExpenses = () => {
+    if (suggestedSaving) return;
+    // Rechecagem de duplicidade no momento de gravar (estado pode ter mudado).
+    const existing = existingNamesInMonth(expenses, selectedMonthKey);
+    const freshRows = suggestedRows.map(r => {
+      const def = SUGGESTED_EXPENSES.find(d => d.id === r.id);
+      const dup = r.alreadyExists || (def ? isSuggestedDuplicate(def, existing) : false);
+      return { ...r, alreadyExists: dup, selected: dup ? false : r.selected };
+    });
+    const items = confirmableSuggestedItems(freshRows);
+    if (items.length === 0) {
+      setSuggestedRows(freshRows);
+      return;
+    }
+    setSuggestedSaving(true);
+    try {
+      items.forEach(item => {
+        addExpenseWithInstallments({
+          month: selectedMonthKey,
+          description: item.name,
+          value: item.value,
+          category: item.category,
+          dueDate: '',
+          paid: false,
+          tipo_patrimonio: 'Jurídica',
+        }, 1);
+      });
+    } finally {
+      setSuggestedSaving(false);
+    }
+    setShowSuggested(false);
+    // Mostra o mês onde as despesas entraram, sem filtro escondendo os itens novos.
+    setPeriodMode('MONTH');
+    setStatusFilter('ALL');
+    setPatrimonioFilter('ALL');
+    setSelectedCategories([]);
+    setSearchTerm('');
+    setFilterDue7(false);
+  };
+
+  const showDueIn7Days = () => {
+    setFilterDue7(true);
+    setPeriodMode('ALL');
+    setStatusFilter('ALL');
+    setPatrimonioFilter('ALL');
+    setSelectedCategories([]);
+    setSearchTerm('');
+  };
+
   // Text summary of active filters for report header
   const filtersSummaryList = useMemo(() => {
     const list: string[] = [];
@@ -563,6 +655,36 @@ const Expenses: React.FC = () => {
         </div>
       )}
 
+      {/* AVISO: CONTAS VENCENDO NOS PRÓXIMOS 7 DIAS */}
+      {dueIn7DaysExpenses.length > 0 && (
+        <div
+          id="due-soon-alert-banner"
+          className="bg-amber-500/10 border-2 border-amber-500/40 dark:border-amber-500/50 p-4 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm animate-fade-in"
+        >
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 bg-amber-100 dark:bg-amber-900/50 rounded-xl flex items-center justify-center text-amber-600 dark:text-amber-400 shrink-0">
+              <Clock size={22} />
+            </div>
+            <div>
+              <h4 className="font-extrabold text-amber-800 dark:text-amber-300 text-sm sm:text-base">
+                {dueIn7DaysExpenses.length} {dueIn7DaysExpenses.length === 1 ? 'conta vence' : 'contas vencem'} hoje ou nos próximos 7 dias
+              </h4>
+              <p className="text-xs text-amber-700 dark:text-amber-300 mt-0.5">
+                Total a pagar: <strong className="text-sm font-mono text-amber-900 dark:text-amber-200">R$ {dueIn7DaysTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</strong>. Confira para não atrasar.
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={showDueIn7Days}
+            title="Mostrar só as contas que vencem nos próximos 7 dias"
+            className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-bold uppercase tracking-wider transition shadow-md flex items-center gap-1.5 shrink-0 self-end sm:self-center"
+          >
+            <Clock size={14} />
+            <span>Ver contas ({dueIn7DaysExpenses.length})</span>
+          </button>
+        </div>
+      )}
+
       {/* TOP HEADER CONTROLS */}
       <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl p-4 sm:p-6 shadow-sm flex flex-col xl:flex-row justify-between items-start xl:items-center gap-6">
         <div>
@@ -637,6 +759,15 @@ const Expenses: React.FC = () => {
           >
             <FileText size={16} />
             <span>Importar texto</span>
+          </button>
+
+          <button
+            onClick={openSuggestedModal}
+            title="Ver a lista de despesas típicas da loja para preencher os valores"
+            className="px-3.5 py-2.5 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-900/30 dark:hover:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 rounded-xl text-xs font-bold flex items-center gap-2 transition"
+          >
+            <ListChecks size={16} />
+            <span>Despesas sugeridas</span>
           </button>
 
           <button 
@@ -911,44 +1042,11 @@ const Expenses: React.FC = () => {
           </button>
         </div>
 
-        {/* Row 3: Real-Time Text Search & Multi-Category Filter */}
+        {/* Row 3: Multi-Category Filter (a busca fica no topo da lista) */}
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3 pt-1 border-t border-gray-100 dark:border-gray-800">
           
-          {/* Text search by description or creditor */}
-          <div className="md:col-span-7 relative">
-            <div className="relative">
-              <Search className="absolute left-3.5 top-3 text-gray-400" size={16} />
-              <input
-                type="text"
-                placeholder="Buscar em tempo real por despesa ou credor (ex: Cartão Ribeiro, Aluguel, Luz...)"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl pl-10 pr-10 py-2.5 text-xs text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-brand-red font-medium transition"
-              />
-              {searchTerm && (
-                <button
-                  onClick={() => setSearchTerm('')}
-                  className="absolute right-3 top-2.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
-                >
-                  <X size={16} />
-                </button>
-              )}
-            </div>
-            {searchTerm.trim() !== '' && periodMode === 'MONTH' && (
-              <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-1 flex items-center gap-1">
-                <span>Buscando no mês selecionado.</span>
-                <button
-                  onClick={() => setPeriodMode('ALL')}
-                  className="text-brand-red hover:underline font-bold"
-                >
-                  Buscar em todos os meses
-                </button>
-              </p>
-            )}
-          </div>
-
           {/* Category Dropdown Multi-Select */}
-          <div className="md:col-span-5 relative">
+          <div className="md:col-span-6 relative">
             <button
               type="button"
               onClick={() => setIsCategoryDropdownOpen(!isCategoryDropdownOpen)}
@@ -1039,8 +1137,49 @@ const Expenses: React.FC = () => {
             </span>
           </div>
 
-          <div className="text-xs text-gray-500 dark:text-gray-400">
-            Total exibido: <strong className="text-gray-900 dark:text-white font-mono font-bold">R$ {displayedExpenses.reduce((s, e) => s + (Number(e.value) || 0), 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</strong>
+          <div className="flex flex-col items-stretch sm:items-end gap-1.5 w-full sm:w-auto">
+            <div className="relative w-full sm:w-80">
+              <Search className="absolute left-3.5 top-2.5 text-gray-400" size={16} />
+              <input
+                type="text"
+                placeholder="Buscar despesa pelo nome..."
+                title="Digite parte do nome da despesa para filtrar a lista"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl pl-10 pr-10 py-2 text-xs text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-brand-red font-medium transition"
+              />
+              {searchTerm && (
+                <button
+                  onClick={() => setSearchTerm('')}
+                  title="Limpar a busca"
+                  className="absolute right-3 top-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                >
+                  <X size={16} />
+                </button>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-2 justify-end">
+              {filterDue7 && (
+                <span className="inline-flex items-center gap-1 text-[11px] bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 px-2.5 py-0.5 rounded-lg border border-amber-300 dark:border-amber-800 font-bold">
+                  Vencendo em até 7 dias
+                  <button onClick={() => setFilterDue7(false)} title="Mostrar todas as contas de novo" className="hover:text-red-500">
+                    <X size={12} />
+                  </button>
+                </span>
+              )}
+              {searchTerm.trim() !== '' && periodMode === 'MONTH' && (
+                <button
+                  onClick={() => setPeriodMode('ALL')}
+                  title="Buscar esta despesa em todos os meses"
+                  className="text-[11px] text-brand-red hover:underline font-bold"
+                >
+                  Buscar em todos os meses
+                </button>
+              )}
+              <span className="text-xs text-gray-500 dark:text-gray-400">
+                Total exibido: <strong className="text-gray-900 dark:text-white font-mono font-bold">R$ {displayedExpenses.reduce((s, e) => s + (Number(e.value) || 0), 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</strong>
+              </span>
+            </div>
           </div>
         </div>
 
@@ -1758,6 +1897,128 @@ const Expenses: React.FC = () => {
               >
                 Fechar
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* DESPESAS SUGERIDAS: lista típica para cliente novo; só grava ao confirmar */}
+      {showSuggested && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fade-in">
+          <div className="bg-white dark:bg-gray-900 w-full max-w-2xl max-h-[90vh] rounded-2xl border border-gray-200 dark:border-gray-800 shadow-2xl flex flex-col overflow-hidden">
+            <div className="p-5 border-b border-gray-200 dark:border-gray-800 flex justify-between items-start gap-3 shrink-0">
+              <div>
+                <h3 className="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                  <ListChecks size={18} className="text-emerald-600" />
+                  Despesas sugeridas
+                </h3>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                  Marque as contas da sua loja e preencha o valor de cada uma. Elas entram em{' '}
+                  <strong>{MONTHS.find(m => m.value === viewMonth)?.label}/{viewYear}</strong>, como despesa da empresa (Jurídica).
+                  Item sem valor ou desmarcado não é lançado. Nada é salvo até você confirmar.
+                </p>
+              </div>
+              <button onClick={() => setShowSuggested(false)} title="Fechar sem salvar nada" className="text-gray-400 hover:text-gray-600 dark:hover:text-white p-1 rounded-lg shrink-0">
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="px-5 pt-3 flex items-center gap-2 shrink-0">
+              <button
+                onClick={() => setSuggestedRows(prev => prev.map(r => ({ ...r, selected: !r.alreadyExists })))}
+                title="Marcar todas as despesas da lista"
+                className="px-2.5 py-1 bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg text-[11px] font-bold transition"
+              >
+                Marcar todas
+              </button>
+              <button
+                onClick={() => setSuggestedRows(prev => prev.map(r => ({ ...r, selected: false })))}
+                title="Desmarcar todas as despesas da lista"
+                className="px-2.5 py-1 bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg text-[11px] font-bold transition"
+              >
+                Desmarcar todas
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-5 space-y-2">
+              {(categories || []).length === 0 && (
+                <p className="text-xs font-bold text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 rounded-xl p-3">
+                  Cadastre uma categoria financeira antes de usar as despesas sugeridas.
+                </p>
+              )}
+              {suggestedRows.map(row => (
+                <div
+                  key={row.id}
+                  className={`flex flex-wrap items-center gap-2 sm:gap-3 border rounded-xl px-3 py-2.5 ${row.alreadyExists ? 'border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-800/40 opacity-70' : 'border-gray-200 dark:border-gray-700'}`}
+                >
+                  <label className="flex items-center gap-2.5 flex-1 min-w-[180px] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={row.selected}
+                      disabled={row.alreadyExists}
+                      onChange={(e) => updateSuggestedRow(row.id, { selected: e.target.checked })}
+                      title={row.alreadyExists ? 'Já existe neste mês' : 'Marque para lançar esta despesa'}
+                      className="rounded border-gray-300 text-brand-red focus:ring-brand-red w-4 h-4 shrink-0"
+                    />
+                    <span className="text-sm font-bold text-gray-900 dark:text-white">{row.name}</span>
+                    {row.alreadyExists && (
+                      <span className="text-[10px] bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 px-2 py-0.5 rounded-full font-bold border border-amber-300 dark:border-amber-800">
+                        Já existe neste mês
+                      </span>
+                    )}
+                  </label>
+                  <select
+                    value={row.category}
+                    disabled={row.alreadyExists}
+                    onChange={(e) => updateSuggestedRow(row.id, { category: e.target.value })}
+                    title="Categoria desta despesa"
+                    className="bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg px-2 py-2 text-xs text-gray-800 dark:text-gray-200 outline-none max-w-[220px]"
+                  >
+                    {!row.category && <option value="">Selecione...</option>}
+                    {(categories || []).map(c => (
+                      <option key={c.id} value={c.name}>{c.name}</option>
+                    ))}
+                  </select>
+                  <div className="relative w-32 shrink-0">
+                    <span className="absolute left-2.5 top-2 text-xs text-gray-400 font-bold">R$</span>
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      placeholder="0,00"
+                      value={row.valueText}
+                      disabled={row.alreadyExists}
+                      onChange={(e) => updateSuggestedRow(row.id, { valueText: e.target.value })}
+                      title="Valor mensal desta despesa"
+                      className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg pl-9 pr-2 py-2 text-xs font-mono font-bold text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-brand-red"
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="p-4 sm:p-5 border-t border-gray-200 dark:border-gray-800 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 shrink-0">
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                {suggestedItems.length === 0
+                  ? 'Preencha o valor de pelo menos uma despesa marcada para confirmar.'
+                  : <>{suggestedItems.length} {suggestedItems.length === 1 ? 'despesa' : 'despesas'} • Total <strong className="font-mono text-gray-900 dark:text-white">R$ {suggestedTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</strong></>}
+              </p>
+              <div className="flex items-center justify-end gap-3">
+                <button
+                  onClick={() => setShowSuggested(false)}
+                  title="Fechar sem salvar nada"
+                  className="px-5 py-2.5 bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-xl font-bold text-xs uppercase transition"
+                >
+                  Cancelar
+                </button>
+                <button
+                  onClick={confirmSuggestedExpenses}
+                  disabled={suggestedItems.length === 0 || suggestedSaving}
+                  title="Salvar as despesas marcadas com valor preenchido"
+                  className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-xl font-bold text-xs uppercase shadow-md transition"
+                >
+                  Confirmar e adicionar{suggestedItems.length > 0 ? ` (${suggestedItems.length})` : ''}
+                </button>
+              </div>
             </div>
           </div>
         </div>

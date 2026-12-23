@@ -520,7 +520,7 @@ const BuffetSimulator: React.FC = () => {
         {/* Action controls */}
         {activeTab === 'free_buffet' && (
           <div className="flex items-center gap-2">
-            <button 
+            <button title="Mostrar ou ocultar o guia que explica como usar o simulador" 
               onClick={() => setShowTutorial(!showTutorial)}
               className={`px-4 py-2 text-xs font-black rounded-xl border transition flex items-center gap-1.5 ${
                 showTutorial 
@@ -534,13 +534,13 @@ const BuffetSimulator: React.FC = () => {
 
             {/* Templates selector tabs */}
             <div className="flex bg-[#F1F6F9] dark:bg-gray-800 p-1 rounded-xl border border-[#E2EBF0] dark:border-gray-700">
-              <button 
+              <button title="Carregar o exemplo de cachorro-quente para simular" 
                 onClick={() => handleTemplateChange('dog')}
                 className={`px-3 py-1.5 text-xs font-black rounded-lg transition ${buffetType === 'dog' ? 'bg-white dark:bg-gray-700 text-brand-red shadow-sm' : 'text-[#475569] hover:text-[#0F172A] dark:hover:text-white'}`}
               >
                 Cachorro-Quente
               </button>
-              <button 
+              <button title="Carregar o exemplo de almoço buffet para simular" 
                 onClick={() => handleTemplateChange('lunch')}
                 className={`px-3 py-1.5 text-xs font-black rounded-lg transition ${buffetType === 'lunch' ? 'bg-white dark:bg-gray-700 text-brand-red shadow-sm' : 'text-[#475569] hover:text-[#0F172A] dark:hover:text-white'}`}
               >
@@ -553,7 +553,7 @@ const BuffetSimulator: React.FC = () => {
 
       {/* Tab Switcher */}
       <div className="flex bg-gray-100 dark:bg-slate-900 p-1.5 rounded-2xl border border-gray-200 dark:border-slate-800 w-full sm:w-fit gap-1.5 shadow-xs">
-        <button
+        <button title="Simular buffet livre, em que o cliente come à vontade por um preço fixo"
           onClick={() => setActiveTab('free_buffet')}
           className={`flex-1 sm:flex-initial px-5 py-3 text-xs sm:text-sm font-black rounded-xl transition-all flex items-center justify-center gap-2 ${
             activeTab === 'free_buffet'
@@ -564,7 +564,7 @@ const BuffetSimulator: React.FC = () => {
           <Utensils className="h-4 w-4" />
           Simulador de Buffet Livre / À Vontade
         </button>
-        <button
+        <button title="Simular venda por peso, como quilo e açaí na balança"
           onClick={() => setActiveTab('balance_scale')}
           className={`flex-1 sm:flex-initial px-5 py-3 text-xs sm:text-sm font-black rounded-xl transition-all flex items-center justify-center gap-2 ${
             activeTab === 'balance_scale'
@@ -603,7 +603,7 @@ const BuffetSimulator: React.FC = () => {
               <span className="text-xs font-bold text-[#64748B]">Etapa {activeStep + 1} de {ONBOARDING_STEPS.length}</span>
               <div className="flex items-center gap-1.5 mt-1">
                 {ONBOARDING_STEPS.map((_, idx) => (
-                  <button
+                  <button title={`Ir para o passo ${idx + 1} do guia`}
                     key={idx}
                     onClick={() => setActiveStep(idx)}
                     className={`h-2.5 rounded-full transition-all duration-300 ${idx === activeStep ? 'w-6 bg-[#2563EB]' : 'w-2 bg-slate-200 hover:bg-slate-300'}`}
@@ -619,7 +619,7 @@ const BuffetSimulator: React.FC = () => {
               const StepIcon = stepItem.icon;
               const isSelected = index === activeStep;
               return (
-                <button
+                <button title={`Abrir o passo ${index + 1}: ${stepItem.title}`}
                   key={index}
                   onClick={() => setActiveStep(index)}
                   className={`p-3 rounded-2xl border text-left transition relative flex flex-col gap-1.5 ${
@@ -681,7 +681,7 @@ const BuffetSimulator: React.FC = () => {
               <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
                 <div className="flex gap-2">
                   {activeTourStepData.actionText && (
-                    <button
+                    <button title="Fazer a ação sugerida neste passo do guia"
                       onClick={() => activeTourStepData.action()}
                       className="px-4 py-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-1.5 shadow-sm"
                     >
@@ -767,7 +767,7 @@ const BuffetSimulator: React.FC = () => {
                 <div key={ing.id} className="grid grid-cols-12 gap-3 items-center p-3 rounded-xl border border-gray-100 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-900/30">
                   <div className="col-span-5 sm:col-span-4 min-w-0">
                     <span className="text-xs font-black text-gray-900 dark:text-white truncate block">{ing.name}</span>
-                    <button 
+                    <button title="Marcar ou desmarcar este insumo como caro/proteína, que pesa mais no custo" 
                       onClick={() => updateIngredientField(ing.id, 'isProtein', !ing.isProtein)}
                       className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-md mt-1 transition ${
                         ing.isProtein 
@@ -807,7 +807,7 @@ const BuffetSimulator: React.FC = () => {
                   </div>
 
                   <div className="col-span-12 sm:col-span-2 flex justify-end">
-                    <button 
+                    <button title="Tirar este insumo da simulação" 
                       onClick={() => removeIngredient(ing.id)}
                       className="text-[10px] font-black text-red-500 hover:text-red-700 uppercase p-1.5 sm:p-0"
                     >
@@ -822,13 +822,13 @@ const BuffetSimulator: React.FC = () => {
                     A sua pista de buffet livre está vazia. Comece a montar o prato padrão do seu cliente do zero ou carregue nosso exemplo de Hotdog para simular!
                   </p>
                   <div className="flex flex-col sm:flex-row justify-center items-center gap-3">
-                    <button
+                    <button title="Carregar o exemplo de hotdog pronto para você testar"
                       onClick={() => handleTemplateChange('dog')}
                       className="px-4 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-750 text-slate-800 dark:text-white text-xs font-black rounded-lg uppercase tracking-wider transition border border-gray-250 dark:border-slate-700 flex items-center gap-1.5 shadow-sm"
                     >
                       🌭 Usar Exemplo de Hotdog
                     </button>
-                    <button
+                    <button title="Ir para o formulário de adicionar um novo insumo à pista"
                       onClick={() => {
                         const el = document.getElementById('new-ing-name-input');
                         if (el) {
@@ -894,7 +894,7 @@ const BuffetSimulator: React.FC = () => {
                   </select>
                 </div>
                 <div className="sm:col-span-2">
-                  <button 
+                  <button title="Incluir este insumo na simulação do buffet" 
                     onClick={addIngredient}
                     type="button" 
                     className="w-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-lg p-2.5 text-xs font-black uppercase transition text-center shrink-0 shadow-sm"
@@ -1255,7 +1255,7 @@ const BuffetSimulator: React.FC = () => {
               </h3>
               
               <div className="flex bg-gray-50 dark:bg-gray-900 p-0.5 rounded-lg border border-gray-200/50 dark:border-gray-800/60 shrink-0">
-                <button
+                <button title="Ver o gráfico da composição dos custos"
                   onClick={() => setChartView('composition')}
                   className={`px-2.5 py-1 text-[9px] sm:text-[10px] font-black rounded-md transition-all ${
                     chartView === 'composition' 
@@ -1265,7 +1265,7 @@ const BuffetSimulator: React.FC = () => {
                 >
                   Composição (BI)
                 </button>
-                <button
+                <button title="Ver o gráfico dos perfis de cliente"
                   onClick={() => setChartView('profiles')}
                   className={`px-2.5 py-1 text-[9px] sm:text-[10px] font-black rounded-md transition-all ${
                     chartView === 'profiles' 
@@ -1526,7 +1526,7 @@ const BuffetSimulator: React.FC = () => {
                       </div>
                     </div>
                     <div className="sm:col-span-2">
-                      <button
+                      <button title="Adicionar este item à simulação de venda por peso"
                         onClick={addWeightItem}
                         className="w-full py-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-black rounded-lg uppercase tracking-wider transition shadow-sm"
                       >

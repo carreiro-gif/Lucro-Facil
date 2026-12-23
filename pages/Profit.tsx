@@ -124,7 +124,7 @@ const Profit: React.FC = () => {
         <div>
            <div className="flex items-center gap-2">
                 <h2 className="text-3xl font-bold text-gray-900 dark:text-white uppercase">Lucro Atual & Ranking de Vendas</h2>
-                <button onClick={() => setShowHelp(!showHelp)} className="text-gray-400 hover:text-brand-red transition-colors"><HelpCircle size={20} /></button>
+                <button title="Mostrar ou ocultar a explicação desta tela" onClick={() => setShowHelp(!showHelp)} className="text-gray-400 hover:text-brand-red transition-colors"><HelpCircle size={20} /></button>
            </div>
           <p className="text-gray-500 dark:text-gray-400">
             {profitView === 'ranking' 
@@ -160,7 +160,7 @@ const Profit: React.FC = () => {
 
       {/* Sub-tab Switcher */}
       <div className="flex flex-wrap items-center gap-2 bg-gray-100 dark:bg-gray-800/80 p-1.5 rounded-2xl w-fit border border-gray-200 dark:border-gray-700 shadow-sm">
-        <button
+        <button title="Ver o ranking dos produtos, do que mais vende ao que menos vende, com o lucro real"
           onClick={() => setProfitView('ranking')}
           className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider transition ${
             profitView === 'ranking'
@@ -171,7 +171,7 @@ const Profit: React.FC = () => {
           <Trophy size={16} />
           <span>Ranking de Vendas & Lucro Real (Mais ao Menos Vendido)</span>
         </button>
-        <button
+        <button title="Ver a tabela do cardápio com os preços praticados hoje"
           onClick={() => setProfitView('menu')}
           className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider transition ${
             profitView === 'menu'
@@ -190,7 +190,7 @@ const Profit: React.FC = () => {
         <>
           {showHelp && (
             <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-500/30 p-4 rounded-xl relative animate-fade-in mb-4">
-                <button onClick={() => setShowHelp(false)} className="absolute top-2 right-2 text-blue-400 hover:text-blue-300"><X size={16}/></button>
+                <button title="Fechar esta explicação" onClick={() => setShowHelp(false)} className="absolute top-2 right-2 text-blue-400 hover:text-blue-300"><X size={16}/></button>
                 <h4 className="font-bold text-blue-700 dark:text-blue-300 mb-2">Ordem do Cardápio</h4>
                 <p className="text-sm text-blue-800 dark:text-blue-200 leading-relaxed">
                     Esta lista respeita a organização por seções e a ordem manual que você definiu na <strong>Ficha Técnica</strong>.

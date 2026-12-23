@@ -80,7 +80,7 @@ const FinancialCategories: React.FC = () => {
          
          {showHelp && (
             <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-500/30 p-4 rounded-xl relative animate-fade-in mt-4">
-                <button onClick={() => setShowHelp(false)} className="absolute top-2 right-2 text-blue-400 hover:text-blue-300"><X size={16}/></button>
+                <button title="Fechar esta explicação" onClick={() => setShowHelp(false)} className="absolute top-2 right-2 text-blue-400 hover:text-blue-300"><X size={16}/></button>
                 <h4 className="font-bold text-blue-700 dark:text-blue-300 mb-2 flex items-center gap-2 uppercase tracking-wide text-xs"><HelpCircle size={16}/> Organização Central</h4>
                 <p className="text-xs text-blue-800 dark:text-blue-200 leading-relaxed">
                     Nesta central você gerencia as classificações do seu negócio. 
@@ -111,7 +111,7 @@ const FinancialCategories: React.FC = () => {
                 onChange={e => setNewCatName(e.target.value)}
                 className="flex-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-white rounded-xl p-2.5 focus:ring-2 focus:ring-brand-red outline-none text-sm font-semibold"
               />
-              <button type="submit" className="bg-brand-red hover:bg-red-700 text-white p-2.5 rounded-xl transition flex items-center justify-center shadow-md shrink-0">
+              <button title="Adicionar esta categoria financeira à lista" type="submit" className="bg-brand-red hover:bg-red-700 text-white p-2.5 rounded-xl transition flex items-center justify-center shadow-md shrink-0">
                 <Plus size={18} />
               </button>
             </form>
@@ -152,7 +152,7 @@ const FinancialCategories: React.FC = () => {
                 onChange={e => setNewIngCatName(e.target.value)}
                 className="flex-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-white rounded-xl p-2.5 focus:ring-2 focus:ring-purple-500 outline-none text-sm font-semibold"
               />
-              <button type="submit" className="bg-purple-600 hover:bg-purple-700 text-white p-2.5 rounded-xl transition flex items-center justify-center shadow-md shrink-0">
+              <button title="Adicionar esta categoria de insumos à lista" type="submit" className="bg-purple-600 hover:bg-purple-700 text-white p-2.5 rounded-xl transition flex items-center justify-center shadow-md shrink-0">
                 <Plus size={18} />
               </button>
             </form>
@@ -268,7 +268,7 @@ const FinancialCategories: React.FC = () => {
                   onChange={e => setNewSupContact(e.target.value)}
                   className="flex-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-white rounded-xl p-2.5 focus:ring-2 focus:ring-blue-500 outline-none text-sm font-semibold"
                 />
-                <button type="submit" className="bg-blue-600 hover:bg-blue-700 text-white px-4 rounded-xl transition text-xs font-black uppercase tracking-wider">
+                <button title="Adicionar este fornecedor à lista" type="submit" className="bg-blue-600 hover:bg-blue-700 text-white px-4 rounded-xl transition text-xs font-black uppercase tracking-wider">
                   Adicionar
                 </button>
               </div>

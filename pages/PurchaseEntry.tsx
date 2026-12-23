@@ -323,7 +323,7 @@ const PurchaseEntryPage: React.FC = () => {
               <HelpCircle size={20} />
               <h2 className="font-bold uppercase tracking-wider text-sm">Guia Rápido: Entrada de Compras XML</h2>
             </div>
-            <button onClick={() => setShowHelp(false)} className="text-blue-400 hover:text-blue-600 transition-colors">
+            <button title="Fechar esta explicação" onClick={() => setShowHelp(false)} className="text-blue-400 hover:text-blue-600 transition-colors">
               <X size={20} />
             </button>
           </div>
@@ -430,7 +430,7 @@ const PurchaseEntryPage: React.FC = () => {
                       <div className="text-[10px] text-gray-500 uppercase font-bold">{entry.date}</div>
                       <div className="text-[10px] text-brand-red font-bold mt-1">{entry.items.length} itens</div>
                     </div>
-                    <button 
+                    <button title="Excluir este lançamento de compra" 
                       onClick={() => deletePurchaseEntry(entry.id)}
                       className="text-gray-400 hover:text-red-500 p-2 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 transition-all"
                     >
@@ -494,13 +494,13 @@ const PurchaseEntryPage: React.FC = () => {
               <div className="text-xs text-gray-500 font-bold uppercase">{currentEntry.date} • CNPJ: {currentEntry.supplierCnpj}</div>
             </div>
             <div className="flex gap-3">
-              <button 
+              <button title="Cancelar e voltar sem atualizar os preços" 
                 onClick={() => { setCurrentEntry(null); setShowImpactSummary(false); }}
                 className="px-6 py-3 bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 font-bold rounded-xl uppercase text-xs tracking-widest hover:bg-gray-200 transition"
               >
                 Cancelar
               </button>
-              <button 
+              <button title="Confirmar e atualizar o preço dos insumos com esta compra" 
                 onClick={handleFinalizeEntry}
                 className="px-8 py-3 bg-brand-red text-white font-bold rounded-xl uppercase text-xs tracking-widest hover:bg-red-700 transition shadow-lg shadow-red-900/20"
               >
@@ -534,7 +534,7 @@ const PurchaseEntryPage: React.FC = () => {
                         <td className="px-6 py-4 text-gray-500 font-bold uppercase">{item.xmlUnit}</td>
                         <td className="px-6 py-4 text-right font-mono font-bold text-gray-900 dark:text-white">{formatMoney(item.xmlUnitPrice)}</td>
                         <td className="px-6 py-4">
-                          <button 
+                          <button title="Vincular este item da nota a um insumo cadastrado (ou trocar o vínculo)" 
                             onClick={() => {
                               setMappingItemIndex(idx);
                               setSelectedIngredientId(item.mappedIngredientId || '');
@@ -600,7 +600,7 @@ const PurchaseEntryPage: React.FC = () => {
               <h3 className="text-lg font-black text-gray-900 dark:text-white uppercase flex items-center gap-2">
                 <Search size={20} className="text-brand-red" /> Vínculo Rápido
               </h3>
-              <button onClick={() => setShowMappingModal(false)} className="text-gray-500 hover:text-gray-900 dark:hover:text-white"><X size={24}/></button>
+              <button title="Fechar sem vincular este item" onClick={() => setShowMappingModal(false)} className="text-gray-500 hover:text-gray-900 dark:hover:text-white"><X size={24}/></button>
             </div>
             
             <div className="p-6 space-y-6">
@@ -637,7 +637,7 @@ const PurchaseEntryPage: React.FC = () => {
                         { unit: MeasureUnit.L, icon: <GlassWater size={16}/> },
                         { unit: MeasureUnit.UN, icon: <Package size={16}/> }
                       ].map(({ unit, icon }) => (
-                        <button
+                        <button title={`Usar a unidade ${unit} para este insumo`}
                           key={unit}
                           onClick={() => setSelectedUnit(unit)}
                           className={`flex-1 py-3 rounded-xl flex flex-col items-center justify-center gap-1 transition-all border ${
@@ -678,8 +678,8 @@ const PurchaseEntryPage: React.FC = () => {
               </div>
 
               <div className="flex gap-3 pt-2">
-                <button onClick={() => setShowMappingModal(false)} className="flex-1 py-4 bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-white font-bold rounded-2xl uppercase text-xs tracking-widest hover:bg-gray-200 transition">Pular</button>
-                <button 
+                <button title="Pular este item e não vincular agora" onClick={() => setShowMappingModal(false)} className="flex-1 py-4 bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-white font-bold rounded-2xl uppercase text-xs tracking-widest hover:bg-gray-200 transition">Pular</button>
+                <button title="Salvar o vínculo e ir para o próximo item" 
                   onClick={handleSaveMapping}
                   disabled={!selectedIngredientId}
                   className="flex-1 py-4 bg-brand-red text-white font-bold rounded-2xl uppercase text-xs tracking-widest hover:bg-red-700 transition shadow-lg shadow-red-900/20 disabled:opacity-50"

@@ -182,7 +182,7 @@ const BackupSystem: React.FC = () => {
               </div>
             )}
 
-            <button
+            <button title="Baixar uma cópia de segurança de todos os dados da loja em arquivo JSON"
               onClick={handleGenerateBackup}
               disabled={loading}
               className="w-full flex items-center justify-center gap-3 px-6 py-4 bg-brand-yellow text-slate-900 font-extrabold uppercase tracking-wider rounded-xl hover:bg-brand-yellow/90 active:scale-[0.98] disabled:opacity-50 disabled:scale-100 transition-all shadow-lg"

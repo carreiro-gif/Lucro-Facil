@@ -500,7 +500,7 @@ export const CombosWorkspace: React.FC<CombosWorkspaceProps> = ({
           
           <div className="flex flex-wrap items-center gap-3">
             {!embeddedInPricing && (
-              <button
+              <button title="Ajustar as taxas e margens padrão usadas no preço dos combos"
                 type="button"
                 onClick={() => {
                   if (onOpenGlobalConfig) {
@@ -530,7 +530,7 @@ export const CombosWorkspace: React.FC<CombosWorkspaceProps> = ({
                 });
               }}
             />
-            <button 
+            <button title="Montar um novo combo para vender" 
               type="button"
               onClick={() => handleOpenModal()}
               className="bg-brand-red hover:bg-red-700 text-white px-4 py-3 rounded-lg flex items-center gap-2 font-bold transition shadow-lg shadow-red-900/20 cursor-pointer"
@@ -548,7 +548,7 @@ export const CombosWorkspace: React.FC<CombosWorkspaceProps> = ({
                 <HelpCircle size={22} className="text-blue-600 dark:text-blue-400 shrink-0"/>
                 <h3 className="font-extrabold uppercase tracking-wider text-sm">Central de Ajuda dos Combos & Soluções do Xande 🎯</h3>
               </div>
-              <button onClick={() => setShowHelp(false)} className="text-blue-400 hover:text-blue-600 transition-colors">
+              <button title="Fechar esta explicação" onClick={() => setShowHelp(false)} className="text-blue-400 hover:text-blue-600 transition-colors">
                 <X size={20} />
               </button>
             </div>
@@ -599,7 +599,7 @@ export const CombosWorkspace: React.FC<CombosWorkspaceProps> = ({
                   className="w-full bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-xl py-2.5 pl-10 pr-10 text-sm focus:ring-2 focus:ring-brand-red outline-none text-gray-900 dark:text-white placeholder:opacity-50"
                 />
                 {searchQuery && (
-                  <button 
+                  <button title="Apagar o texto da busca" 
                     onClick={() => setSearchQuery('')} 
                     className="absolute right-3.5 top-3 text-xs font-bold text-gray-400 hover:text-brand-red transition-colors"
                   >
@@ -643,7 +643,7 @@ export const CombosWorkspace: React.FC<CombosWorkspaceProps> = ({
                   }
                 }}
               />
-              <button
+              <button title="Criar esta nova categoria de combos"
                 onClick={() => {
                   const cleaned = newCategoryName.trim();
                   if (cleaned && !comboCategories.includes(cleaned)) {
@@ -774,10 +774,10 @@ export const CombosWorkspace: React.FC<CombosWorkspaceProps> = ({
                               <div className="flex items-center gap-3">
                                 {selectedViewCategory === 'Todos' && searchQuery === '' && (
                                   <div className="flex flex-col opacity-50 hover:opacity-100 transition-opacity">
-                                    <button onClick={() => handleMoveCategory(cat, -1)} disabled={catDisplayIdx === 0} className="hover:text-black dark:hover:text-white disabled:opacity-30 disabled:hover:text-inherit">
+                                    <button title="Subir esta categoria na ordem da lista" onClick={() => handleMoveCategory(cat, -1)} disabled={catDisplayIdx === 0} className="hover:text-black dark:hover:text-white disabled:opacity-30 disabled:hover:text-inherit">
                                       <ChevronUp size={14} strokeWidth={3} />
                                     </button>
-                                    <button onClick={() => handleMoveCategory(cat, 1)} disabled={catDisplayIdx === categoriesToDisplay.length - 1} className="hover:text-black dark:hover:text-white disabled:opacity-30 disabled:hover:text-inherit">
+                                    <button title="Descer esta categoria na ordem da lista" onClick={() => handleMoveCategory(cat, 1)} disabled={catDisplayIdx === categoriesToDisplay.length - 1} className="hover:text-black dark:hover:text-white disabled:opacity-30 disabled:hover:text-inherit">
                                       <ChevronDown size={14} strokeWidth={3} />
                                     </button>
                                   </div>
@@ -828,10 +828,10 @@ export const CombosWorkspace: React.FC<CombosWorkspaceProps> = ({
                                     <div className="flex items-center gap-3">
                                       {searchQuery === '' && (
                                         <div className="flex flex-col opacity-0 group-hover:opacity-50 hover:!opacity-100 transition-opacity">
-                                          <button onClick={() => handleMoveComboOrder(combo.id, -1, categoryCombos)} disabled={comboIdx === 0} className="hover:text-brand-red disabled:opacity-30 disabled:hover:text-inherit">
+                                          <button title="Subir este combo na ordem da categoria" onClick={() => handleMoveComboOrder(combo.id, -1, categoryCombos)} disabled={comboIdx === 0} className="hover:text-brand-red disabled:opacity-30 disabled:hover:text-inherit">
                                             <ChevronUp size={14} strokeWidth={3} />
                                           </button>
-                                          <button onClick={() => handleMoveComboOrder(combo.id, 1, categoryCombos)} disabled={comboIdx === categoryCombos.length - 1} className="hover:text-brand-red disabled:opacity-30 disabled:hover:text-inherit">
+                                          <button title="Descer este combo na ordem da categoria" onClick={() => handleMoveComboOrder(combo.id, 1, categoryCombos)} disabled={comboIdx === categoryCombos.length - 1} className="hover:text-brand-red disabled:opacity-30 disabled:hover:text-inherit">
                                             <ChevronDown size={14} strokeWidth={3} />
                                           </button>
                                         </div>
@@ -966,7 +966,7 @@ export const CombosWorkspace: React.FC<CombosWorkspaceProps> = ({
                  </h3>
                  <div className="flex items-center gap-2">
                    {editingId && (
-                     <button
+                     <button title="Simular o preço deste combo nos 5 canais de venda"
                        type="button"
                        onClick={() => {
                          const targetId = editingId;
@@ -979,7 +979,7 @@ export const CombosWorkspace: React.FC<CombosWorkspaceProps> = ({
                        <span>Simulador Oficial (5 Canais)</span>
                      </button>
                    )}
-                   <button onClick={handleCloseModal} className="text-gray-400 hover:text-gray-700 dark:hover:text-white transition-colors p-1 rounded-lg" aria-label="Fechar modal">
+                   <button title="Fechar sem salvar o combo" onClick={handleCloseModal} className="text-gray-400 hover:text-gray-700 dark:hover:text-white transition-colors p-1 rounded-lg" aria-label="Fechar modal">
                       <X size={20}/>
                    </button>
                  </div>
@@ -1049,7 +1049,7 @@ export const CombosWorkspace: React.FC<CombosWorkspaceProps> = ({
                  {/* Tipo de Combo Selector inside the modal form */}
                  <div className="flex items-center gap-2">
                    <div className="flex-1 bg-gray-100 dark:bg-gray-850 p-1.5 rounded-2xl flex flex-col sm:flex-row gap-1.5 border border-gray-200 dark:border-gray-800">
-                      <button 
+                      <button title="Combo com itens fixos, sempre os mesmos" 
                         type="button"
                         onClick={() => setSelectedComboType('fixed')}
                         className={`flex-1 py-3 px-4 rounded-xl font-black text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 ${
@@ -1060,7 +1060,7 @@ export const CombosWorkspace: React.FC<CombosWorkspaceProps> = ({
                       >
                         <Package size={16} /> Combo Fixo
                       </button>
-                      <button 
+                      <button title="Combo em que o cliente escolhe os itens que quer" 
                         type="button"
                         onClick={() => {
                           setSelectedComboType('free_choice');
@@ -1074,7 +1074,7 @@ export const CombosWorkspace: React.FC<CombosWorkspaceProps> = ({
                       >
                         <ListChecks size={16} /> Escolha Livre
                       </button>
-                      <button 
+                      <button title="Combo turbinado, com itens extras para aumentar o valor da venda" 
                         type="button"
                         onClick={() => setSelectedComboType('boosted')}
                         className={`flex-1 py-3 px-4 rounded-xl font-black text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 ${
@@ -1167,7 +1167,7 @@ export const CombosWorkspace: React.FC<CombosWorkspaceProps> = ({
                       </span>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                      <button
+                      <button title="Manter o custo das embalagens de todos os itens no cálculo do combo"
                         type="button"
                         onClick={() => setPackagingDeductionMode('keep_all')}
                         className={`p-3 rounded-xl border text-left text-xs transition-all cursor-pointer ${
@@ -1178,7 +1178,7 @@ export const CombosWorkspace: React.FC<CombosWorkspaceProps> = ({
                       >
                         Manter embalagens dos itens (padrão conservador)
                       </button>
-                      <button
+                      <button title="Descontar as embalagens individuais dos itens no cálculo do combo"
                         type="button"
                         onClick={() => setPackagingDeductionMode('exclude_item_packaging')}
                         className={`p-3 rounded-xl border text-left text-xs transition-all cursor-pointer ${
@@ -1361,7 +1361,7 @@ export const CombosWorkspace: React.FC<CombosWorkspaceProps> = ({
                           selectedComboType === 'boosted' ? 'Produto Principal + Produtos Âncora' : 
                           'Composição Exata do Combo'}
                        </h4>
-                       <button onClick={addItem} className="bg-brand-red hover:bg-red-700 text-white px-8 py-3 rounded-xl transition flex items-center gap-3 font-black shadow-xl shadow-red-900/20 uppercase text-xs tracking-widest">
+                       <button title="Incluir mais um produto ou opção neste combo" onClick={addItem} className="bg-brand-red hover:bg-red-700 text-white px-8 py-3 rounded-xl transition flex items-center gap-3 font-black shadow-xl shadow-red-900/20 uppercase text-xs tracking-widest">
                           <Plus size={18} /> {selectedComboType === 'free_choice' ? 'Incluir Opção' : 'Incluir Produto'}
                        </button>
                     </div>
@@ -1408,7 +1408,7 @@ export const CombosWorkspace: React.FC<CombosWorkspaceProps> = ({
                                        <td className="px-8 py-6 text-right text-gray-500 font-mono font-bold text-base">R$ {cmvUnit.toFixed(2)}</td>
                                        <td className="px-8 py-6 text-right text-gray-900 dark:text-gray-100 font-mono font-black text-xl">R$ {(cmvUnit * item.quantity).toFixed(2)}</td>
                                        <td className="px-8 py-6 text-center">
-                                          <button onClick={() => removeItem(idx)} className="text-gray-300 hover:text-red-500 transition-colors p-3" aria-label="Remover item">
+                                          <button title="Tirar este item do combo" onClick={() => removeItem(idx)} className="text-gray-300 hover:text-red-500 transition-colors p-3" aria-label="Remover item">
                                             <Trash size={24} />
                                           </button>
                                        </td>
@@ -1535,8 +1535,8 @@ export const CombosWorkspace: React.FC<CombosWorkspaceProps> = ({
               {/* Rodapé Fixado */}
               {selectedComboType && (
               <div className="sticky bottom-0 z-10 flex items-center justify-end gap-3 p-4 sm:p-5 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 shrink-0 shadow-sm">
-                 <button onClick={handleCloseModal} className="px-5 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 font-bold text-xs uppercase transition">Descartar</button>
-                 <button onClick={handleSave} className="px-6 py-2.5 rounded-xl bg-brand-red hover:bg-red-700 text-white font-bold text-xs uppercase shadow-lg shadow-red-900/20 transition">Salvar Combo e Preços</button>
+                 <button title="Descartar as alterações e fechar sem salvar" onClick={handleCloseModal} className="px-5 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 font-bold text-xs uppercase transition">Descartar</button>
+                 <button title="Salvar o combo e os preços calculados" onClick={handleSave} className="px-6 py-2.5 rounded-xl bg-brand-red hover:bg-red-700 text-white font-bold text-xs uppercase shadow-lg shadow-red-900/20 transition">Salvar Combo e Preços</button>
               </div>
               )}
 
@@ -1554,7 +1554,7 @@ export const CombosWorkspace: React.FC<CombosWorkspaceProps> = ({
                 <span className="text-xl">📁</span>
                 <h3 className="text-base font-bold text-gray-900 dark:text-white uppercase tracking-wider">Gerenciar Categorias</h3>
               </div>
-              <button 
+              <button title="Fechar o gerenciamento de categorias" 
                 onClick={() => {
                   setIsManageCategoriesOpen(false);
                   setEditingCategoryIndex(null);
@@ -1595,13 +1595,13 @@ export const CombosWorkspace: React.FC<CombosWorkspaceProps> = ({
                               if (e.key === 'Escape') setEditingCategoryIndex(null);
                             }}
                           />
-                          <button
+                          <button title="Salvar o novo nome desta categoria"
                             onClick={() => handleRenameCategory(idx, editingCategoryName)}
                             className="bg-emerald-500 hover:bg-emerald-600 text-white px-3 py-2 rounded-xl text-xs font-bold transition active:scale-95"
                           >
                             Salvar
                           </button>
-                          <button
+                          <button title="Cancelar a renomeação sem salvar"
                             onClick={() => setEditingCategoryIndex(null)}
                             className="bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300 px-3 py-2 rounded-xl text-xs font-bold transition active:scale-95"
                           >
@@ -1655,7 +1655,7 @@ export const CombosWorkspace: React.FC<CombosWorkspaceProps> = ({
 
             {/* Rodapé */}
             <div className="sticky bottom-0 z-10 p-4 sm:p-5 border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 flex justify-end shrink-0 shadow-sm">
-              <button
+              <button title="Fechar esta janela"
                 onClick={() => {
                   setIsManageCategoriesOpen(false);
                   setEditingCategoryIndex(null);

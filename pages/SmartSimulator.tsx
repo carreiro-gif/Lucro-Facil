@@ -680,7 +680,7 @@ const SmartSimulator: React.FC = () => {
         </div>
         {salesTransactions.length > 0 && (
           <div className="inline-flex items-center gap-1.5">
-            <button 
+            <button title="Preencher a simulação com as médias de faturamento da sua loja" 
               onClick={handleApplyAverages}
               className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg bg-emerald-50 dark:bg-emerald-950/20 text-emerald-600 dark:text-emerald-400 border border-emerald-200/50 hover:bg-emerald-100 transition shadow-sm"
             >
@@ -706,7 +706,7 @@ const SmartSimulator: React.FC = () => {
             {/* Top Sub Tabs selection */}
             <div className="flex border-b border-gray-200 dark:border-gray-800 pb-2 gap-3 overflow-x-auto scrollbar-none snap-x snap-mandatory">
               <div className="flex items-center gap-1 shrink-0 snap-start">
-                <button 
+                <button title="Simular cupons de desconto e o custo para atrair cada cliente" 
                   onClick={() => setActiveSubTab('coupons')}
                   className={`pb-2 px-3 text-xs font-black transition tracking-wider uppercase flex items-center gap-1.5 ${
                     activeSubTab === 'coupons' 
@@ -724,7 +724,7 @@ const SmartSimulator: React.FC = () => {
                 />
               </div>
               <div className="flex items-center gap-1 shrink-0 snap-start">
-                <button 
+                <button title="Simular um programa de cashback (dinheiro de volta para o cliente)" 
                   onClick={() => setActiveSubTab('cashback')}
                   className={`pb-2 px-3 text-xs font-black transition tracking-wider uppercase flex items-center gap-1.5 ${
                     activeSubTab === 'cashback' 
@@ -742,7 +742,7 @@ const SmartSimulator: React.FC = () => {
                 />
               </div>
               <div className="flex items-center gap-1 shrink-0 snap-start">
-                <button 
+                <button title="Simular um cartão fidelidade para os clientes voltarem" 
                   onClick={() => setActiveSubTab('loyalty')}
                   className={`pb-2 px-3 text-xs font-black transition tracking-wider uppercase flex items-center gap-1.5 ${
                     activeSubTab === 'loyalty' 
@@ -760,7 +760,7 @@ const SmartSimulator: React.FC = () => {
                 />
               </div>
               <div className="flex items-center gap-1 shrink-0 snap-start">
-                <button 
+                <button title="Simular a campanha iFood Hits" 
                   onClick={() => setActiveSubTab('ifood-hits')}
                   className={`pb-2 px-3 text-xs font-black transition tracking-wider uppercase flex items-center gap-1.5 ${
                     activeSubTab === 'ifood-hits' 
@@ -778,7 +778,7 @@ const SmartSimulator: React.FC = () => {
                 />
               </div>
               <div className="flex items-center gap-1 shrink-0 snap-start">
-                <button 
+                <button title="Simular a Campanha Inteligente do iFood" 
                   onClick={() => setActiveSubTab('smart-campaign')}
                   className={`pb-2 px-3 text-xs font-black transition tracking-wider uppercase flex items-center gap-1.5 whitespace-nowrap ${
                     activeSubTab === 'smart-campaign' 
@@ -811,7 +811,7 @@ const SmartSimulator: React.FC = () => {
                   </div>
                   <div className="grid grid-cols-3 gap-2 mt-2">
                     <div className="relative">
-                      <button 
+                      <button title="Montar um cupom para atrair clientes novos" 
                         type="button"
                         onClick={() => { setCouponCampaignType('new_customers'); setSimulatedCouponValue('12'); }}
                         className={`w-full p-3 pr-8 rounded-xl border text-left transition flex flex-col justify-between h-24 ${
@@ -836,7 +836,7 @@ const SmartSimulator: React.FC = () => {
                     </div>
                     
                     <div className="relative">
-                      <button 
+                      <button title="Montar um cupom para fidelizar quem já compra de você" 
                         type="button"
                         onClick={() => { setCouponCampaignType('recurrents'); setSimulatedCouponValue('7'); }}
                         className={`w-full p-3 pr-8 rounded-xl border text-left transition flex flex-col justify-between h-24 ${
@@ -861,7 +861,7 @@ const SmartSimulator: React.FC = () => {
                     </div>
 
                     <div className="relative">
-                      <button 
+                      <button title="Montar um cupom para trazer de volta clientes sumidos" 
                         type="button"
                         onClick={() => { setCouponCampaignType('lost_customers'); setSimulatedCouponValue('15'); }}
                         className={`w-full p-3 pr-8 rounded-xl border text-left transition flex flex-col justify-between h-24 ${
@@ -1295,7 +1295,7 @@ const SmartSimulator: React.FC = () => {
                  </div>
 
                  <div className="flex justify-end">
-                     <button 
+                     <button title="Pedir uma dica do Xande sobre esta simulação" 
                        onClick={() => {
                          setXandeInput("Xande, analisa pra mim o custo efetivo desse programa de cashback na minha margem real.");
                        }}
@@ -1470,7 +1470,7 @@ const SmartSimulator: React.FC = () => {
                  </div>
 
                  <div className="flex justify-end">
-                     <button 
+                     <button title="Pedir uma dica do Xande sobre esta simulação" 
                        onClick={() => {
                          setXandeInput("Xande, avalia se vale a pena esse programa de fidelidade que eu montei. O equivalente de perda e o impacto de insumos estão bons?");
                        }}
@@ -1518,7 +1518,7 @@ const SmartSimulator: React.FC = () => {
                     Atenção sobre a taxa de entrega. Para o iFood subsidiar sua entrega você precisa ter uma taxa de entrega configurada e paga pelo cliente. Se você trabalha com entrega grátis o iFood não consegue subsidiar nada. Configure uma taxa de entrega de pelo menos R$ 7,00 para pedidos até 3km. Se sua taxa for R$ 7,00 e o iFood cobre até R$ 10,00 o cliente paga R$ 0,00 de entrega e você ainda recebe R$ 3,00 de subsídio do iFood como bônus.
                   </p>
                   <div className="flex items-center gap-1.5">
-                    <button
+                    <button title="Mostrar ou ocultar os detalhes do iFood Hits"
                       type="button"
                       onClick={() => setShowHitsTooltip(!showHitsTooltip)}
                       className="text-[10px] font-black uppercase text-amber-700 dark:text-amber-400 hover:underline flex items-center gap-1 cursor-pointer"
@@ -1536,7 +1536,7 @@ const SmartSimulator: React.FC = () => {
                 {/* Tooltip explicativo do cálculo completo */}
                 {showHitsTooltip && (
                   <div className="p-4 bg-amber-50 dark:bg-amber-950/20 border border-amber-200/50 dark:border-amber-900/40 rounded-xl space-y-2 text-[11px] relative animate-fade-in text-gray-700 dark:text-gray-300">
-                    <button 
+                    <button title="Fechar estes detalhes" 
                       type="button"
                       onClick={() => setShowHitsTooltip(false)}
                       className="absolute top-2 right-2 text-gray-400 hover:text-gray-600 dark:hover:text-white"
@@ -2129,7 +2129,7 @@ const SmartSimulator: React.FC = () => {
                 )}
 
                 <div className="flex justify-end">
-                  <button 
+                  <button title="Pedir uma dica do Xande sobre esta simulação" 
                     onClick={() => {
                       setXandeInput("Xande, analisa pra mim o custo-benefício de participar do iFood Hits com esses produtos selecionados.");
                       handleSendXandeConsultation("Xande, analisa pra mim o custo-benefício de participar do iFood Hits com esses produtos selecionados.");
@@ -2368,7 +2368,7 @@ const SmartSimulator: React.FC = () => {
 
                       {/* Call to action & Pedir Dica */}
                       <div className="flex justify-end gap-2 pt-2">
-                        <button 
+                        <button title="Pedir uma consultoria do Xande sobre esta simulação" 
                           onClick={() => {
                             setXandeInput(`Xande, fiz a simulação da Campanha Inteligente. Meu investimento diário é de R$ ${spend.toFixed(0)}, ticket médio de R$ ${ticket.toFixed(2)} e tenho ${dailyOrders.toFixed(0)} pedidos por dia. Vale a pena participar?`);
                             handleSendXandeConsultation(`Xande, fiz a simulação da Campanha Inteligente. Meu investimento diário é de R$ ${spend.toFixed(0)}, ticket médio de R$ ${ticket.toFixed(2)} e tenho ${dailyOrders.toFixed(0)} pedidos por dia. Vale a pena participar?`);
@@ -2481,7 +2481,7 @@ const SmartSimulator: React.FC = () => {
                 "O que é Cupom Inteligente subsidiado iFood?",
                 "Qual valor mínimo de pedido usar para cupom de R$ 10?"
               ].map((sug, i) => (
-                <button 
+                <button title="Enviar esta pergunta pronta para o Xande" 
                   key={i}
                   type="button"
                   onClick={() => { setXandeInput(sug); handleSendXandeConsultation(sug); }}
@@ -2495,7 +2495,7 @@ const SmartSimulator: React.FC = () => {
                 "Qual a porcentagem ideal de cashback?",
                 "Como o cashback se dilui se o cliente não voltar?"
               ].map((sug, i) => (
-                <button 
+                <button title="Enviar esta pergunta pronta para o Xande" 
                   key={i}
                   type="button"
                   onClick={() => { setXandeInput(sug); handleSendXandeConsultation(sug); }}
@@ -2509,7 +2509,7 @@ const SmartSimulator: React.FC = () => {
                 "O brinde ideal deve ser Hambúrguer ou Batata?",
                 "Quantos pedidos devo exigir no fidelidade?"
               ].map((sug, i) => (
-                <button 
+                <button title="Enviar esta pergunta pronta para o Xande" 
                   key={i}
                   type="button"
                   onClick={() => { setXandeInput(sug); handleSendXandeConsultation(sug); }}
@@ -2532,7 +2532,7 @@ const SmartSimulator: React.FC = () => {
                 onChange={(e) => setXandeInput(e.target.value)}
                 className="flex-1 bg-transparent text-xs text-white px-2.5 outline-none placeholder-gray-500"
               />
-              <button 
+              <button title="Enviar a sua pergunta para o Xande" 
                 type="submit"
                 disabled={isXandeLoading}
                 className="px-4 py-1.5 text-[10px] font-extrabold uppercase bg-brand-red hover:bg-red-700 transition rounded-lg text-white font-bold"

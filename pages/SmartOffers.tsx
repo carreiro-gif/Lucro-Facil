@@ -191,19 +191,19 @@ const SmartOffers: React.FC = () => {
               Estou pronto para te ajudar a montar ofertas que aumentam o seu lucro sem precisar dar desconto errado. Por onde quer começar?
             </p>
             <div className="flex flex-wrap items-center gap-3 mt-4">
-              <button 
+              <button title="Ir para as 4 listas de produtos que ajudam a montar ofertas" 
                 onClick={() => document.getElementById('section-listas')?.scrollIntoView({ behavior: 'smooth' })}
                 className="px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-lg text-xs font-bold uppercase transition flex items-center gap-2 border border-white/10"
               >
                 <Tag size={14} /> Quero ver as 4 Listas
               </button>
-              <button 
+              <button title="Ir direto para a parte de montar a oferta" 
                 onClick={() => document.getElementById('section-ofertas')?.scrollIntoView({ behavior: 'smooth' })}
                 className="px-4 py-2 bg-brand-yellow hover:bg-yellow-500 text-slate-900 rounded-lg text-xs font-bold uppercase transition flex items-center gap-2 shadow-lg shadow-brand-yellow/30"
               >
                 <Plus size={14} /> Quero montar oferta agora
               </button>
-              <button 
+              <button title="Ir para as recomendações do Xande para a sua loja" 
                 onClick={() => document.getElementById('section-recomenda')?.scrollIntoView({ behavior: 'smooth' })}
                 className="px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-lg text-xs font-bold uppercase transition flex items-center gap-2 border border-white/10"
               >
@@ -226,7 +226,7 @@ const SmartOffers: React.FC = () => {
           <h2 className="text-xl font-extrabold text-gray-900 dark:text-white uppercase tracking-tight flex items-center gap-2">
             <Tag className="text-brand-yellow drop-shadow-[0_0_8px_rgba(250,204,21,0.5)]" /> 1. As 4 Listas do Cardápio
           </h2>
-          <button 
+          <button title="Calcular a Régua da Casa, a margem mínima que suas ofertas devem manter" 
             onClick={calculateRegua}
             className="bg-brand-yellow hover:bg-yellow-500 text-slate-900 font-bold text-xs uppercase px-4 py-2.5 rounded-lg shadow-md transition-all flex items-center gap-2 shadow-brand-yellow/30"
           >
@@ -255,7 +255,7 @@ const SmartOffers: React.FC = () => {
                     <div className="text-xs font-bold text-gray-800 dark:text-gray-200">{p.name}</div>
                     <div className="text-[10px] text-gray-500">CMV: {formatMoney(getProductCMV(p))} • Lucro: {getProductMargin(p)}%</div>
                   </div>
-                  <button onClick={() => toggleTopSeller(p.id, isProductTopSeller(p))} className={`w-6 h-6 rounded-md flex items-center justify-center border transition-colors ${isProductTopSeller(p) ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-gray-300 dark:border-gray-600 text-transparent'}`}>
+                  <button title="Marcar ou desmarcar este produto como um dos mais vendidos" onClick={() => toggleTopSeller(p.id, isProductTopSeller(p))} className={`w-6 h-6 rounded-md flex items-center justify-center border transition-colors ${isProductTopSeller(p) ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-gray-300 dark:border-gray-600 text-transparent'}`}>
                     <Check size={14} />
                   </button>
                 </div>
@@ -274,7 +274,7 @@ const SmartOffers: React.FC = () => {
                     <div className="text-xs font-bold text-gray-800 dark:text-gray-200">{p.name}</div>
                     <div className="text-[10px] text-gray-500">CMV: {formatMoney(getProductCMV(p))} • Lucro: {getProductMargin(p)}%</div>
                   </div>
-                  <button onClick={() => toggleSlowMover(p.id, isProductSlowMover(p))} className={`w-6 h-6 rounded-md flex items-center justify-center border transition-colors ${isProductSlowMover(p) ? 'bg-red-500 border-red-500 text-white' : 'border-gray-300 dark:border-gray-600 text-transparent'}`}>
+                  <button title="Marcar ou desmarcar este produto como um dos que menos vendem" onClick={() => toggleSlowMover(p.id, isProductSlowMover(p))} className={`w-6 h-6 rounded-md flex items-center justify-center border transition-colors ${isProductSlowMover(p) ? 'bg-red-500 border-red-500 text-white' : 'border-gray-300 dark:border-gray-600 text-transparent'}`}>
                     <Check size={14} />
                   </button>
                 </div>
@@ -369,10 +369,10 @@ const SmartOffers: React.FC = () => {
                      Identifiquei este produto! Ele tem custo muito baixo (CMV {((getProductCMV(p) / (p.fixedPriceStore || 1)) * 100).toFixed(1)}%) e alta margem ({getProductMargin(p)}%), ideal para turbinar combos e aumentar seu lucro bancando ofertas.
                    </p>
                    <div className="flex gap-2">
-                     <button onClick={() => updateProduct(p.id, { isAnchor: true })} className="flex-1 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold py-2 rounded-lg transition-colors">
+                     <button title="Confirmar este produto como âncora das ofertas" onClick={() => updateProduct(p.id, { isAnchor: true })} className="flex-1 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold py-2 rounded-lg transition-colors">
                        Confirmar Âncora
                      </button>
-                     <button onClick={() => setDismissedAnchors(prev => new Set(prev).add(p.id))} className="px-3 bg-white hover:bg-gray-50 border border-blue-200 text-blue-600 text-xs font-bold py-2 rounded-lg transition-colors">
+                     <button title="Descartar esta sugestão de produto âncora" onClick={() => setDismissedAnchors(prev => new Set(prev).add(p.id))} className="px-3 bg-white hover:bg-gray-50 border border-blue-200 text-blue-600 text-xs font-bold py-2 rounded-lg transition-colors">
                        Descartar
                      </button>
                    </div>
@@ -406,7 +406,7 @@ const SmartOffers: React.FC = () => {
                         <div className="text-[10px] text-gray-500">CMV: {formatMoney(getProductCMV(p))} • Lucro: {getProductMargin(p)}%</div>
                       </div>
                     </div>
-                    <button onClick={() => toggleAnchor(p.id, !!p.isAnchor)} className={`w-8 h-8 rounded-lg flex items-center justify-center border transition-all ${p.isAnchor ? 'bg-brand-red border-brand-red text-white' : 'border-gray-300 dark:border-gray-600 text-gray-400 hover:border-brand-red hover:text-brand-red'}`}>
+                    <button title="Marcar ou desmarcar este produto como âncora das ofertas" onClick={() => toggleAnchor(p.id, !!p.isAnchor)} className={`w-8 h-8 rounded-lg flex items-center justify-center border transition-all ${p.isAnchor ? 'bg-brand-red border-brand-red text-white' : 'border-gray-300 dark:border-gray-600 text-gray-400 hover:border-brand-red hover:text-brand-red'}`}>
                       <Anchor size={14} />
                     </button>
                   </div>
@@ -422,7 +422,7 @@ const SmartOffers: React.FC = () => {
                 <h3 className="text-sm font-bold text-gray-900 dark:text-white uppercase flex items-center gap-2">
                   <Anchor className="text-brand-yellow"/> Novo Produto Âncora
                 </h3>
-                <button onClick={() => setIsCreatingAnchor(false)} className="text-gray-400 hover:text-gray-600 text-xs">Cancelar</button>
+                <button title="Cancelar a criação do produto âncora sem salvar" onClick={() => setIsCreatingAnchor(false)} className="text-gray-400 hover:text-gray-600 text-xs">Cancelar</button>
               </div>
 
               <div className="space-y-4">
@@ -462,7 +462,7 @@ const SmartOffers: React.FC = () => {
                       </div>
                     ))}
                   </div>
-                  <button onClick={() => setNewAnchorIngredients([...newAnchorIngredients, { ingredientId: '', quantity: 1 }])} className="text-[10px] text-blue-600 font-bold uppercase">+ Adicionar Ingrediente</button>
+                  <button title="Adicionar mais um ingrediente ao produto âncora" onClick={() => setNewAnchorIngredients([...newAnchorIngredients, { ingredientId: '', quantity: 1 }])} className="text-[10px] text-blue-600 font-bold uppercase">+ Adicionar Ingrediente</button>
                 </div>
 
                 <div className="bg-blue-50 dark:bg-blue-900/10 border border-blue-200 dark:border-blue-800/50 rounded-lg p-4 flex justify-between items-center">
@@ -477,7 +477,7 @@ const SmartOffers: React.FC = () => {
                   </div>
                 </div>
 
-                <button onClick={handleSaveAnchor} className="w-full bg-brand-yellow hover:bg-yellow-500 text-slate-900 font-bold text-sm uppercase px-4 py-3 rounded-lg shadow-md shadow-brand-yellow/20 transition-all">
+                <button title="Salvar o produto âncora criado" onClick={handleSaveAnchor} className="w-full bg-brand-yellow hover:bg-yellow-500 text-slate-900 font-bold text-sm uppercase px-4 py-3 rounded-lg shadow-md shadow-brand-yellow/20 transition-all">
                   Salvar Âncora Agora
                 </button>
               </div>
@@ -491,7 +491,7 @@ const SmartOffers: React.FC = () => {
               <p className="text-xs text-blue-700/80 dark:text-blue-400/80 mb-6 max-w-sm">
                 Crie rapidamente uma nova Batata Frita, Milkshake ou Sobremesa Turbinada agora mesmo. O sistema calcula o preço ideal.
               </p>
-              <button 
+              <button title="Criar um novo produto âncora para as ofertas" 
                 onClick={() => setIsCreatingAnchor(true)}
                 className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs uppercase px-6 py-3 rounded-lg shadow-md transition-all flex items-center gap-2"
               >
@@ -563,19 +563,19 @@ const SmartOffers: React.FC = () => {
 
         {!selectedOfferType ? (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <button onClick={() => { setSelectedOfferType('dia'); setOfferDesiredMargin(currentRegua); setOfferProduct1Id(''); setOfferProduct2Id(''); }} className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 hover:border-blue-500 dark:hover:border-blue-500 p-6 rounded-xl text-left transition-all group">
+            <button title="Escolher a Oferta do Dia, para usar todos os dias sem risco" onClick={() => { setSelectedOfferType('dia'); setOfferDesiredMargin(currentRegua); setOfferProduct1Id(''); setOfferProduct2Id(''); }} className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 hover:border-blue-500 dark:hover:border-blue-500 p-6 rounded-xl text-left transition-all group">
               <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2 flex items-center gap-2 group-hover:text-blue-600"><Tag size={20}/> Oferta do Dia</h3>
               <p className="text-xs text-gray-500 leading-relaxed">Sem risco, use todo dia, combina dois produtos lucrativos (Gordo + Gordo/Âncora). Mantém a Régua da Casa.</p>
             </button>
-            <button onClick={() => { setSelectedOfferType('salva_margem'); setOfferDesiredMargin(currentRegua); setOfferProduct1Id(''); setOfferProduct2Id(''); }} className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 hover:border-emerald-500 dark:hover:border-emerald-500 p-6 rounded-xl text-left transition-all group">
+            <button title="Escolher a Oferta Salva Margem, para proteger o lucro do campeão de vendas" onClick={() => { setSelectedOfferType('salva_margem'); setOfferDesiredMargin(currentRegua); setOfferProduct1Id(''); setOfferProduct2Id(''); }} className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 hover:border-emerald-500 dark:hover:border-emerald-500 p-6 rounded-xl text-left transition-all group">
               <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2 flex items-center gap-2 group-hover:text-emerald-600"><TrendingUp size={20}/> Oferta Salva Margem</h3>
               <p className="text-xs text-gray-500 leading-relaxed">Salva o lucro do seu produto mais vendido usando um Produto Turbinado. Eleva a margem do campeão.</p>
             </button>
-            <button onClick={() => { setSelectedOfferType('bomba'); setOfferDesiredMargin(currentRegua - 2); setOfferProduct1Id(''); setOfferProduct2Id(''); }} className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 hover:border-amber-500 dark:hover:border-amber-500 p-6 rounded-xl text-left transition-all group">
+            <button title="Escolher a Oferta Bomba de Vendas, para vender muito mais pedidos" onClick={() => { setSelectedOfferType('bomba'); setOfferDesiredMargin(currentRegua - 2); setOfferProduct1Id(''); setOfferProduct2Id(''); }} className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 hover:border-amber-500 dark:hover:border-amber-500 p-6 rounded-xl text-left transition-all group">
               <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2 flex items-center gap-2 group-hover:text-amber-600"><Zap size={20}/> Oferta Bomba de Vendas</h3>
               <p className="text-xs text-gray-500 leading-relaxed">Escala seus pedidos unindo seu campeão de vendas com um Produto Turbinado. Foca em volume financeiro total.</p>
             </button>
-            <button onClick={() => { setSelectedOfferType('chamariz'); setOfferDesiredMargin(currentRegua - 10); setOfferProduct1Id(''); setOfferProduct2Id(''); }} className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 hover:border-red-500 dark:hover:border-red-500 p-6 rounded-xl text-left transition-all group">
+            <button title="Escolher a Oferta Chamariz, só para ações pontuais de divulgação" onClick={() => { setSelectedOfferType('chamariz'); setOfferDesiredMargin(currentRegua - 10); setOfferProduct1Id(''); setOfferProduct2Id(''); }} className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 hover:border-red-500 dark:hover:border-red-500 p-6 rounded-xl text-left transition-all group">
               <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2 flex items-center gap-2 group-hover:text-red-600"><AlertTriangle size={20}/> Oferta Chamariz</h3>
               <p className="text-xs text-gray-500 leading-relaxed">Use só na inauguração, lançamento de produto ou ação de marketing pontual. Nunca use no dia a dia. Sacrifica lucro para giro rápido.</p>
             </button>
@@ -589,7 +589,7 @@ const SmartOffers: React.FC = () => {
                  selectedOfferType === 'bomba' ? <><Zap className="text-amber-500"/> Oferta Bomba de Vendas</> :
                  <><AlertTriangle className="text-red-500"/> Oferta Chamariz</>}
               </h3>
-              <button onClick={() => setSelectedOfferType(null)} className="text-xs text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 font-bold uppercase tracking-wider">
+              <button title="Voltar para escolher outro tipo de oferta" onClick={() => setSelectedOfferType(null)} className="text-xs text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 font-bold uppercase tracking-wider">
                 Voltar aos tipos
               </button>
             </div>
@@ -638,7 +638,7 @@ const SmartOffers: React.FC = () => {
                       <div className="font-medium text-sm text-gray-700 dark:text-gray-300">
                         Combo {offerP1?.name} + {offerP2?.name} por R$ {offerSuggestedPrice.toFixed(2)}.
                       </div>
-                      <button className="mt-2 text-[10px] text-blue-600 font-bold uppercase hover:underline flex items-center gap-1" onClick={() => navigator.clipboard.writeText(`Combo ${offerP1?.name} + ${offerP2?.name} por R$ ${offerSuggestedPrice.toFixed(2)}.`)}>
+                      <button title="Copiar o texto desta oferta para colar onde quiser" className="mt-2 text-[10px] text-blue-600 font-bold uppercase hover:underline flex items-center gap-1" onClick={() => navigator.clipboard.writeText(`Combo ${offerP1?.name} + ${offerP2?.name} por R$ ${offerSuggestedPrice.toFixed(2)}.`)}>
                         <Copy size={12} /> Copiar
                       </button>
                     </div>
@@ -648,7 +648,7 @@ const SmartOffers: React.FC = () => {
                       <div className="font-medium text-sm text-gray-700 dark:text-gray-300">
                         Compre {pFullStr} por R$ {pFullValue.toFixed(2)} e leve {pAddedStr} por apenas +R$ {priceAdded.toFixed(2)}.
                       </div>
-                      <button className="mt-2 text-[10px] text-emerald-600 font-bold uppercase hover:underline flex items-center gap-1" onClick={() => navigator.clipboard.writeText(`Compre ${pFullStr} por R$ ${pFullValue.toFixed(2)} e leve ${pAddedStr} por apenas +R$ ${priceAdded.toFixed(2)}.`)}>
+                      <button title="Copiar o texto desta oferta para colar onde quiser" className="mt-2 text-[10px] text-emerald-600 font-bold uppercase hover:underline flex items-center gap-1" onClick={() => navigator.clipboard.writeText(`Compre ${pFullStr} por R$ ${pFullValue.toFixed(2)} e leve ${pAddedStr} por apenas +R$ ${priceAdded.toFixed(2)}.`)}>
                         <Copy size={12} /> Copiar
                       </button>
                     </div>
@@ -745,7 +745,7 @@ const SmartOffers: React.FC = () => {
                      <p className="text-xs text-gray-700 dark:text-gray-300 mb-4">
                        Notei que o seu campeão <strong>{p.name}</strong> está dando menos lucro que a Régua da Casa ({getProductMargin(p)}% vs {currentRegua}%). Combine ele com {anchor?.name || 'um produto turbinado'} para salvar a margem!
                      </p>
-                     <button
+                     <button title="Montar esta oferta sugerida pelo Xande"
                        onClick={() => {
                          setSelectedOfferType('salva_margem');
                          setOfferDesiredMargin(currentRegua);
@@ -774,7 +774,7 @@ const SmartOffers: React.FC = () => {
                    <p className="text-xs text-gray-700 dark:text-gray-300 mb-4">
                      Percebi que você ainda não definiu nenhum Produto Âncora. Eles são o segredo das ofertas lucrativas. Que tal criar um agora?
                    </p>
-                   <button
+                   <button title="Criar o produto âncora sugerido"
                      onClick={() => {
                        setIsCreatingAnchor(true);
                        window.scrollTo({ top: 300, behavior: 'smooth' });
@@ -797,7 +797,7 @@ const SmartOffers: React.FC = () => {
                    <p className="text-xs text-gray-700 dark:text-gray-300 mb-4">
                      Seu cardápio está saudável! Vamos usar <strong>{topSellers[0]?.name || 'seu melhor lanche'}</strong> junto com <strong>{anchorProducts[0]?.name}</strong> para aumentar o ticket médio.
                    </p>
-                   <button
+                   <button title="Montar a Oferta Bomba de Vendas sugerida"
                      onClick={() => {
                        setSelectedOfferType('bomba');
                        setOfferDesiredMargin(currentRegua - 2);

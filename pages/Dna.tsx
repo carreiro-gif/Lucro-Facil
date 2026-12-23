@@ -69,7 +69,7 @@ const Dna: React.FC = () => {
 
       {showHelp && (
         <div className="bg-gradient-to-r from-blue-900/40 to-gray-900 border border-blue-500/30 rounded-xl p-6 relative overflow-hidden shadow-lg animate-fade-in">
-             <button onClick={() => setShowHelp(false)} className="absolute top-2 right-2 text-blue-400 hover:text-blue-300"><X size={16}/></button>
+             <button title="Fechar esta explicação" onClick={() => setShowHelp(false)} className="absolute top-2 right-2 text-blue-400 hover:text-blue-300"><X size={16}/></button>
              <div className="relative z-10">
                 <p className="text-lg font-medium text-blue-200 mb-4 italic">
                 “Integre seus custos fixos ao preço e nunca venda no prejuízo.”
@@ -228,14 +228,14 @@ const Dna: React.FC = () => {
             <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-6 shadow-sm">
                 <h4 className="text-sm font-bold text-gray-900 dark:text-white uppercase mb-4">Origem do Custo Fixo</h4>
                 <div className="space-y-3">
-                    <button 
+                    <button title="Calcular usando a média dos custos fixos dos últimos 12 meses" 
                        onClick={() => setFixedCostMode('AVERAGE')}
                        className={`w-full p-3 rounded-lg border text-left transition flex justify-between items-center ${fixedCostMode === 'AVERAGE' ? 'bg-brand-red/10 border-brand-red text-brand-red dark:text-white' : 'bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 hover:border-gray-400'}`}
                     >
                         <span className="text-sm font-bold">Média (12 Meses)</span>
                         {fixedCostMode === 'AVERAGE' && <div className="w-2 h-2 rounded-full bg-brand-red"></div>}
                     </button>
-                    <button 
+                    <button title="Calcular usando os custos fixos de um mês específico" 
                        onClick={() => setFixedCostMode('CURRENT_MONTH')}
                        className={`w-full p-3 rounded-lg border text-left transition flex justify-between items-center ${fixedCostMode === 'CURRENT_MONTH' ? 'bg-brand-red/10 border-brand-red text-brand-red dark:text-white' : 'bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 hover:border-gray-400'}`}
                     >

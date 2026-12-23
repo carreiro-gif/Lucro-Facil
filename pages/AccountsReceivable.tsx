@@ -458,7 +458,7 @@ export const AccountsReceivable: React.FC = () => {
           </div>
         </div>
 
-        <button
+        <button title="Cadastrar um dinheiro que você ainda vai receber de alguém"
           onClick={handleOpenAdd}
           className="flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold px-5 py-3 rounded-xl transition shadow-lg shadow-emerald-600/20 text-sm"
         >
@@ -541,7 +541,7 @@ export const AccountsReceivable: React.FC = () => {
         <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
           {/* Status Tabs */}
           <div className="flex items-center gap-1.5 bg-gray-100 dark:bg-gray-950 p-1 rounded-xl overflow-x-auto">
-            <button
+            <button title="Mostrar todos os recebimentos, de qualquer situação"
               onClick={() => setStatusFilter('todos')}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap ${
                 statusFilter === 'todos' 
@@ -551,7 +551,7 @@ export const AccountsReceivable: React.FC = () => {
             >
               Todos ({processedReceivables.length})
             </button>
-            <button
+            <button title="Mostrar só o que ainda falta receber"
               onClick={() => setStatusFilter('a_receber')}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap flex items-center gap-1.5 ${
                 statusFilter === 'a_receber' 
@@ -561,7 +561,7 @@ export const AccountsReceivable: React.FC = () => {
             >
               <Clock size={12} /> A Receber
             </button>
-            <button
+            <button title="Mostrar só os recebimentos pagos em parte"
               onClick={() => setStatusFilter('parcial')}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap flex items-center gap-1.5 ${
                 statusFilter === 'parcial' 
@@ -571,7 +571,7 @@ export const AccountsReceivable: React.FC = () => {
             >
               <Clock size={12} /> Parciais 🟡
             </button>
-            <button
+            <button title="Mostrar só os recebimentos que já passaram do prazo"
               onClick={() => setStatusFilter('atrasado')}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap flex items-center gap-1.5 ${
                 statusFilter === 'atrasado' 
@@ -581,7 +581,7 @@ export const AccountsReceivable: React.FC = () => {
             >
               <AlertTriangle size={12} /> Vencidos 🔴
             </button>
-            <button
+            <button title="Mostrar só os recebimentos já pagos por completo"
               onClick={() => setStatusFilter('recebido')}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap flex items-center gap-1.5 ${
                 statusFilter === 'recebido' 
@@ -604,7 +604,7 @@ export const AccountsReceivable: React.FC = () => {
               className="w-full bg-gray-50 dark:bg-gray-950 border border-gray-200 dark:border-gray-800 rounded-xl pl-9 pr-4 py-2 text-xs text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition"
             />
             {searchTerm && (
-              <button 
+              <button title="Apagar o texto da busca" 
                 onClick={() => setSearchTerm('')} 
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:text-slate-400 dark:hover:text-white"
               >
@@ -667,7 +667,7 @@ export const AccountsReceivable: React.FC = () => {
           </div>
 
           {(statusFilter !== 'todos' || originFilter !== 'todos' || searchTerm || dateRangeFilter !== 'todos') && (
-            <button
+            <button title="Limpar todos os filtros e mostrar a lista completa de novo"
               onClick={() => {
                 setStatusFilter('todos');
                 setOriginFilter('todos');
@@ -698,7 +698,7 @@ export const AccountsReceivable: React.FC = () => {
                 : 'Nenhum lançamento atende aos filtros selecionados. Tente alterar ou limpar os filtros.'}
             </p>
             {accountsReceivable.length === 0 && (
-              <button
+              <button title="Cadastrar o primeiro dinheiro que você ainda vai receber"
                 onClick={handleOpenAdd}
                 className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition flex items-center gap-2"
               >
@@ -879,7 +879,7 @@ export const AccountsReceivable: React.FC = () => {
                 <Coins size={20} className="text-emerald-500 dark:text-emerald-400" />
                 {editingItem ? 'Editar Conta a Receber' : 'Novo Recebimento'}
               </h3>
-              <button
+              <button title="Fechar esta janela sem salvar"
                 onClick={() => setIsModalOpen(false)}
                 className="text-gray-400 hover:text-gray-600 dark:hover:text-white p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition"
               >
@@ -972,7 +972,7 @@ export const AccountsReceivable: React.FC = () => {
 
                   <div className="flex items-center justify-between mt-1.5">
                     <span className="text-[10px] text-gray-500 dark:text-slate-400">Quer adicionar uma nova origem?</span>
-                    <button
+                    <button title="Criar, editar ou excluir as origens dos recebimentos (de onde o dinheiro vem)"
                       type="button"
                       onClick={() => setIsManageOriginsOpen(true)}
                       className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 hover:text-emerald-500 transition flex items-center gap-1 hover:underline"
@@ -1133,14 +1133,14 @@ export const AccountsReceivable: React.FC = () => {
 
             {/* Sticky Footer */}
             <div className="sticky bottom-0 z-10 flex items-center justify-end gap-3 p-4 sm:p-5 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 shrink-0 shadow-sm">
-              <button
+              <button title="Fechar sem salvar o que você preencheu"
                 type="button"
                 onClick={() => setIsModalOpen(false)}
                 className="px-5 py-2.5 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-slate-300 text-xs font-bold rounded-xl transition uppercase tracking-wider"
               >
                 Cancelar
               </button>
-              <button
+              <button title="Salvar este recebimento na lista"
                 type="submit"
                 form="receivable-form"
                 className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition shadow-lg shadow-emerald-600/20 uppercase tracking-wider"
@@ -1169,7 +1169,7 @@ export const AccountsReceivable: React.FC = () => {
                   </p>
                 </div>
               </div>
-              <button
+              <button title="Fechar sem registrar o pagamento"
                 onClick={() => setReceivingItem(null)}
                 className="text-gray-400 hover:text-gray-600 dark:hover:text-white p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition"
               >
@@ -1210,7 +1210,7 @@ export const AccountsReceivable: React.FC = () => {
                       Valor deste recebimento (R$) <span className="text-red-500">*</span>
                     </label>
                     <div className="flex items-center gap-1">
-                      <button
+                      <button title="Preencher o valor com tudo o que ainda falta receber"
                         type="button"
                         onClick={() => setPaymentAmountInput(receivingItem.remainingAmount.toString())}
                         className="text-[10px] bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded font-bold transition"
@@ -1218,7 +1218,7 @@ export const AccountsReceivable: React.FC = () => {
                         Quitar Saldo ({formatMoney(receivingItem.remainingAmount)})
                       </button>
                       {receivingItem.remainingAmount > 10 && (
-                        <button
+                        <button title="Preencher o valor com a metade do que ainda falta receber"
                           type="button"
                           onClick={() => setPaymentAmountInput((receivingItem.remainingAmount / 2).toFixed(2))}
                           className="text-[10px] bg-gray-100 hover:bg-gray-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-gray-700 dark:text-slate-300 px-2 py-0.5 rounded font-bold transition"
@@ -1253,7 +1253,7 @@ export const AccountsReceivable: React.FC = () => {
                   </label>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                     {(['pix', 'dinheiro', 'cartao_credito', 'cartao_debito', 'transferencia', 'outro'] as ReceivablePaymentMethod[]).map(method => (
-                      <button
+                      <button title={`Marcar que o pagamento foi feito via ${PAYMENT_METHOD_LABELS[method]}`}
                         key={method}
                         type="button"
                         onClick={() => setPaymentMethodInput(method)}
@@ -1379,14 +1379,14 @@ export const AccountsReceivable: React.FC = () => {
 
             {/* Sticky Footer */}
             <div className="sticky bottom-0 z-10 flex items-center justify-end gap-3 p-4 sm:p-5 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 shrink-0 shadow-sm">
-              <button
+              <button title="Fechar sem registrar o pagamento"
                 type="button"
                 onClick={() => setReceivingItem(null)}
                 className="px-5 py-2.5 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-slate-300 text-xs font-bold rounded-xl transition uppercase tracking-wider"
               >
                 Cancelar
               </button>
-              <button
+              <button title="Confirmar que este dinheiro entrou e baixar o valor devido"
                 type="submit"
                 form="receive-payment-form"
                 className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition shadow-lg shadow-emerald-600/20 flex items-center gap-1.5 uppercase tracking-wider"
@@ -1426,7 +1426,7 @@ export const AccountsReceivable: React.FC = () => {
                   </span>
                 )}
               </div>
-              <button onClick={() => setDetailItem(null)} className="text-gray-400 hover:text-gray-700 dark:hover:text-white p-1 rounded-lg transition">
+              <button title="Fechar os detalhes deste recebimento" onClick={() => setDetailItem(null)} className="text-gray-400 hover:text-gray-700 dark:hover:text-white p-1 rounded-lg transition">
                 <X size={18} />
               </button>
             </div>
@@ -1502,7 +1502,7 @@ export const AccountsReceivable: React.FC = () => {
                     <History size={14} className="text-emerald-500 dark:text-emerald-400" /> Histórico de Recebimentos ({liveDetailItem.payments.length})
                   </h4>
                   {liveDetailItem.remainingAmount > 0 && (
-                    <button
+                    <button title="Registrar um novo pagamento deste recebimento"
                       onClick={() => {
                         handleOpenReceiveModal(liveDetailItem);
                       }}
@@ -1563,7 +1563,7 @@ export const AccountsReceivable: React.FC = () => {
 
             {/* Footer */}
             <div className="sticky bottom-0 z-10 flex items-center justify-end p-4 sm:p-5 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 shrink-0">
-              <button
+              <button title="Fechar os detalhes deste recebimento"
                 onClick={() => setDetailItem(null)}
                 className="px-5 py-2.5 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 font-bold text-xs rounded-xl transition"
               >
@@ -1590,7 +1590,7 @@ export const AccountsReceivable: React.FC = () => {
                   <p className="text-xs text-gray-500 dark:text-gray-400">Personalize as origens dos seus recebimentos</p>
                 </div>
               </div>
-              <button
+              <button title="Fechar o gerenciamento de origens"
                 onClick={() => {
                   setIsManageOriginsOpen(false);
                   setOriginModalError('');
@@ -1624,7 +1624,7 @@ export const AccountsReceivable: React.FC = () => {
                     onChange={e => setNewOriginName(e.target.value)}
                     className="flex-1 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl px-3 py-2 text-xs text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:border-emerald-500"
                   />
-                  <button
+                  <button title="Adicionar esta nova origem à lista de origens"
                     type="submit"
                     className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2 rounded-xl transition shrink-0 flex items-center gap-1.5 shadow-lg shadow-emerald-600/20"
                   >
@@ -1670,14 +1670,14 @@ export const AccountsReceivable: React.FC = () => {
                                 className="flex-1 bg-white dark:bg-gray-900 border border-emerald-500 rounded-lg px-2.5 py-1 text-xs text-gray-900 dark:text-white focus:outline-none"
                                 autoFocus
                               />
-                              <button
+                              <button title="Salvar o novo nome desta origem"
                                 type="button"
                                 onClick={() => handleSaveEditCustomOrigin(cro.id)}
                                 className="bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg transition"
                               >
                                 Salvar
                               </button>
-                              <button
+                              <button title="Cancelar a edição desta origem sem salvar"
                                 type="button"
                                 onClick={() => setEditingOriginId(null)}
                                 className="bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 text-[11px] px-2 py-1 rounded-lg transition"
@@ -1768,7 +1768,7 @@ export const AccountsReceivable: React.FC = () => {
 
             {/* Footer */}
             <div className="sticky bottom-0 z-10 p-4 border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 flex justify-end shrink-0">
-              <button
+              <button title="Fechar e voltar para a lista de recebimentos"
                 onClick={() => {
                   setIsManageOriginsOpen(false);
                   setOriginModalError('');
@@ -1820,13 +1820,13 @@ export const AccountsReceivable: React.FC = () => {
             </div>
 
             <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-200 dark:border-gray-800">
-              <button
+              <button title="Voltar sem excluir nem desativar esta origem"
                 onClick={() => setDeleteConfirmTarget(null)}
                 className="bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 text-xs font-bold px-4 py-2 rounded-xl transition"
               >
                 Cancelar
               </button>
-              <button
+              <button title="Confirmar a exclusão ou desativação desta origem"
                 onClick={handleConfirmDeleteOrDisableCustomOrigin}
                 className={`text-white text-xs font-bold px-4 py-2 rounded-xl transition shadow-lg ${
                   deleteConfirmTarget.isUsed

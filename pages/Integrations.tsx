@@ -417,7 +417,7 @@ export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
         </div>
 
         {isConnected && (
-          <button
+          <button title="Ver as vendas da Brendi chegando em tempo real"
             onClick={navigateToBrendiRealtime}
             className="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white rounded-xl text-xs font-black shadow-md transition uppercase tracking-wider"
           >
@@ -547,7 +547,7 @@ export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
 
           {/* Action button */}
           <div className="mt-6 pt-4 border-t border-gray-100 dark:border-gray-800/80">
-            <button
+            <button title="Configurar ou editar a integração com a plataforma de vendas"
               onClick={handleOpenModal}
               className={`w-full py-3 px-4 rounded-xl text-xs font-black uppercase tracking-wider transition shadow-sm flex items-center justify-center gap-2 ${
                 isConnected
@@ -583,7 +583,7 @@ export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
             </p>
           </div>
           <div className="mt-6 pt-4 border-t border-gray-100 dark:border-gray-800/80">
-            <button
+            <button title="Esta integração ainda está sendo desenvolvida e não pode ser usada"
               disabled
               className="w-full py-3 px-4 rounded-xl text-xs font-black uppercase tracking-wider bg-gray-100 dark:bg-gray-800/60 text-gray-400 cursor-not-allowed text-center"
             >
@@ -613,7 +613,7 @@ export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
             </p>
           </div>
           <div className="mt-6 pt-4 border-t border-gray-100 dark:border-gray-800/80">
-            <button
+            <button title="Esta integração ainda está sendo desenvolvida e não pode ser usada"
               disabled
               className="w-full py-3 px-4 rounded-xl text-xs font-black uppercase tracking-wider bg-gray-100 dark:bg-gray-800/60 text-gray-400 cursor-not-allowed text-center"
             >
@@ -642,7 +642,7 @@ export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
                   </p>
                 </div>
               </div>
-              <button
+              <button title="Fechar sem salvar a configuração"
                 onClick={() => setIsModalOpen(false)}
                 className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1.5 rounded-lg transition"
               >
@@ -680,7 +680,7 @@ export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
                   Donos com mais de uma loja no iFood devem lançar o faturamento de cada loja manualmente na aba de Faturamento, pois a integração automática não consegue separar os pedidos por loja quando há múltiplos merchantIds.
                 </p>
                 {setActiveTab && (
-                  <button
+                  <button title="Ir para a aba de Faturamento para lançar as vendas manualmente"
                     type="button"
                     onClick={() => {
                       setIsModalOpen(false);
@@ -968,7 +968,7 @@ export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
                           <span className="text-[11px] font-bold text-gray-600 dark:text-gray-300">
                             Participante da Campanha Inteligente
                           </span>
-                          <button
+                          <button title="Ligar ou desligar a participação na Campanha Inteligente do iFood"
                             type="button"
                             onClick={() => setSmartCampaign(prev => ({ ...prev, active: !prev.active }))}
                             className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors focus:outline-none ${
@@ -1521,7 +1521,7 @@ export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
 
             {/* Modal Actions */}
             <div className="flex items-center justify-between gap-3 pt-3 border-t border-gray-100 dark:border-gray-800">
-              <button
+              <button title="Testar se a conexão com a plataforma está funcionando"
                 type="button"
                 onClick={handleTestConnection}
                 disabled={testing || saving}
@@ -1532,14 +1532,14 @@ export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
               </button>
 
               <div className="flex items-center gap-2">
-                <button
+                <button title="Fechar sem salvar a configuração"
                   type="button"
                   onClick={() => setIsModalOpen(false)}
                   className="px-4 py-2.5 rounded-xl text-xs font-bold text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 transition"
                 >
                   Cancelar
                 </button>
-                <button
+                <button title="Salvar a configuração desta integração"
                   type="button"
                   onClick={handleSave}
                   disabled={saving}

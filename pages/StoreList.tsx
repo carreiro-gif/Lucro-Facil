@@ -268,7 +268,7 @@ const StoreList: React.FC<StoreListProps> = ({
             )}
 
             {onSignOut && (
-              <button
+              <button title="Sair da sua conta neste aparelho"
                 type="button"
                 onClick={onSignOut}
                 className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-[10px] border border-[#E2EBF0] bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#475569] hover:text-[#0F172A] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/30"
@@ -310,7 +310,7 @@ const StoreList: React.FC<StoreListProps> = ({
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             {onReplicate && stores.length > 1 && (
-              <button
+              <button title="Copiar os dados de uma loja para outra"
                 type="button"
                 onClick={handleOpenReplicate}
                 className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-[10px] border border-[#E2EBF0] bg-white hover:bg-[#EFF6FF] hover:border-[#BFDBFE] text-xs font-semibold text-[#0F172A] hover:text-[#2563EB] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/30"
@@ -377,7 +377,7 @@ const StoreList: React.FC<StoreListProps> = ({
               </p>
             </div>
             {onRetry && (
-              <button
+              <button title="Tentar carregar as lojas de novo"
                 type="button"
                 onClick={onRetry}
                 className="inline-flex items-center justify-center gap-2 h-10 px-5 rounded-[10px] bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold transition-colors cursor-pointer"
@@ -406,7 +406,7 @@ const StoreList: React.FC<StoreListProps> = ({
                 Crie sua primeira unidade para organizar produtos, fichas técnicas, combos e precificação por canal.
               </p>
             </div>
-            <button
+            <button title="Cadastrar a primeira loja da sua conta"
               type="button"
               onClick={() => handleOpenModal()}
               className="inline-flex items-center justify-center gap-2 h-11 px-6 rounded-[10px] bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold shadow-xs transition-colors cursor-pointer"
@@ -505,7 +505,7 @@ const StoreList: React.FC<StoreListProps> = ({
             })}
 
             {/* Card de adicionar nova loja */}
-            <button
+            <button title="Cadastrar uma nova loja, com dados separados das outras"
               type="button"
               onClick={() => handleOpenModal()}
               className="bg-white/70 border border-dashed border-[#CBD5E1] hover:border-[#7C3AED] hover:bg-white rounded-2xl p-6 flex flex-col items-center justify-center gap-3 text-[#475569] hover:text-[#7C3AED] transition-all min-h-[210px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7C3AED]/30"
@@ -544,7 +544,7 @@ const StoreList: React.FC<StoreListProps> = ({
               >
                 {editingStore ? 'Editar loja' : 'Nova loja'}
               </h3>
-              <button
+              <button title="Fechar sem salvar a loja"
                 type="button"
                 onClick={() => setIsModalOpen(false)}
                 aria-label="Fechar modal"
@@ -556,7 +556,7 @@ const StoreList: React.FC<StoreListProps> = ({
 
             <form onSubmit={handleSubmit} className="p-6 space-y-5">
               <div className="flex flex-col items-center gap-2">
-                <button
+                <button title="Enviar ou trocar a foto/logo da loja"
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   className="w-24 h-24 rounded-2xl bg-[#F8FAFC] border-2 border-dashed border-[#CBD5E1] flex items-center justify-center cursor-pointer hover:border-[#2563EB] hover:bg-[#EFF6FF] transition-colors relative overflow-hidden group"
@@ -623,14 +623,14 @@ const StoreList: React.FC<StoreListProps> = ({
               </div>
 
               <div className="pt-2 flex gap-3">
-                <button
+                <button title="Fechar sem salvar o que você preencheu"
                   type="button"
                   onClick={() => setIsModalOpen(false)}
                   className="flex-1 h-10 px-4 bg-white border border-[#E2EBF0] text-[#475569] text-sm font-semibold rounded-[10px] hover:bg-[#F8FAFC] transition-colors cursor-pointer"
                 >
                   Cancelar
                 </button>
-                <button
+                <button title="Salvar os dados desta loja"
                   type="submit"
                   className="flex-1 h-10 px-4 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold rounded-[10px] transition-colors cursor-pointer"
                 >
@@ -676,14 +676,14 @@ const StoreList: React.FC<StoreListProps> = ({
                 e todos os registros vinculados a ela?
               </p>
               <div className="flex gap-3 pt-2">
-                <button
+                <button title="Voltar sem excluir a loja"
                   type="button"
                   onClick={() => setStoreToDelete(null)}
                   className="flex-1 h-10 px-4 bg-white border border-[#E2EBF0] text-[#475569] text-sm font-semibold rounded-[10px] hover:bg-[#F8FAFC] transition-colors cursor-pointer"
                 >
                   Cancelar
                 </button>
-                <button
+                <button title="Confirmar a exclusão definitiva desta loja"
                   type="button"
                   onClick={confirmDelete}
                   className="flex-1 h-10 px-4 bg-[#DC2626] hover:bg-[#B91C1C] text-white text-sm font-semibold rounded-[10px] transition-colors cursor-pointer"
@@ -725,7 +725,7 @@ const StoreList: React.FC<StoreListProps> = ({
                     <Copy size={18} className="text-[#2563EB]" />
                     Replicar dados entre lojas
                   </h3>
-                  <button
+                  <button title="Fechar sem copiar os dados"
                     type="button"
                     onClick={() => setIsReplicateOpen(false)}
                     aria-label="Fechar modal"
@@ -797,14 +797,14 @@ const StoreList: React.FC<StoreListProps> = ({
                   </div>
 
                   <div className="flex gap-3 pt-1">
-                    <button
+                    <button title="Voltar sem copiar os dados"
                       type="button"
                       onClick={() => setIsReplicateOpen(false)}
                       className="flex-1 h-10 px-4 bg-white border border-[#E2EBF0] text-[#475569] text-sm font-semibold rounded-[10px] hover:bg-[#F8FAFC] transition-colors cursor-pointer"
                     >
                       Cancelar
                     </button>
-                    <button
+                    <button title="Confirmar a cópia dos dados para a outra loja"
                       type="submit"
                       className="flex-1 h-10 px-4 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold rounded-[10px] transition-colors cursor-pointer"
                     >

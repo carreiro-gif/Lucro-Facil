@@ -793,7 +793,7 @@ const BreakEven: React.FC = () => {
                         <h2 className="text-2xl font-black text-gray-900 dark:text-white uppercase tracking-tight">
                             Ponto de Equilíbrio da Loja (CFI)
                         </h2>
-                        <button onClick={() => setShowHelp(!showHelp)} className="text-gray-400 hover:text-brand-red transition-colors">
+                        <button title="Mostrar ou ocultar a explicação desta tela" onClick={() => setShowHelp(!showHelp)} className="text-gray-400 hover:text-brand-red transition-colors">
                             <HelpCircle size={18} />
                         </button>
                     </div>
@@ -815,7 +815,7 @@ const BreakEven: React.FC = () => {
                         });
                       }}
                     />
-                    <button 
+                    <button title="Mostrar ou ocultar o guia passo a passo do Consultor Xande" 
                         onClick={() => setShowAdvisor(!showAdvisor)}
                         className={`px-3.5 py-2 text-xs font-black rounded-xl border transition flex items-center gap-1.5 ${
                             showAdvisor 
@@ -826,10 +826,10 @@ const BreakEven: React.FC = () => {
                         <Sparkles className="h-4 w-4" />
                         {showAdvisor ? "Ocultar Mentor Xande" : "Chamar Consultor Xande"}
                     </button>
-                    <button onClick={() => window.print()} className="bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 px-3 py-2 rounded-xl text-xs font-black border border-gray-200 dark:border-gray-700 flex items-center gap-1.5 hover:bg-gray-50 transition">
+                    <button title="Imprimir esta tela ou salvar em PDF" onClick={() => window.print()} className="bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 px-3 py-2 rounded-xl text-xs font-black border border-gray-200 dark:border-gray-700 flex items-center gap-1.5 hover:bg-gray-50 transition">
                         <Printer size={15}/> Imprimir
                     </button>
-                    <button onClick={handleReset} className="bg-gray-100 dark:bg-gray-800 text-gray-500 px-3 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 hover:bg-gray-200 transition">
+                    <button title="Limpar os lançamentos extras e as simulações feitas nesta tela" onClick={handleReset} className="bg-gray-100 dark:bg-gray-800 text-gray-500 px-3 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 hover:bg-gray-200 transition">
                         <RotateCcw size={15}/> Resetar
                     </button>
                 </div>
@@ -855,7 +855,7 @@ const BreakEven: React.FC = () => {
                         {/* Pagination indicator */}
                         <div className="flex items-center gap-1">
                             {ADVISOR_STEPS.map((_, idx) => (
-                                <button
+                                <button title={`Ir para o passo ${idx + 1} do guia do Consultor Xande`}
                                     key={idx}
                                     onClick={() => setActiveAdvisorStep(idx)}
                                     className={`h-2 rounded-full transition-all duration-200 ${idx === activeAdvisorStep ? 'w-5 bg-[#2563EB]' : 'w-2 bg-slate-200 hover:bg-slate-300'}`}
@@ -869,7 +869,7 @@ const BreakEven: React.FC = () => {
                         {ADVISOR_STEPS.map((step, idx) => {
                             const isSelected = idx === activeAdvisorStep;
                             return (
-                                <button
+                                <button title={`Abrir o passo ${idx + 1}: ${step.title}`}
                                     key={idx}
                                     onClick={() => setActiveAdvisorStep(idx)}
                                     className={`p-3 rounded-2xl border text-left transition relative flex flex-col gap-1 ${
@@ -921,7 +921,7 @@ const BreakEven: React.FC = () => {
 
                             {/* Quick simulator integration button */}
                             <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-                                <button
+                                <button title="Fazer a ação sugerida neste passo do guia"
                                     onClick={() => currentAdvisorData.action()}
                                     className="px-4 py-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-1 text-center shadow-sm"
                                 >
@@ -930,7 +930,7 @@ const BreakEven: React.FC = () => {
                                 </button>
 
                                 <div className="flex items-center gap-2">
-                                    <button
+                                    <button title="Voltar ao passo anterior do guia"
                                         disabled={activeAdvisorStep === 0}
                                         onClick={() => setActiveAdvisorStep(prev => prev - 1)}
                                         className="p-1.5 bg-white hover:bg-[#EFF6FF] border border-[#E2EBF0] text-[#475569] rounded-lg transition disabled:opacity-30 disabled:hover:bg-white"
@@ -940,7 +940,7 @@ const BreakEven: React.FC = () => {
                                     <span className="text-[9px] text-[#64748B] font-bold uppercase tracking-widest">
                                         Fase {activeAdvisorStep + 1} de {ADVISOR_STEPS.length}
                                     </span>
-                                    <button
+                                    <button title="Avançar para o próximo passo do guia (no último passo, fecha o guia)"
                                         onClick={() => {
                                             if (activeAdvisorStep < ADVISOR_STEPS.length - 1) {
                                                 setActiveAdvisorStep(prev => prev + 1);
@@ -964,7 +964,7 @@ const BreakEven: React.FC = () => {
             {/* Help Panel */}
             {showHelp && (
                 <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-500/30 p-4 rounded-xl relative animate-fade-in shadow-sm max-w-4xl">
-                    <button onClick={() => setShowHelp(false)} className="absolute top-2 right-2 text-blue-400 hover:text-blue-300"><X size={16}/></button>
+                    <button title="Fechar esta explicação" onClick={() => setShowHelp(false)} className="absolute top-2 right-2 text-blue-400 hover:text-blue-300"><X size={16}/></button>
                     <h4 className="font-bold text-blue-700 dark:text-blue-300 mb-3 flex items-center gap-2"><HelpCircle size={18} /> O que é Ponto de Equilíbrio?</h4>
                     <div className="text-sm text-blue-800 dark:text-blue-200 space-y-4 leading-relaxed">
                         <p>O Ponto de Equilíbrio indica quanto você precisa vender para cobrir todos os custos do mês — sem lucro, sem prejuízo. Aqui você vê:</p>
@@ -1063,7 +1063,7 @@ const BreakEven: React.FC = () => {
                             <div className="flex items-center justify-between gap-2 mt-0.5">
                                 <span className="text-sm font-black italic">R$ {suggestedTicketMedio.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                                 {monthlyTicketMedio[selectedMonth] !== undefined && (
-                                    <button
+                                    <button title="Apagar o ticket médio digitado e voltar a usar o calculado automaticamente"
                                         type="button"
                                         onClick={() => {
                                             setMonthlyTicketMedio(prev => {
@@ -1105,13 +1105,13 @@ const BreakEven: React.FC = () => {
                             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
                                 {/* Toggle Mode */}
                                 <div className="flex p-0.5 bg-gray-100 dark:bg-gray-800 rounded-lg shrink-0">
-                                    <button 
+                                    <button title="Informar a quantidade de pedidos de cada canal de venda" 
                                         onClick={() => setChannelMode('qty')}
                                         className={`px-3 py-1.5 text-[10px] font-black uppercase rounded-md transition-all ${channelMode === 'qty' ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
                                     >
                                         Modo Quantidade
                                     </button>
-                                    <button 
+                                    <button title="Informar o percentual de pedidos de cada canal de venda" 
                                         onClick={() => setChannelMode('pct')}
                                         className={`px-3 py-1.5 text-[10px] font-black uppercase rounded-md transition-all ${channelMode === 'pct' ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
                                     >
@@ -1548,7 +1548,7 @@ const BreakEven: React.FC = () => {
                         <h4 className="text-xs font-bold uppercase text-gray-400 flex items-center gap-2">
                            <BarChart3 size={14}/> Comparativo de Receita
                         </h4>
-                        <button onClick={() => setChartHelp('comparativo')} className="text-gray-400 hover:text-brand-red"><HelpCircle size={14}/></button>
+                        <button title="Explicar o que este gráfico comparativo mostra" onClick={() => setChartHelp('comparativo')} className="text-gray-400 hover:text-brand-red"><HelpCircle size={14}/></button>
                     </div>
                     {/* Added explicit style minHeight to fix Recharts in production */}
                     <div className="flex-1" style={{ minHeight: '320px', width: '100%' }}>
@@ -1573,7 +1573,7 @@ const BreakEven: React.FC = () => {
                         <h4 className="text-xs font-bold uppercase text-gray-400 flex items-center gap-2">
                            <Activity size={14}/> Progresso Rumo ao Equilíbrio
                         </h4>
-                        <button onClick={() => setChartHelp('progresso')} className="text-gray-400 hover:text-brand-red"><HelpCircle size={14}/></button>
+                        <button title="Explicar o que este gráfico de progresso mostra" onClick={() => setChartHelp('progresso')} className="text-gray-400 hover:text-brand-red"><HelpCircle size={14}/></button>
                     </div>
                     <div className="flex-1 flex flex-col items-center justify-center p-8">
                         <div className="w-full bg-gray-100 dark:bg-gray-800 h-12 rounded-full overflow-hidden relative shadow-inner">
@@ -1604,7 +1604,7 @@ const BreakEven: React.FC = () => {
                         <h4 className="text-xs font-bold uppercase text-gray-400 flex items-center gap-2">
                            <TrendingUp size={14}/> Sensibilidade do Equilíbrio
                         </h4>
-                        <button onClick={() => setChartHelp('sensibilidade')} className="text-gray-400 hover:text-brand-red"><HelpCircle size={14}/></button>
+                        <button title="Explicar o que este gráfico de sensibilidade mostra" onClick={() => setChartHelp('sensibilidade')} className="text-gray-400 hover:text-brand-red"><HelpCircle size={14}/></button>
                     </div>
                     {/* Added explicit style minHeight to fix Recharts in production */}
                     <div className="flex-1" style={{ minHeight: '320px', width: '100%' }}>
@@ -1627,7 +1627,7 @@ const BreakEven: React.FC = () => {
                 <div className="p-6 border-b border-gray-200 dark:border-gray-800 flex justify-between items-center bg-gray-50/50 dark:bg-gray-950/50">
                     <h3 className="font-bold text-gray-900 dark:text-white uppercase text-sm">Detalhamento de Gastos Variáveis</h3>
                     <div className="flex gap-2">
-                        <button onClick={() => setIsCatModalOpen(true)} className="p-2 text-gray-400 hover:text-brand-red transition"><Settings size={18}/></button>
+                        <button title="Gerenciar as categorias dos lançamentos extras" onClick={() => setIsCatModalOpen(true)} className="p-2 text-gray-400 hover:text-brand-red transition"><Settings size={18}/></button>
                     </div>
                 </div>
                 
@@ -1645,7 +1645,7 @@ const BreakEven: React.FC = () => {
                     <div className="relative">
                         <div className="flex justify-between items-center mb-1">
                             <label className="text-[10px] uppercase font-bold text-gray-400 block">Subcategoria</label>
-                            <button onClick={() => setIsSubModalOpen(true)} className="text-blue-500 hover:text-blue-600 text-[9px] uppercase font-bold">Gerenciar</button>
+                            <button title="Gerenciar as subcategorias dos lançamentos extras" onClick={() => setIsSubModalOpen(true)} className="text-blue-500 hover:text-blue-600 text-[9px] uppercase font-bold">Gerenciar</button>
                         </div>
                         <input 
                             list="subcats-datalist"
@@ -1677,7 +1677,7 @@ const BreakEven: React.FC = () => {
                             className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded p-2 text-xs text-gray-900 dark:text-white outline-none"
                         />
                     </div>
-                    <button 
+                    <button title="Adicionar este lançamento extra à conta do ponto de equilíbrio" 
                         onClick={handleAddEntry}
                         className="bg-brand-red text-white p-2 rounded-lg font-bold flex items-center justify-center gap-2 hover:bg-red-700 transition"
                     >
@@ -1712,7 +1712,7 @@ const BreakEven: React.FC = () => {
                                     <td className="px-6 py-3 text-gray-500">{entry.date.split('-').reverse().join('/')}</td>
                                     <td className="px-6 py-3 text-right font-mono font-bold">R$ {entry.value.toFixed(2)}</td>
                                     <td className="px-6 py-3">
-                                        <button onClick={() => setLocalEntries(localEntries.filter(e => e.id !== entry.id))} className="text-gray-400 hover:text-red-500 transition">
+                                        <button title="Excluir este lançamento extra da lista" onClick={() => setLocalEntries(localEntries.filter(e => e.id !== entry.id))} className="text-gray-400 hover:text-red-500 transition">
                                             <Trash2 size={14}/>
                                         </button>
                                     </td>
@@ -1741,7 +1741,7 @@ const BreakEven: React.FC = () => {
                                     {cat.name} {cat.isLocked && <Lock size={12} className="inline ml-1 opacity-50"/>}
                                 </span>
                                 {!cat.isLocked && (
-                                    <button 
+                                    <button title="Excluir esta categoria de lançamentos" 
                                         onClick={() => {
                                             if (localEntries.some(e => e.category === cat.name)) return alert("Categoria possui lançamentos ativos.");
                                             setCustomCats(customCats.filter(c => c.id !== cat.id));
@@ -1756,7 +1756,7 @@ const BreakEven: React.FC = () => {
                     </div>
                     <div className="pt-4 border-t border-gray-100 dark:border-gray-800 flex gap-2">
                         <input id="new-cat-input" type="text" placeholder="Nova categoria..." className="flex-1 p-2 border rounded text-sm dark:bg-gray-800 outline-none focus:border-brand-red" />
-                        <button 
+                        <button title="Adicionar esta nova categoria à lista" 
                             onClick={() => {
                                 const input = document.getElementById('new-cat-input') as HTMLInputElement;
                                 if (!input.value) return;
@@ -1779,7 +1779,7 @@ const BreakEven: React.FC = () => {
                         {currentSubcatsList.map(sub => (
                             <div key={sub.id} className="flex items-center justify-between p-2 bg-gray-50 dark:bg-gray-800 rounded border border-gray-100 dark:border-gray-700">
                                 <span className="text-sm font-bold text-gray-700 dark:text-gray-200">{sub.name}</span>
-                                <button 
+                                <button title="Excluir esta subcategoria da lista" 
                                     onClick={() => setSubCats(subCats.filter(s => s.id !== sub.id))}
                                     className="text-red-500 hover:bg-red-50 p-1 rounded"
                                 >
@@ -1790,7 +1790,7 @@ const BreakEven: React.FC = () => {
                     </div>
                     <div className="pt-4 border-t border-gray-100 dark:border-gray-800 flex gap-2">
                         <input id="new-sub-input" type="text" placeholder="Ex: Fornecedor Carne..." className="flex-1 p-2 border rounded text-sm dark:bg-gray-800 outline-none focus:border-brand-red" />
-                        <button 
+                        <button title="Adicionar esta nova subcategoria à lista" 
                             onClick={() => {
                                 const input = document.getElementById('new-sub-input') as HTMLInputElement;
                                 if (!input.value) return;
@@ -1822,7 +1822,7 @@ const Modal: React.FC<{ isOpen: boolean, onClose: () => void, title: string, chi
             <div className="bg-white dark:bg-gray-900 w-full max-w-md rounded-xl shadow-2xl overflow-hidden border border-gray-200 dark:border-gray-800">
                 <div className="p-4 border-b flex justify-between items-center bg-gray-50 dark:bg-gray-800">
                     <h4 className="font-bold text-sm uppercase text-gray-700 dark:text-white">{title}</h4>
-                    <button onClick={onClose} className="text-gray-400 hover:text-gray-900"><X size={20}/></button>
+                    <button title="Fechar esta explicação" onClick={onClose} className="text-gray-400 hover:text-gray-900"><X size={20}/></button>
                 </div>
                 <div className="p-6">
                     {children}
@@ -1860,7 +1860,7 @@ const ChartHelpModal: React.FC<{ type: string | null, onClose: () => void }> = (
                 <h5 className="font-black text-brand-red text-lg uppercase">{contents[type].title}</h5>
                 <p className="text-sm text-gray-600 dark:text-gray-300 leading-relaxed">{contents[type].text}</p>
                 <div className="pt-4 flex justify-end">
-                    <button onClick={onClose} className="bg-brand-red text-white px-6 py-2 rounded font-bold uppercase text-xs">Entendi</button>
+                    <button title="Fechar esta explicação" onClick={onClose} className="bg-brand-red text-white px-6 py-2 rounded font-bold uppercase text-xs">Entendi</button>
                 </div>
             </div>
         </Modal>

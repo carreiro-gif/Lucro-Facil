@@ -311,7 +311,7 @@ export const VariableCosts: React.FC = () => {
             <span>Sincronizar Entregas (Colaboradores)</span>
           </button>
 
-          <button
+          <button title="Cadastrar um novo custo que muda conforme as vendas"
             onClick={handleOpenCreateModal}
             className="flex items-center gap-2 bg-brand-yellow hover:bg-yellow-400 text-slate-950 text-xs font-black px-4 py-2.5 rounded-xl transition shadow-md shadow-brand-yellow/10 uppercase tracking-wide"
           >
@@ -328,7 +328,7 @@ export const VariableCosts: React.FC = () => {
             <CheckCircle size={16} className="text-emerald-400 shrink-0" />
             <span>{showSyncSuccessToast}</span>
           </div>
-          <button onClick={() => setShowSyncSuccessToast(null)} className="p-1 text-slate-400 hover:text-white">
+          <button title="Fechar este aviso" onClick={() => setShowSyncSuccessToast(null)} className="p-1 text-slate-400 hover:text-white">
             <X size={14} />
           </button>
         </div>
@@ -410,7 +410,7 @@ export const VariableCosts: React.FC = () => {
               <ChevronRight size={16} />
             </button>
 
-            <button
+            <button title="Mostrar os custos de todos os períodos ou voltar ao período atual"
               onClick={() => setViewAllPeriods(!viewAllPeriods)}
               className={`text-xs font-bold px-3 py-2 rounded-xl border transition ml-2 ${
                 viewAllPeriods 
@@ -604,13 +604,13 @@ export const VariableCosts: React.FC = () => {
               Você pode adicionar um custo variável manualmente ou clicar em "Sincronizar Entregas" para importar automaticamente as taxas dos motoboys pagas na aba de Colaboradores.
             </p>
             <div className="pt-2 flex justify-center gap-3">
-              <button
+              <button title="Atualizar as taxas de entrega automaticamente"
                 onClick={handleSyncDeliveryFees}
                 className="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold px-4 py-2 rounded-xl border border-slate-700 transition"
               >
                 Sincronizar Entregas
               </button>
-              <button
+              <button title="Cadastrar o custo variável manualmente"
                 onClick={handleOpenCreateModal}
                 className="bg-brand-yellow hover:bg-yellow-400 text-slate-950 text-xs font-black px-4 py-2 rounded-xl transition"
               >
@@ -754,7 +754,7 @@ export const VariableCosts: React.FC = () => {
                   {editingCost ? 'Editar Custo Variável' : 'Novo Custo Variável'}
                 </h3>
               </div>
-              <button
+              <button title="Fechar sem salvar o custo"
                 onClick={() => setIsModalOpen(false)}
                 className="text-gray-400 hover:text-gray-700 dark:hover:text-white p-1 rounded-lg transition"
               >
@@ -868,14 +868,14 @@ export const VariableCosts: React.FC = () => {
 
             {/* Sticky Footer */}
             <div className="sticky bottom-0 z-10 flex items-center justify-end gap-3 p-4 sm:p-5 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 shrink-0 shadow-sm">
-              <button
+              <button title="Fechar sem salvar o que você preencheu"
                 type="button"
                 onClick={() => setIsModalOpen(false)}
                 className="px-5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 transition text-xs font-bold uppercase tracking-wider"
               >
                 Cancelar
               </button>
-              <button
+              <button title="Salvar este custo variável"
                 form="variable-cost-form"
                 type="submit"
                 className="px-6 py-2.5 bg-brand-yellow hover:bg-yellow-400 text-slate-950 transition rounded-xl font-bold text-xs uppercase tracking-wider shadow-lg shadow-brand-yellow/10"

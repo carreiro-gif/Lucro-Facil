@@ -857,7 +857,7 @@ export const Collaborators: React.FC = () => {
             />
           </div>
 
-          <button
+          <button title="Cadastrar um novo funcionário da equipe"
             onClick={() => handleOpenModal()}
             className="flex items-center gap-2 px-4 py-2.5 bg-[#059669] hover:bg-emerald-700 text-white font-black text-xs rounded-2xl shadow-sm transition transform active:scale-95"
           >
@@ -890,7 +890,7 @@ export const Collaborators: React.FC = () => {
           <span className="text-lg font-black text-amber-900 tabular-nums block">
             {formatMoney(monthStats.totalPendingMonth)}
           </span>
-          <button 
+          <button title="Ir para a lista de pagamentos que ainda faltam acertar" 
             onClick={() => setActiveTab('pagamentos')}
             className="text-[10px] text-[#D97706] hover:underline font-bold block"
           >
@@ -949,7 +949,7 @@ export const Collaborators: React.FC = () => {
 
       {/* NAVIGATION TABS */}
       <div className="flex flex-wrap items-center gap-2 border-b border-[#E2EBF0] pb-3">
-        <button
+        <button title="Abrir o fechamento do dia: alimentação e acertos de hoje"
           onClick={() => setActiveTab('fechamento')}
           className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-black transition ${
             activeTab === 'fechamento'
@@ -961,7 +961,7 @@ export const Collaborators: React.FC = () => {
           Fechamento do Dia
         </button>
 
-        <button
+        <button title="Abrir os pagamentos e acertos da equipe"
           onClick={() => setActiveTab('pagamentos')}
           className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-black transition relative ${
             activeTab === 'pagamentos'
@@ -976,7 +976,7 @@ export const Collaborators: React.FC = () => {
           )}
         </button>
 
-        <button
+        <button title="Abrir o controle de alimentação e benefícios da equipe"
           onClick={() => setActiveTab('refeicoes')}
           className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-black transition ${
             activeTab === 'refeicoes'
@@ -988,7 +988,7 @@ export const Collaborators: React.FC = () => {
           Alimentação & Benefícios
         </button>
 
-        <button
+        <button title="Abrir a lista de funcionários cadastrados"
           onClick={() => setActiveTab('team')}
           className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-black transition ${
             activeTab === 'team'
@@ -1000,7 +1000,7 @@ export const Collaborators: React.FC = () => {
           Equipe ({collaborators.length})
         </button>
 
-        <button
+        <button title="Abrir os salários e o pró-labore da equipe"
           onClick={() => setActiveTab('salarios')}
           className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-black transition ${
             activeTab === 'salarios'
@@ -1012,7 +1012,7 @@ export const Collaborators: React.FC = () => {
           Salários & Pró-labore
         </button>
 
-        <button
+        <button title="Abrir o histórico de pagamentos já feitos"
           onClick={() => setActiveTab('history')}
           className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-black transition ${
             activeTab === 'history'
@@ -1052,13 +1052,13 @@ export const Collaborators: React.FC = () => {
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <button
+                  <button title="Selecionar todos os funcionários ativos de uma vez"
                     onClick={handleSelectAllActive}
                     className="text-[11px] font-bold px-3 py-1.5 bg-[#EFF6FF] hover:bg-blue-100 text-[#2563EB] rounded-xl border border-blue-200 transition"
                   >
                     Selecionar Todos
                   </button>
-                  <button
+                  <button title="Desmarcar todos os funcionários selecionados"
                     onClick={handleClearSelection}
                     className="text-[11px] font-bold px-3 py-1.5 bg-[#F8FAFC] hover:bg-slate-200 text-[#475569] rounded-xl border border-[#CBD5E1] transition"
                   >
@@ -1097,7 +1097,7 @@ export const Collaborators: React.FC = () => {
               <div className="p-8 text-center bg-[#F8FAFC] rounded-2xl border border-dashed border-[#CBD5E1] space-y-3">
                 <Users size={36} className="mx-auto text-[#64748B]" />
                 <p className="text-[#475569] text-sm font-medium">Você ainda não possui colaboradores ativos cadastrados.</p>
-                <button
+                <button title="Cadastrar o primeiro funcionário da equipe"
                   onClick={() => handleOpenModal()}
                   className="px-4 py-2 bg-[#059669] hover:bg-emerald-700 text-white font-bold text-xs rounded-xl transition"
                 >
@@ -1329,7 +1329,7 @@ export const Collaborators: React.FC = () => {
                                   )}
                                 </div>
 
-                                <button
+                                <button title="Lançar o que este funcionário consumiu hoje"
                                   type="button"
                                   onClick={() => openMealModal(c.id, fechamentoDate)}
                                   className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#7C3AED] hover:bg-violet-700 text-white text-xs font-black rounded-xl shadow-sm transition transform active:scale-95 whitespace-nowrap self-start sm:self-auto"
@@ -1405,7 +1405,7 @@ export const Collaborators: React.FC = () => {
                               ) : (
                                 <div className="flex items-center justify-between p-2.5 bg-white rounded-xl border border-dashed border-violet-200 text-[#64748B] text-xs">
                                   <span>Nenhum consumo lançado para {c.name.split(' ')[0]} nesta data.</span>
-                                  <button
+                                  <button title="Lançar agora a alimentação deste funcionário"
                                     type="button"
                                     onClick={() => openMealModal(c.id, fechamentoDate)}
                                     className="text-[11px] font-bold text-[#7C3AED] hover:text-violet-800 underline"
@@ -1472,7 +1472,7 @@ export const Collaborators: React.FC = () => {
                             </div>
                           </div>
 
-                          <button
+                          <button title="Confirmar e salvar o fechamento do dia de toda a equipe"
                             onClick={handleSaveFechamento}
                             className="px-8 py-3 bg-[#059669] hover:bg-emerald-700 text-white font-black text-sm rounded-2xl shadow-sm transition transform active:scale-95 whitespace-nowrap"
                           >
@@ -1515,7 +1515,7 @@ export const Collaborators: React.FC = () => {
                 </button>
 
                 {pendingPaymentsList.length > 0 && (
-                  <button
+                  <button title="Pagar de uma vez todos os acertos que estão pendentes"
                     onClick={() => handleOpenSettlementModal()}
                     className="flex items-center gap-1.5 px-4 py-2 bg-[#D97706] hover:bg-amber-700 text-white text-xs font-black rounded-xl shadow-sm transition"
                   >
@@ -1677,7 +1677,7 @@ export const Collaborators: React.FC = () => {
                 </p>
               </div>
 
-              <button
+              <button title="Lançar uma alimentação ou benefício para um funcionário"
                 onClick={() => openMealModal()}
                 className="flex items-center gap-2 px-4 py-2.5 bg-[#7C3AED] hover:bg-violet-700 text-white font-black text-xs rounded-2xl shadow-sm transition"
               >
@@ -1832,7 +1832,7 @@ export const Collaborators: React.FC = () => {
 
             <div className="flex items-center gap-2 w-full sm:w-auto">
               <span className="text-xs text-[#64748B]">Status:</span>
-              <button
+              <button title="Mostrar só os funcionários ativos"
                 onClick={() => setStatusFilter('active')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
                   statusFilter === 'active' ? 'bg-[#059669] text-white' : 'bg-[#F8FAFC] text-[#475569] border border-[#E2EBF0]'
@@ -1840,7 +1840,7 @@ export const Collaborators: React.FC = () => {
               >
                 Ativos
               </button>
-              <button
+              <button title="Mostrar só os funcionários inativos"
                 onClick={() => setStatusFilter('inactive')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
                   statusFilter === 'inactive' ? 'bg-[#DC2626] text-white' : 'bg-[#F8FAFC] text-[#475569] border border-[#E2EBF0]'
@@ -1848,7 +1848,7 @@ export const Collaborators: React.FC = () => {
               >
                 Inativos
               </button>
-              <button
+              <button title="Mostrar todos os funcionários, ativos e inativos"
                 onClick={() => setStatusFilter('all')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
                   statusFilter === 'all' ? 'bg-[#2563EB] text-white' : 'bg-[#F8FAFC] text-[#475569] border border-[#E2EBF0]'
@@ -1863,7 +1863,7 @@ export const Collaborators: React.FC = () => {
             <div className="p-12 text-center bg-white rounded-3xl border border-[#E2EBF0] shadow-sm space-y-3">
               <Users size={40} className="mx-auto text-[#64748B]" />
               <p className="text-[#475569] font-medium">Nenhum colaborador encontrado.</p>
-              <button
+              <button title="Cadastrar um novo funcionário da equipe"
                 onClick={() => handleOpenModal()}
                 className="px-4 py-2 bg-[#059669] hover:bg-emerald-700 text-white font-bold text-xs rounded-xl"
               >
@@ -1922,7 +1922,7 @@ export const Collaborators: React.FC = () => {
                   )}
 
                   <div className="flex items-center justify-between pt-2 border-t border-[#E2EBF0]">
-                    <button
+                    <button title="Inativar ou reativar este funcionário (sem apagar o cadastro)"
                       onClick={() => {
                         updateCollaborator(c.id, { status: c.status === 'active' ? 'inactive' : 'active' });
                       }}
@@ -2002,7 +2002,7 @@ export const Collaborators: React.FC = () => {
                         <span className="text-base font-black text-[#059669] tabular-nums">{formatMoney(c.defaultAmount)}</span>
                       </div>
 
-                      <button
+                      <button title="Lançar o salário ou pró-labore deste mês para este funcionário"
                         onClick={() => {
                           addCollaboratorPayment({
                             id: 'pay_' + Math.random().toString(36).substr(2, 9),
@@ -2141,7 +2141,7 @@ export const Collaborators: React.FC = () => {
                 <Users size={20} className="text-emerald-500 dark:text-emerald-400" />
                 {editingCollaborator ? 'Editar Colaborador' : 'Novo Colaborador'}
               </h3>
-              <button
+              <button title="Fechar esta janela sem salvar"
                 onClick={() => setIsModalOpen(false)}
                 className="text-gray-400 hover:text-gray-700 dark:hover:text-white p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition"
               >
@@ -2168,7 +2168,7 @@ export const Collaborators: React.FC = () => {
                   <div>
                     <div className="flex items-center justify-between mb-1">
                       <label className="text-gray-700 dark:text-gray-300 font-bold">Função *</label>
-                      <button
+                      <button title="Criar uma nova função para os funcionários"
                         type="button"
                         onClick={() => setIsAddingNewRole(!isAddingNewRole)}
                         className="text-[10px] text-emerald-600 dark:text-emerald-400 hover:underline font-bold"
@@ -2186,7 +2186,7 @@ export const Collaborators: React.FC = () => {
                           placeholder="Ex: Auxiliar de Cozinha"
                           className="w-full bg-white dark:bg-gray-800 text-gray-900 dark:text-white px-3 py-2 rounded-xl border border-emerald-500 text-xs focus:outline-none"
                         />
-                        <button
+                        <button title="Salvar esta nova função"
                           type="button"
                           onClick={handleAddNewCustomRole}
                           className="px-3 py-2 bg-emerald-500 hover:bg-emerald-600 text-white font-bold rounded-xl text-xs"
@@ -2349,7 +2349,7 @@ export const Collaborators: React.FC = () => {
 
             {/* Sticky Footer */}
             <div className="sticky bottom-0 z-10 flex items-center justify-end gap-3 p-4 sm:p-5 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 shrink-0 shadow-sm">
-              <button
+              <button title="Fechar sem salvar o que você preencheu"
                 type="button"
                 onClick={() => setIsModalOpen(false)}
                 className="px-5 py-2.5 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 text-xs font-bold rounded-xl transition"
@@ -2357,7 +2357,7 @@ export const Collaborators: React.FC = () => {
                 Cancelar
               </button>
 
-              <button
+              <button title="Salvar os dados deste funcionário"
                 form="collaborator-form"
                 type="submit"
                 className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition shadow-lg shadow-emerald-600/20"
@@ -2379,7 +2379,7 @@ export const Collaborators: React.FC = () => {
                 <CheckCircle2 size={20} className="text-emerald-500 dark:text-emerald-400" />
                 Quitar Pagamentos em Lote
               </h3>
-              <button
+              <button title="Fechar sem confirmar a quitação"
                 onClick={() => setIsSettlementModalOpen(false)}
                 className="text-gray-400 hover:text-gray-700 dark:hover:text-white p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition"
               >
@@ -2472,14 +2472,14 @@ export const Collaborators: React.FC = () => {
 
             {/* Sticky Footer */}
             <div className="sticky bottom-0 z-10 flex items-center justify-end gap-3 p-4 sm:p-5 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 shrink-0 shadow-sm">
-              <button
+              <button title="Voltar sem quitar os pagamentos"
                 type="button"
                 onClick={() => setIsSettlementModalOpen(false)}
                 className="px-5 py-2.5 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 rounded-xl font-bold text-xs transition"
               >
                 Cancelar
               </button>
-              <button
+              <button title="Confirmar o pagamento destes acertos pendentes"
                 type="button"
                 onClick={handleConfirmSettlement}
                 className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-lg transition"
@@ -2506,7 +2506,7 @@ export const Collaborators: React.FC = () => {
                   Adicione quantos produtos do cardápio precisar. O sistema soma tudo pelo <span className="text-purple-600 dark:text-purple-300 font-bold">Custo Real (CMV)</span>.
                 </p>
               </div>
-              <button
+              <button title="Fechar sem salvar a alimentação"
                 onClick={() => setIsMealModalOpen(false)}
                 className="text-gray-400 hover:text-gray-700 dark:hover:text-white p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition"
               >
@@ -2561,7 +2561,7 @@ export const Collaborators: React.FC = () => {
 
                 {/* TIPO DE ITEM */}
                 <div className="grid grid-cols-2 gap-2">
-                  <button
+                  <button title="Marcar que o consumo foi um produto do cardápio, pelo custo real dos insumos"
                     type="button"
                     onClick={() => {
                       setItemType('produto_proprio');
@@ -2579,7 +2579,7 @@ export const Collaborators: React.FC = () => {
                     <span className="text-[10px] block font-normal text-[#64748B] mt-0.5">Custo Real dos Insumos (CMV)</span>
                   </button>
 
-                  <button
+                  <button title="Marcar que o consumo foi um item de fora, como marmitex ou refrigerante"
                     type="button"
                     onClick={() => setItemType('item_externo')}
                     className={`p-2.5 rounded-xl border text-center transition font-bold ${
@@ -2675,7 +2675,7 @@ export const Collaborators: React.FC = () => {
                   <div>
                     <label className="block text-[#475569] font-bold mb-1">Quantidade *</label>
                     <div className="flex items-center gap-2">
-                      <button
+                      <button title="Diminuir a quantidade deste item"
                         type="button"
                         onClick={() => setItemQuantity(Math.max(1, itemQuantity - 1))}
                         className="w-9 h-9 bg-white hover:bg-[#EFF6FF] text-[#0F172A] font-bold rounded-xl border border-[#CBD5E1] flex items-center justify-center"
@@ -2689,7 +2689,7 @@ export const Collaborators: React.FC = () => {
                         onChange={(e) => setItemQuantity(Math.max(1, Number(e.target.value)))}
                         className="w-full text-center bg-white text-[#0F172A] px-3 py-2 rounded-xl border border-[#CBD5E1] font-black tabular-nums focus:border-[#2563EB] focus:outline-none"
                       />
-                      <button
+                      <button title="Aumentar a quantidade deste item"
                         type="button"
                         onClick={() => setItemQuantity(itemQuantity + 1)}
                         className="w-9 h-9 bg-white hover:bg-[#EFF6FF] text-[#0F172A] font-bold rounded-xl border border-[#CBD5E1] flex items-center justify-center"
@@ -2711,7 +2711,7 @@ export const Collaborators: React.FC = () => {
                 <div className="flex items-center justify-end gap-2 pt-2">
                   {editingItemIndex !== null ? (
                     <>
-                      <button
+                      <button title="Cancelar a edição deste item sem salvar"
                         type="button"
                         onClick={() => {
                           setEditingItemIndex(null);
@@ -2722,7 +2722,7 @@ export const Collaborators: React.FC = () => {
                       >
                         Cancelar Edição
                       </button>
-                      <button
+                      <button title="Salvar a alteração deste item do consumo"
                         type="button"
                         onClick={handleAddOrUpdateItem}
                         className="px-4 py-2 bg-[#059669] hover:bg-emerald-700 text-white font-black rounded-xl shadow-sm transition"
@@ -2731,7 +2731,7 @@ export const Collaborators: React.FC = () => {
                       </button>
                     </>
                   ) : (
-                    <button
+                    <button title="Adicionar este item e continuar lançando mais itens"
                       type="button"
                       onClick={handleAddOrUpdateItem}
                       className="w-full sm:w-auto px-5 py-2.5 bg-[#7C3AED] hover:bg-violet-700 text-white font-black rounded-xl shadow-sm transition flex items-center justify-center gap-2"
@@ -2827,14 +2827,14 @@ export const Collaborators: React.FC = () => {
 
             {/* Sticky Footer */}
             <div className="sticky bottom-0 z-10 flex items-center justify-end gap-3 p-4 sm:p-5 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 shrink-0 shadow-sm">
-              <button
+              <button title="Fechar sem salvar a alimentação"
                 type="button"
                 onClick={() => setIsMealModalOpen(false)}
                 className="px-5 py-2.5 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 rounded-xl font-bold text-xs transition"
               >
                 Cancelar
               </button>
-              <button
+              <button title="Salvar a alimentação lançada para o funcionário"
                 form="meal-form"
                 type="submit"
                 className="px-6 py-2.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold rounded-xl text-xs shadow-lg shadow-purple-600/20 transition"
