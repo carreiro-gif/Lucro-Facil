@@ -34,7 +34,8 @@ import {
   Coins,
   Plug,
   TrendingDown,
-  BookOpen
+  BookOpen,
+  Rocket
 } from 'lucide-react';
 import { migrateSavedMenuSections } from './pricing/pricingNavigation';
 
@@ -67,7 +68,7 @@ const DEFAULT_MENU_SECTIONS = [
   },
   {
     title: 'VENDAS E OFERTAS',
-    ids: ['sales-import', 'smart-offers', 'smart-simulator', 'calculator']
+    ids: ['sales-import', 'smart-offers', 'wildcard-product', 'smart-simulator', 'calculator']
   },
   {
     title: 'RESULTADOS',
@@ -127,6 +128,7 @@ const MENU_ITEM_MAP: Record<string, { label: string; icon: React.ComponentType<{
   'store-settings': { label: 'Configurações da Loja', icon: Settings },
   'buffet-simulator': { label: 'Buffet', icon: UtensilsCrossed },
   'smart-offers': { label: 'Raio-X do Cardápio', icon: Zap },
+  'wildcard-product': { label: 'Produto Alavanca', icon: Rocket },
   'smart-simulator': { label: 'Simulador Inteligente', icon: Percent },
   pricing: { label: 'Precificação', icon: Calculator },
   calculator: { label: 'Calculadora', icon: Calculator },
@@ -143,6 +145,7 @@ const MENU_ICON_COLOR: Record<string, string> = {
   pricing: 'text-[#059669]',
   categories: 'text-[#64748B]',
   'smart-offers': 'text-[#D97706]',
+  'wildcard-product': 'text-[#DC2626]',
   'buffet-simulator': 'text-[#EA580C]',
   billing: 'text-[#059669]',
   profit: 'text-[#059669]',

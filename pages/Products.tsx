@@ -142,6 +142,7 @@ const Products: React.FC = () => {
   // Form State
   const [prodName, setProdName] = useState('');
   const [prodCategory, setProdCategory] = useState('');
+  const [prodIsLever, setProdIsLever] = useState(false);
   const [newCatName, setNewCatName] = useState('');
   const [editingCatId, setEditingCatId] = useState<string | null>(null);
   const [editingCatName, setEditingCatName] = useState('');
@@ -316,6 +317,7 @@ const Products: React.FC = () => {
     setEditingProduct(null);
     setProdName('');
     setProdCategory(sortedCategories[0]?.name || 'Geral');
+    setProdIsLever(false);
     setIsModalOpen(true);
   };
 
@@ -328,6 +330,7 @@ const Products: React.FC = () => {
     });
     setProdName(currentProd.name);
     setProdCategory(resolvedCat.matchedBy !== 'missing' ? resolvedCat.categoryName : currentProd.category);
+    setProdIsLever(!!currentProd.isLeverProduct);
     setIsModalOpen(true);
   };
 
@@ -356,7 +359,8 @@ const Products: React.FC = () => {
         name: prodName, 
         category: prodCategory,
         categoryId: matchedCat?.id,
-        ingredients: (editingProduct.ingredients || []).map(ing => ({ ...ing }))
+        ingredients: (editingProduct.ingredients || []).map(ing => ({ ...ing })),
+        isLeverProduct: prodIsLever
       });
     } else {
       addProduct({
@@ -366,6 +370,7 @@ const Products: React.FC = () => {
         ...(matchedCat ? { categoryId: matchedCat.id } : {}),
         ingredients: [],
         pricing: { profitMargin: defaultProductProfitMargin ?? 20 },
+        isLeverProduct: prodIsLever,
         order: 0
       });
     }
@@ -859,6 +864,11 @@ const Products: React.FC = () => {
                              </button>
                            </div>
                         </div>
+                        <label className="md:col-span-2 inline-flex items-center gap-2 text-xs font-bold text-gray-700 cursor-pointer" title="Marque se este item é um produto alavanca: custo baixo, lucro alto e forte percepção de valor. Ele aparece na aba Produto Alavanca.">
+                           <input type="checkbox" checked={prodIsLever} onChange={e => setProdIsLever(e.target.checked)} className="rounded border-gray-300 text-brand-red focus:ring-brand-red" />
+                           <span>Produto alavanca</span>
+                           <span className="font-normal text-gray-500">— aparece na aba Produto Alavanca</span>
+                        </label>
                      </div>
 
                      {editingProduct && (

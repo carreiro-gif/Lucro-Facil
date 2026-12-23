@@ -141,6 +141,8 @@ export interface Product {
   isTopSeller?: boolean;
   isSlowMover?: boolean;
   isAnchor?: boolean;
+  /** Marcação manual: aparece na aba Produto Alavanca. */
+  isLeverProduct?: boolean;
 }
 
 export interface MenuCategory {

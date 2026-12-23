@@ -26,6 +26,7 @@ import ShoppingList from './pages/ShoppingList';
 import BreakEven from './pages/BreakEven';
 import SmartCalculator from './pages/SmartCalculator';
 import SmartOffers from './pages/SmartOffers';
+import LeverProduct from './pages/LeverProduct';
 import SmartSimulator from './pages/SmartSimulator';
 import SalesImport from './pages/SalesImport';
 import ConsultingReport from './pages/ConsultingReport';
@@ -318,6 +319,7 @@ const AppContent: React.FC<AppContentProps> = ({ storeId, storeName, onLogout, o
       case 'purchase-entry': return <PurchaseEntry />;
       case 'break-even': return <BreakEven />;
       case 'smart-offers': return <SmartOffers />;
+      case 'wildcard-product': return <LeverProduct />;
       case 'smart-simulator': return <SmartSimulator />;
       case 'calculator': return <SmartCalculator />;
       case 'help': return <Help />;
