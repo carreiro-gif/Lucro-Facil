@@ -1636,7 +1636,7 @@ Guaraná Lata	1	6.00	Loja Física	pedido-5555`}
                     <input 
                       type="number" 
                       step="0.01"
-                      value={Number(((manualPrice) || 0).toFixed(2))}
+                      value={manualPrice}
                       onChange={(e) => setManualPrice(e.target.value)}
                       required
                       placeholder="0.00"
@@ -1660,7 +1660,7 @@ Guaraná Lata	1	6.00	Loja Física	pedido-5555`}
                     <input 
                       type="number" 
                       step="0.01"
-                      value={Number(((manualSubsidy) || 0).toFixed(2))}
+                      value={manualSubsidy}
                       onChange={(e) => setManualSubsidy(e.target.value)}
                       className="w-full bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 text-gray-950 dark:text-white rounded-lg pl-8 p-2 text-xs outline-none focus:border-brand-red font-mono"
                     />
@@ -1674,7 +1674,7 @@ Guaraná Lata	1	6.00	Loja Física	pedido-5555`}
                     <input 
                       type="number" 
                       step="0.01"
-                      value={Number(((manualFee) || 0).toFixed(2))}
+                      value={manualFee}
                       onChange={(e) => setManualFee(e.target.value)}
                       placeholder="Calculada"
                       className="w-full bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-white rounded-lg pl-8 p-2 text-xs outline-none focus:border-brand-red font-mono"
@@ -1691,7 +1691,7 @@ Guaraná Lata	1	6.00	Loja Física	pedido-5555`}
                     <input 
                       type="number" 
                       step="0.01"
-                      value={Number(((manualCoupon) || 0).toFixed(2))}
+                      value={manualCoupon}
                       onChange={(e) => setManualCoupon(e.target.value)}
                       className="w-full bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 text-gray-950 dark:text-white rounded-lg pl-8 p-2 text-xs outline-none focus:border-brand-red font-mono"
                     />

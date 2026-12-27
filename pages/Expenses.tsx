@@ -1590,7 +1590,7 @@ const Expenses: React.FC = () => {
                     step="0.01"
                     required
                     placeholder="0.00"
-                    value={Number(((val) || 0).toFixed(2))} 
+                    value={val} 
                     onChange={e => setVal(e.target.value)}
                     className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-white rounded-xl p-3 text-sm font-mono outline-none focus:border-brand-red focus:ring-1 focus:ring-brand-red font-bold"
                   />

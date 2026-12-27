@@ -276,7 +276,7 @@ const TableNumberCellInput: React.FC<{
   const [focused, setFocused] = useState(false);
   const [draft, setDraft] = useState('');
 
-  const display = focused ? draft : Number.isFinite(value) ? String(value) : '0';
+  const display = focused ? draft : Number.isFinite(value) ? value.toFixed(2) : '0.00';
 
   return (
     <input
@@ -285,7 +285,7 @@ const TableNumberCellInput: React.FC<{
       min="0"
       aria-label={ariaLabel}
       className={className}
-      value={Number(((display) || 0).toFixed(2))}
+      value={display}
       onFocus={(e) => {
         setFocused(true);
         setDraft(Number.isFinite(value) ? String(value) : '');
@@ -1035,7 +1035,7 @@ const Pricing: React.FC<PricingPageProps> = ({
                     type="number"
                     step="0.01"
                     placeholder="Ex: 12 ou 0"
-                    value={Number(((bulkValString) || 0).toFixed(2))}
+                    value={bulkValString}
                     onChange={(e) => setBulkValString(e.target.value)}
                     className={`w-full bg-white border border-gray-200 text-gray-900 rounded-xl ${
                       bulkColumnsList.find((c) => c.key === selectedBulkKey)?.unit === 'R$'

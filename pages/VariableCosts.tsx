@@ -824,7 +824,7 @@ export const VariableCosts: React.FC = () => {
                       min="0.01"
                       required
                       placeholder="0,00"
-                      value={Number(((formData.value) || 0).toFixed(2))}
+                      value={formData.value}
                       onChange={e => setFormData({ ...formData, value: e.target.value })}
                       className="w-full bg-gray-50 dark:bg-slate-950 border border-gray-200 dark:border-slate-800 rounded-xl px-3 py-2 text-xs text-gray-900 dark:text-white font-mono font-bold outline-none focus:border-brand-yellow"
                     />
