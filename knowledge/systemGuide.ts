@@ -256,13 +256,13 @@ export const SYSTEM_GUIDE: GuideSection[] = [
           'Em Integrar Vendas, acompanhe os pedidos e processe o período que quiser.',
           'Item vendido sem correspondência: iguale o nome no Cardápio (renomear central) para o custo fechar.',
           'Sem integração, importe a planilha de vendas ou lance manualmente: o restante do sistema usa do mesmo jeito.',
-          'Pedido que falhou na Brendi não se perde: a recuperação administrativa busca a fila de eventos pendentes sem filtro, grava cada pedido uma única vez (completando registro incompleto sem duplicar) e só confirma para a Brendi depois de gravar e conferir. Antes de executar, rode a simulação (dry-run), que só conta a fila sem gravar nada.'
+          'Pedido que falhou na Brendi não se perde: a recuperação administrativa busca a fila de eventos pendentes sem filtro, grava cada pedido uma única vez (completando registro incompleto sem duplicar) e só confirma para a Brendi depois de gravar e conferir. Antes de executar, o administrador clica em Integrações, no cartão da Brendi, no botão Simular recuperação Brendi: ele só conta quantos eventos e pedidos estão esperando, quantos já estão no sistema e quantos faltam, sem gravar, apagar ou confirmar nada para a Brendi. Esse botão aparece só para o administrador e não executa a recuperação de verdade.'
         ],
         alerts: [
           'Nome diferente entre Brendi e Cardápio é a causa número um de custo não calculado.',
           'Nunca compartilhe senha ou chave secreta no chat ou com terceiros.'
         ],
-        keywords: 'brendi integrar vendas pedido tempo real importar planilha faturamento lucro real recuperar fila eventos pendentes dry-run simulação'
+        keywords: 'brendi integrar vendas pedido tempo real importar planilha faturamento lucro real recuperar fila eventos pendentes dry-run simulação botão simular recuperação brendi administrador'
       },
       {
         id: 'raio-x-cardapio',

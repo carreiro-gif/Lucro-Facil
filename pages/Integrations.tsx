@@ -25,6 +25,11 @@ import { useAuth } from '../context/AuthContext';
 import { useApp } from '../context/AppContext';
 import { BrendiLogo, IFoodLogo, Food99Logo, KeetaLogo } from '../components/PlatformLogos';
 import { ContextualHelp } from '../components/pricing/ContextualHelp';
+import {
+  BRENDI_RECOVERY_SIMULATION_BODY,
+  summarizeBrendiRecoverySimulation,
+  type BrendiRecoverySimulationReport,
+} from '../utils/brendiRecoverySimulation';
 import { 
   UserIntegrationBrendi, 
   BrendiChannelFees, 
@@ -51,11 +56,15 @@ interface IntegrationsProps {
 }
 
 export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
-  const { user, emulatedUser } = useAuth();
+  const { user, profile, emulatedUser } = useAuth();
   const { platformConfig, products, syncIfoodSubscriptionAndCampaign } = useApp();
   const activeUserId = emulatedUser ? emulatedUser.userId : (user ? user.uid : null);
   const activeEmail = emulatedUser ? emulatedUser.email : (user ? user.email : '');
   const isAdminUser = activeEmail?.toLowerCase().trim() === 'espacocarreiro@gmail.com';
+  // Simulação de recuperação: só o admin logado (não aparece para cliente
+  // nem depende da loja emulada). O servidor também exige admin.
+  const canSimulateBrendiRecovery =
+    profile?.role === 'admin' || user?.email?.toLowerCase().trim() === 'espacocarreiro@gmail.com';
 
   const suggestedFees = useMemo(() => {
     return getSuggestedChannelFees(platformConfig, products);
@@ -90,6 +99,9 @@ export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
   const [copiedUrl, setCopiedUrl] = useState(false);
   const [imgError, setImgError] = useState(false);
   const [missingUserIdOnDoc, setMissingUserIdOnDoc] = useState(false);
+  const [simulatingRecovery, setSimulatingRecovery] = useState(false);
+  const [recoverySimulation, setRecoverySimulation] = useState<string[] | null>(null);
+  const [recoverySimulationError, setRecoverySimulationError] = useState<string | null>(null);
 
   // Load user integration config from Firestore
   useEffect(() => {
@@ -374,6 +386,44 @@ export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
     }
   };
 
+  const handleSimulateBrendiRecovery = async () => {
+    if (!canSimulateBrendiRecovery || simulatingRecovery) return;
+    setSimulatingRecovery(true);
+    setRecoverySimulation(null);
+    setRecoverySimulationError(null);
+    try {
+      const idToken = await user?.getIdToken();
+      if (!idToken) throw new Error('Sessão expirada. Faça login novamente para simular.');
+      const response = await fetch('/api/admin/brendi-recovery', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${idToken}`,
+        },
+        body: JSON.stringify(BRENDI_RECOVERY_SIMULATION_BODY),
+      });
+      const report = (await response.json().catch(() => null)) as
+        | (BrendiRecoverySimulationReport & { error?: string })
+        | null;
+      if (!response.ok || !report) {
+        throw new Error(report?.error || `A simulação não respondeu (HTTP ${response.status}).`);
+      }
+      if (report.errors && report.errors.length > 0) {
+        const codes = report.errors.map((e) => e.code || 'erro').join(', ');
+        setRecoverySimulationError(
+          `A simulação parou com aviso (${codes}). Nada foi gravado ou confirmado para a Brendi.`
+        );
+      }
+      setRecoverySimulation(summarizeBrendiRecoverySimulation(report));
+    } catch (err: any) {
+      setRecoverySimulationError(
+        err?.message || 'Não foi possível simular agora. Nada foi gravado ou confirmado para a Brendi.'
+      );
+    } finally {
+      setSimulatingRecovery(false);
+    }
+  };
+
   const handleCopyWebhookUrl = () => {
     navigator.clipboard.writeText(OFFICIAL_WEBHOOK_URL);
     setCopiedUrl(true);
@@ -559,6 +609,33 @@ export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
               <Key className="w-4 h-4" />
               {isConnected ? 'Editar Configuração' : 'Configurar Integração'}
             </button>
+            {canSimulateBrendiRecovery && (
+              <div className="mt-3 space-y-3">
+                <button
+                  type="button"
+                  title="Só conta quantos pedidos estão esperando na fila da Brendi. Não grava, não apaga e não confirma nada: é só uma simulação para você decidir depois."
+                  onClick={handleSimulateBrendiRecovery}
+                  disabled={simulatingRecovery}
+                  className="w-full py-3 px-4 rounded-xl text-xs font-black uppercase tracking-wider transition shadow-sm flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white"
+                >
+                  <RefreshCw className={`w-4 h-4 ${simulatingRecovery ? 'animate-spin' : ''}`} />
+                  {simulatingRecovery ? 'Simulando...' : 'Simular recuperação Brendi'}
+                </button>
+                {recoverySimulationError && (
+                  <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 text-xs text-amber-900 dark:text-amber-200">
+                    {recoverySimulationError}
+                  </div>
+                )}
+                {recoverySimulation && (
+                  <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/50 text-xs text-emerald-950 dark:text-emerald-100 space-y-1.5">
+                    <p className="font-black uppercase tracking-wide">Resultado da simulação</p>
+                    {recoverySimulation.map((line) => (
+                      <p key={line}>{line}</p>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
