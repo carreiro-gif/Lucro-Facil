@@ -17,6 +17,7 @@ import {
   verifyStoneSignatureOrSecret,
 } from "./security.js";
 import brendiWebhookHandler from "./brendi-webhook.js";
+import { runBrendiRecovery } from "./brendi-recovery.js";
 
 interface AuthenticatedRequest extends Request {
   authUser?: VerifiedCaller;
@@ -31,6 +32,7 @@ const chatLimiter = new SlidingWindowRateLimiter(20, 60_000);
 const paymentLimiter = new SlidingWindowRateLimiter(10, 60_000);
 const statusLimiter = new SlidingWindowRateLimiter(30, 60_000);
 const webhookLimiter = new SlidingWindowRateLimiter(120, 60_000);
+const recoveryLimiter = new SlidingWindowRateLimiter(5, 60_000);
 
 function getClientIp(req: Request): string {
   const forwarded = req.headers["x-forwarded-for"];
@@ -490,6 +492,44 @@ app.post("/api/simulate-payment-success", requireAuth, requireAdmin, async (req:
   } catch (err: any) {
     console.error("[SIMULATOR] Erro ao atualizar assinatura simulada:", err?.message || "Erro interno");
     res.status(500).json({ error: "Falha ao atualizar assinatura simulada no servidor." });
+  }
+});
+
+// Recuperação Brendi (admin): dry-run é o padrão; execução real exige
+// dryRun=false + confirmação explícita. Ver api/brendi-recovery.ts.
+app.post("/api/admin/brendi-recovery", requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  const caller = req.authUser!;
+  const rate = recoveryLimiter.consume(`brendi-recovery:${caller.uid}`);
+  if (!rate.allowed) {
+    res.setHeader("Retry-After", String(rate.retryAfterSeconds));
+    res.status(429).json({ error: "Muitas execuções de recuperação em sequência." });
+    return;
+  }
+
+  const dryRun = req.body?.dryRun !== false;
+  if (!dryRun && req.body?.confirm !== "RECUPERAR_BRENDI_DEZEMBRO") {
+    res.status(400).json({
+      error: "Execução real exige confirm: \"RECUPERAR_BRENDI_DEZEMBRO\". Sem isso, rode em dry-run.",
+    });
+    return;
+  }
+
+  try {
+    const report = await runBrendiRecovery(
+      { db: getAdminDb(), requestedByUid: caller.uid },
+      {
+        dryRun,
+        maxBatches: typeof req.body?.maxBatches === "number" ? req.body.maxBatches : undefined,
+        storeUuid: typeof req.body?.storeUuid === "string" ? req.body.storeUuid : undefined,
+      }
+    );
+    const fatalConfig = report.errors.some(
+      (e) => e.code === "oauth_not_configured" || e.code === "store_user_not_found"
+    );
+    res.status(fatalConfig ? 503 : 200).json(report);
+  } catch (err: any) {
+    console.error("[BRENDI-RECOVERY] Erro inesperado:", err?.message || "Erro interno");
+    res.status(500).json({ error: "Erro interno na recuperação Brendi." });
   }
 });
 

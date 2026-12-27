@@ -81,7 +81,7 @@ const STORE_SIDE_FEE_TYPES = new Set([
 
 const GENERIC_ITEM_NAMES = new Set(["", "produto", "item", "sem nome", "unknown"]);
 
-function getConfiguredDefaultStoreUuid(): string {
+export function getConfiguredDefaultStoreUuid(): string {
   return (process.env.BRENDI_STORE_UUID || "af48a2e0-7850-4d49-b2f2-c254c9b5880e").trim();
 }
 
@@ -218,7 +218,7 @@ function resolveSalesChannel(merchantId?: string, rawPayload?: any): string {
 }
 
 // Find target store owner user in Firestore strictly by registered Store UUID
-async function findUserByStoreUuid(
+export async function findUserByStoreUuid(
   db: Firestore,
   storeUuid: string
 ): Promise<{ userId: string; email?: string; webhookSecret?: string; storeUuid?: string } | null> {
@@ -295,7 +295,7 @@ export function clearBrendiTokenCache(): void {
   }
 }
 
-async function getBrendiAccessToken(
+export async function getBrendiAccessToken(
   clientId: string,
   clientSecret: string,
   fetchFn: typeof fetch = fetch
@@ -1864,6 +1864,122 @@ export function mergeBrendiOrder(
   return { doc: cleanedMerged, changed: true, reason: "merged", staleIgnored: false };
 }
 
+
+/**
+ * Normalização única do pedido Brendi (webhook e recuperação usam exatamente
+ * as mesmas extrações). Não altera fórmula/cálculo: só monta o registro.
+ */
+export function normalizeBrendiOrderPayload(input: {
+  payload: any;
+  orderId: string;
+  merchantId: string;
+  targetUserId: string;
+  nowIso: string;
+  nowMs?: number;
+  lastEnrichmentStatus?: string;
+}): IncomingBrendiOrderData {
+  const { payload: workingPayload, orderId, merchantId, targetUserId, nowIso } = input;
+  const nowMs = input.nowMs ?? Date.parse(nowIso);
+  const items = extractItems(workingPayload);
+  const totalInfo = extractTotalWithSource(workingPayload, items);
+  const createdAt =
+    workingPayload.createdAt ||
+    workingPayload.order?.createdAt ||
+    workingPayload.orderTiming?.schedule?.startDateTime ||
+    nowIso;
+  const statusInfo = resolveOrderStatus(workingPayload);
+  const payments = extractPayments(workingPayload);
+  const paymentInfo = resolvePaymentInfo(workingPayload, payments, totalInfo.total, nowMs);
+  const { discountAmount, couponAmount, hasCoupon } = extractDiscounts(workingPayload);
+  const { fees, deliveryFee, serviceFee } = extractFees(workingPayload);
+  const freshness = extractEventFreshness(workingPayload, nowMs);
+  return {
+    id: orderId,
+    orderId,
+    displayId: workingPayload.displayId || workingPayload.order?.displayId || undefined,
+    createdAt,
+    channel: resolveSalesChannel(merchantId, workingPayload),
+    merchantId,
+    items,
+    total: totalInfo.total,
+    totalSource: totalInfo.source,
+    subtotal: extractSubtotal(workingPayload, items),
+    deliveryFee,
+    serviceFee,
+    discountAmount,
+    hasCoupon,
+    couponAmount,
+    payments: payments.length > 0 ? payments : undefined,
+    fees: fees.length > 0 ? fees : undefined,
+    rawPaymentData: extractSafeRawPaymentData(workingPayload),
+    orderStatus: statusInfo.orderStatus,
+    rawOrderStatus: statusInfo.rawOrderStatus,
+    isPaymentOnlyEvent: statusInfo.isPaymentOnlyEvent,
+    paymentStatus: paymentInfo.paymentStatus,
+    paymentStage: paymentInfo.paymentStage,
+    settlementStatus: paymentInfo.settlementStatus,
+    prepaidAmount: paymentInfo.prepaidAmount,
+    pendingAmount: paymentInfo.pendingAmount,
+    orderingBasis: freshness.orderingBasis,
+    lastEventAt: freshness.eventTimestamp,
+    lastEventVersion: freshness.eventVersion,
+    lastEnrichmentStatus: input.lastEnrichmentStatus,
+    customerName: workingPayload.order?.customer?.name || workingPayload.customer?.name || undefined,
+    customerPhone: workingPayload.order?.customer?.phone?.number || workingPayload.customer?.phone || undefined,
+    deliveryType:
+      workingPayload.orderType ||
+      workingPayload.order?.orderType ||
+      workingPayload.type ||
+      workingPayload.deliveryType ||
+      undefined,
+    userId: targetUserId,
+    receivedAt: nowIso,
+    updatedAt: nowIso,
+  };
+}
+
+/**
+ * Gravação idempotente única (webhook e recuperação): documento por orderId,
+ * merge protetivo em transação, nunca apaga nem duplica.
+ */
+export async function saveBrendiOrderIdempotent(
+  db: Firestore,
+  targetUserId: string,
+  incomingOrder: IncomingBrendiOrderData,
+  nowIso: string
+): Promise<{
+  doc: Record<string, any>;
+  changed: boolean;
+  reason: string;
+  staleIgnored: boolean;
+  existedBefore: boolean;
+  previousTotal: number | null;
+  previousDataIntegrity: string | null;
+}> {
+  const userOrderRef = db.collection("users").doc(targetUserId).collection("brendi_orders").doc(incomingOrder.orderId);
+  return db.runTransaction(async (tx) => {
+    const existingSnap = await tx.get(userOrderRef);
+    const snapExists =
+      typeof existingSnap.exists === "function" ? (existingSnap as any).exists() : existingSnap.exists;
+    const existingData = snapExists ? (existingSnap.data() || {}) : null;
+    const mergedResult = mergeBrendiOrder(existingData, incomingOrder, nowIso);
+    if (mergedResult.changed) {
+      tx.set(userOrderRef, mergedResult.doc);
+    }
+    return {
+      ...mergedResult,
+      existedBefore: Boolean(existingData),
+      previousTotal:
+        existingData && typeof existingData.total === "number" && Number.isFinite(existingData.total)
+          ? existingData.total
+          : existingData
+            ? 0
+            : null,
+      previousDataIntegrity: existingData ? String(existingData.dataIntegrity || "") || null : null,
+    };
+  });
+}
+
 export interface BrendiWebhookDeps {
   db?: Firestore;
   fetchFn?: typeof fetch;
@@ -1986,86 +2102,18 @@ export async function handleBrendiWebhook(req: any, res: any, deps?: BrendiWebho
     const nowMs = Date.now();
     const nowIso = new Date(nowMs).toISOString();
 
-    const createdAt =
-      workingPayload.createdAt ||
-      workingPayload.order?.createdAt ||
-      workingPayload.orderTiming?.schedule?.startDateTime ||
-      nowIso;
-
-    const channel = resolveSalesChannel(merchantId, workingPayload);
-
-    const customerName = workingPayload.order?.customer?.name || workingPayload.customer?.name || undefined;
-    const customerPhone = workingPayload.order?.customer?.phone?.number || workingPayload.customer?.phone || undefined;
-    const deliveryType =
-      workingPayload.orderType ||
-      workingPayload.order?.orderType ||
-      workingPayload.type ||
-      workingPayload.deliveryType ||
-      undefined;
-    const displayId = workingPayload.displayId || workingPayload.order?.displayId || undefined;
-
-    const statusInfo = resolveOrderStatus(workingPayload);
-    const payments = extractPayments(workingPayload);
-    const paymentInfo = resolvePaymentInfo(workingPayload, payments, totalInfo.total, nowMs);
-    const { discountAmount, couponAmount, hasCoupon } = extractDiscounts(workingPayload);
-    const { fees, deliveryFee, serviceFee } = extractFees(workingPayload);
-    const subtotal = extractSubtotal(workingPayload, items);
-    const rawPaymentData = extractSafeRawPaymentData(workingPayload);
-    const freshness = extractEventFreshness(workingPayload, nowMs);
-
-    const incomingOrder: IncomingBrendiOrderData = {
-      id: orderId,
+    const incomingOrder = normalizeBrendiOrderPayload({
+      payload: workingPayload,
       orderId,
-      displayId,
-      createdAt,
-      channel,
       merchantId,
-      items,
-      total: totalInfo.total,
-      totalSource: totalInfo.source,
-      subtotal,
-      deliveryFee,
-      serviceFee,
-      discountAmount,
-      hasCoupon,
-      couponAmount,
-      payments: payments.length > 0 ? payments : undefined,
-      fees: fees.length > 0 ? fees : undefined,
-      rawPaymentData,
-      orderStatus: statusInfo.orderStatus,
-      rawOrderStatus: statusInfo.rawOrderStatus,
-      isPaymentOnlyEvent: statusInfo.isPaymentOnlyEvent,
-      paymentStatus: paymentInfo.paymentStatus,
-      paymentStage: paymentInfo.paymentStage,
-      settlementStatus: paymentInfo.settlementStatus,
-      prepaidAmount: paymentInfo.prepaidAmount,
-      pendingAmount: paymentInfo.pendingAmount,
-      orderingBasis: freshness.orderingBasis,
-      lastEventAt: freshness.eventTimestamp,
-      lastEventVersion: freshness.eventVersion,
+      targetUserId,
+      nowIso,
+      nowMs,
       lastEnrichmentStatus,
-      customerName,
-      customerPhone,
-      deliveryType,
-      userId: targetUserId,
-      receivedAt: nowIso,
-      updatedAt: nowIso,
-    };
-
-    const userOrderRef = db.collection("users").doc(targetUserId).collection("brendi_orders").doc(orderId);
-
-    const txResult = await db.runTransaction(async (tx) => {
-      const existingSnap = await tx.get(userOrderRef);
-      const snapExists =
-        typeof existingSnap.exists === "function" ? (existingSnap as any).exists() : existingSnap.exists;
-      const existingData = snapExists ? (existingSnap.data() || {}) : null;
-
-      const mergedResult = mergeBrendiOrder(existingData, incomingOrder, nowIso);
-      if (mergedResult.changed) {
-        tx.set(userOrderRef, mergedResult.doc);
-      }
-      return mergedResult;
     });
+    const channel = incomingOrder.channel;
+
+    const txResult = await saveBrendiOrderIdempotent(db, targetUserId, incomingOrder, nowIso);
 
     if (!txResult.changed) {
       return res.status(200).json({
