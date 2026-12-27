@@ -1,7 +1,7 @@
 import fs from "fs";
 import path from "path";
+import crypto from "crypto";
 import { initializeApp, getApps, getApp, cert, type App } from "firebase-admin/app";
-import type { Auth } from "firebase-admin/auth";
 import { getFirestore, type Firestore } from "firebase-admin/firestore";
 
 interface LocalAppletConfig {
@@ -79,13 +79,12 @@ export function hasExplicitAdminCredentials(): boolean {
   return false;
 }
 
-export function getAdminApp(): App {
-  if (getApps().length > 0) {
-    return getApp();
-  }
-
+export function resolveFirebaseProjectId(): string {
   const localCfg = readLocalAppletConfig();
-  const fallbackProjectId = (
+  const rawSa = (process.env.FIREBASE_SERVICE_ACCOUNT || process.env.FIREBASE_SERVICE_ACCOUNT_JSON || "").trim();
+  const saProjectId = rawSa ? parseServiceAccountJson(rawSa)?.projectId : undefined;
+  return (
+    saProjectId ||
     process.env.FIREBASE_PROJECT_ID ||
     process.env.VITE_FIREBASE_PROJECT_ID ||
     localCfg.projectId ||
@@ -93,6 +92,14 @@ export function getAdminApp(): App {
   )
     .replace(/^["']|["']$/g, "")
     .trim();
+}
+
+export function getAdminApp(): App {
+  if (getApps().length > 0) {
+    return getApp();
+  }
+
+  const fallbackProjectId = resolveFirebaseProjectId();
 
   const rawSa = (process.env.FIREBASE_SERVICE_ACCOUNT || process.env.FIREBASE_SERVICE_ACCOUNT_JSON || "").trim();
   if (rawSa) {
@@ -135,11 +142,6 @@ export function getAdminApp(): App {
   });
 }
 
-export async function getAdminAuth(): Promise<Auth> {
-  const { getAuth } = await import("firebase-admin/auth");
-  return getAuth(getAdminApp());
-}
-
 export function getAdminDb(): Firestore {
   if (!adminDbInstance) {
     const app = getAdminApp();
@@ -177,10 +179,71 @@ export async function verifyBearerToken(authHeader?: string | string[]): Promise
     throw new Error("INVALID_TOKEN");
   }
 
-  const decoded = await (await getAdminAuth()).verifyIdToken(token);
+  const decoded = await verifyFirebaseIdToken(token, resolveFirebaseProjectId());
   return {
     uid: decoded.uid,
     email: String(decoded.email || "").toLowerCase().trim(),
     emailVerified: Boolean(decoded.email_verified),
   };
+}
+
+// Verificação direta do ID token do Firebase, sem firebase-admin/auth:
+// no servidor publicado esse módulo quebra ao carregar (cadeia
+// jwks-rsa -> jose, ERR_REQUIRE_ESM, mesmo erro que derrubou o webhook em
+// 22/12/2026) e todo token válido caía em "Autenticação necessária.".
+// Aqui conferimos assinatura RS256 com os certificados públicos do Google
+// e as claims obrigatórias (aud, iss, exp, iat, sub), igual ao verifyIdToken.
+const GOOGLE_SECURETOKEN_CERTS_URL =
+  "https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com";
+let certsCache: { certs: Record<string, string>; expiresAt: number } | null = null;
+
+async function fetchGoogleCerts(fetchFn: typeof fetch): Promise<Record<string, string>> {
+  if (certsCache && certsCache.expiresAt > Date.now()) return certsCache.certs;
+  const res = await fetchFn(GOOGLE_SECURETOKEN_CERTS_URL, {
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!res.ok) throw new Error("CERTS_UNAVAILABLE");
+  const certs = (await res.json()) as Record<string, string>;
+  const maxAge = /max-age=(\d+)/.exec(res.headers.get("cache-control") || "");
+  const ttlMs = maxAge ? Number(maxAge[1]) * 1000 : 60 * 60 * 1000;
+  certsCache = { certs, expiresAt: Date.now() + Math.min(ttlMs, 24 * 60 * 60 * 1000) };
+  return certs;
+}
+
+function decodeJwtPart(part: string): any {
+  return JSON.parse(Buffer.from(part, "base64url").toString("utf-8"));
+}
+
+export async function verifyFirebaseIdToken(
+  token: string,
+  projectId: string,
+  fetchFn: typeof fetch = fetch,
+  nowSeconds: number = Math.floor(Date.now() / 1000)
+): Promise<{ uid: string; email?: string; email_verified?: boolean }> {
+  const parts = token.split(".");
+  if (parts.length !== 3) throw new Error("INVALID_TOKEN");
+  const header = decodeJwtPart(parts[0]);
+  const payload = decodeJwtPart(parts[1]);
+  if (header.alg !== "RS256" || !header.kid) throw new Error("INVALID_TOKEN");
+  if (payload.aud !== projectId) throw new Error("INVALID_TOKEN_AUDIENCE");
+  if (payload.iss !== `https://securetoken.google.com/${projectId}`) {
+    throw new Error("INVALID_TOKEN_ISSUER");
+  }
+  if (typeof payload.exp !== "number" || payload.exp <= nowSeconds) {
+    throw new Error("TOKEN_EXPIRED");
+  }
+  if (typeof payload.iat !== "number" || payload.iat > nowSeconds + 300) {
+    throw new Error("INVALID_TOKEN");
+  }
+  if (!payload.sub || typeof payload.sub !== "string") throw new Error("INVALID_TOKEN");
+
+  const certs = await fetchGoogleCerts(fetchFn);
+  const certPem = certs[header.kid];
+  if (!certPem) throw new Error("INVALID_TOKEN_KEY");
+  const verifier = crypto.createVerify("RSA-SHA256");
+  verifier.update(`${parts[0]}.${parts[1]}`);
+  const valid = verifier.verify(certPem, Buffer.from(parts[2], "base64url"));
+  if (!valid) throw new Error("INVALID_TOKEN_SIGNATURE");
+
+  return { uid: payload.sub, email: payload.email, email_verified: payload.email_verified };
 }
