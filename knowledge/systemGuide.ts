@@ -333,6 +333,7 @@ export const SYSTEM_GUIDE: GuideSection[] = [
           'Faturamento junta vendas integradas, importadas e lançamentos por mês. Lucro Atual mostra, produto a produto, preço praticado, custo e lucro. Os dois alimentam CFI, Equilíbrio e Relatório automaticamente.',
         steps: [
           'Confira o mês no Faturamento e corrija lançamento errado ali mesmo.',
+          'Se você lançar o faturamento do mês manualmente, esse valor manda: o Dashboard mostra o valor manual no Faturamento Consolidado e a Brendi ao vivo não sobrescreve. Sem lançamento manual, o Dashboard usa as vendas integradas.',
           'No Lucro Atual, ordene pelos piores lucros e ajuste preço ou ficha.',
           'Se o faturamento estiver zerado, o CFI e o Equilíbrio ficam sem base: integre ou lance as vendas.'
         ],

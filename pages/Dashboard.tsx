@@ -145,6 +145,11 @@ const Dashboard: React.FC = () => {
 
   // Receita Real consolidada baseada em vendas transacionais reais
   const monthRevenue = useMemo(() => {
+    // Faturamento manual do mês tem prioridade: o Brendi ao vivo (histórico
+    // parcial) nunca sobrescreve o valor lançado manualmente em Faturamento.
+    if (revEntry?.isManual && typeof revEntry.revenue === 'number' && revEntry.revenue > 0) {
+      return revEntry.revenue;
+    }
     if (realCmvResult.salesCount > 0) {
       return realCmvResult.totalRevenue;
     }
@@ -591,7 +596,7 @@ const Dashboard: React.FC = () => {
                 Faturamento Consolidado ({selectedMonth})
               </p>
               <div className="flex items-center gap-1">
-                {brendiRevenueTotal > 0 && (
+                {brendiRevenueTotal > 0 && !revEntry?.isManual && (
                   <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-purple-100 text-purple-800">
                     Brendi ao Vivo
                   </span>
