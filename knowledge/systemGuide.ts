@@ -203,7 +203,7 @@ export const SYSTEM_GUIDE: GuideSection[] = [
         steps: [
           'Abra Precificação e escolha o produto ou combo.',
           'Confira CMV, CFI e lucro desejado; ajuste o lucro e veja o preço mudar.',
-          'Barra de lucro: dentro do produto, em qualquer canal (loja, iFood, 99Food e Keeta), arraste a barra de lucro desejado % e veja em tempo real o preço sugerido, o lucro em R$ e o lucro %. Também dá para digitar a % no campo ao lado. Arrastar só simula: nada é salvo até você clicar em aplicar/salvar o preço.',
+          'Barra de lucro: dentro do produto, em qualquer canal (loja, iFood, 99Food e Keeta), arraste a bolinha grande da barra colorida (vermelho = pouco lucro, verde = muito lucro; está escrito Arraste para ajustar seu lucro com a % bem grande em cima) e veja em tempo real o preço sugerido, o lucro em R$ e o lucro %. Também dá para digitar a % no campo ao lado. Arrastar só simula: nada é salvo até você clicar em aplicar/salvar o preço.',
           'Compare os canais: loja, iFood, 99Food e Keeta, cada um com suas taxas.',
           'Se rodar cupom do seu bolso, informe o valor do cupom para o preço compensar.',
           'Salve o preço praticado e confira depois no Lucro Atual.'

@@ -310,3 +310,42 @@ h4, h5, h6 {
     font-weight: 600 !important;
   }
 }
+
+/* Barra de lucro/margem: trilha grossa colorida + bolinha grande (fácil de pegar) */
+input[type='range'].margin-profit-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 22px;
+  border-radius: 9999px;
+  border: 2px solid rgba(15, 23, 42, 0.25);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.25);
+  outline: none;
+}
+input[type='range'].margin-profit-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 5px solid #16a34a;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+  cursor: grab;
+}
+input[type='range'].margin-profit-slider:active::-webkit-slider-thumb {
+  cursor: grabbing;
+  transform: scale(1.08);
+}
+input[type='range'].margin-profit-slider::-moz-range-thumb {
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 5px solid #16a34a;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+  cursor: grab;
+}
+input[type='range'].margin-profit-slider::-moz-range-track {
+  height: 22px;
+  border-radius: 9999px;
+}

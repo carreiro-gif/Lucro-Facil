@@ -523,8 +523,8 @@ export const BidirectionalMarginSlider: React.FC<BidirectionalMarginSliderProps>
       <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
-            <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
-              Ajuste de margem desejada (0% a 50%)
+            <span className="text-sm font-extrabold text-slate-800 dark:text-slate-100">
+              👉 Arraste para ajustar seu lucro (0% a 50%)
             </span>
             <ContextualHelp
               testId={`${resolvedHelpPrefix}-help-margin-slider`}
@@ -563,6 +563,19 @@ export const BidirectionalMarginSlider: React.FC<BidirectionalMarginSliderProps>
           </div>
         )}
 
+        {/* Explicação para leigo, visível sem hover */}
+        <div className="rounded-xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50 dark:bg-emerald-950/40 px-3.5 py-3 text-sm text-slate-800 dark:text-slate-100 space-y-1">
+          <p>
+            <strong>Para que serve:</strong> aqui você define quanto quer lucrar em cada venda.
+          </p>
+          <p>
+            <strong>Como fazer:</strong> arraste a bolinha — o preço e o lucro mudam na hora. Na
+            venda direta, a % que você escolher vale também para iFood, 99Food e Keeta: o preço
+            lá se ajusta sozinho para você ganhar o mesmo lucro. Nada é salvo até você clicar em
+            aplicar/salvar.
+          </p>
+        </div>
+
         {/* Slider visual 0%–50% */}
         <div className="space-y-2">
           <div className="flex items-center gap-2.5">
@@ -576,6 +589,20 @@ export const BidirectionalMarginSlider: React.FC<BidirectionalMarginSliderProps>
             </button>
 
             <div className="flex-1 space-y-1.5">
+              <div className="flex items-end justify-between gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                  ◀ menos lucro
+                </span>
+                <span
+                  data-testid="bidirectional-margin-big-pct"
+                  className="text-3xl sm:text-4xl font-black tabular-nums text-emerald-600 dark:text-emerald-400 leading-none"
+                >
+                  {formatPercent(snapshot.desiredMarginPct)}
+                </span>
+                <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                  mais lucro ▶
+                </span>
+              </div>
               <input
                 type="range"
                 min={BIDIRECTIONAL_SLIDER_MIN}
@@ -583,12 +610,17 @@ export const BidirectionalMarginSlider: React.FC<BidirectionalMarginSliderProps>
                 step="0.1"
                 value={snapshot.sliderVisualValue}
                 onChange={(e) => handleDesiredMarginChange(parseFloat(e.target.value))}
-                aria-label="Slider de margem desejada de 0% a 50%"
-                className="w-full h-2.5 rounded-full appearance-none cursor-pointer accent-purple-600"
+                aria-label="Slider de margem desejada de 0% a 50% — arraste para ajustar seu lucro"
+                title="Arraste para ajustar seu lucro"
+                className="margin-profit-slider w-full cursor-grab active:cursor-grabbing"
                 style={{
-                  background: `linear-gradient(to right, #9333EA 0%, #9333EA ${formatPercent(sliderProgressPct)}, #E2E8F0 ${formatPercent(sliderProgressPct)}, #E2E8F0 100%)`,
+                  background:
+                    'linear-gradient(to right, #DC2626 0%, #F97316 20%, #FACC15 40%, #84CC16 65%, #16A34A 100%)',
                 }}
               />
+              <p className="text-center text-xs font-bold text-slate-600 dark:text-slate-300">
+                Arraste a bolinha para ajustar seu lucro — o preço muda na hora
+              </p>
 
               <div className="grid grid-cols-6 text-[10px] tabular-nums text-slate-500 dark:text-slate-400 leading-tight">
                 {SLIDER_TICKS.map((tick, idx) => (
