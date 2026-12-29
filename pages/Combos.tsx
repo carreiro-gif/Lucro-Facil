@@ -22,6 +22,7 @@ import {
 } from '../components/pricing/comboPricingAdapter';
 
 import { PlatformDefaultsModal } from '../components/pricing/PlatformDefaultsModal';
+import { COMBO_BULK_COLUMNS, applyComboBulkValue } from '../utils/comboBulkPricing';
 
 export interface CombosWorkspaceProps {
   embeddedInPricing?: boolean;
@@ -96,6 +97,7 @@ export const CombosWorkspace: React.FC<CombosWorkspaceProps> = ({
     platformConfig,
     addCombo,
     updateCombo,
+    bulkUpdateCombosPricing,
     deleteCombo,
     comboCategories = ['Padrão', 'Dados Importados'],
     addComboCategory,
@@ -114,6 +116,9 @@ export const CombosWorkspace: React.FC<CombosWorkspaceProps> = ({
   const [showHelp, setShowHelp] = useState(false);
   const [showStandaloneGlobalModal, setShowStandaloneGlobalModal] = useState(false);
   const [simulatorComboId, setSimulatorComboId] = useState<string | null>(null);
+  const [comboBulkKey, setComboBulkKey] = useState<string>('profitMargin');
+  const [comboBulkValue, setComboBulkValue] = useState('');
+  const [comboBulkMsg, setComboBulkMsg] = useState('');
   const [simulatorInitialChannel, setSimulatorInitialChannel] = useState<PricingChannelKey>('loja');
 
   // Form State
@@ -665,6 +670,30 @@ export const CombosWorkspace: React.FC<CombosWorkspaceProps> = ({
             </div>
           </div>
 
+        {/* AJUSTE EM MASSA (COLUNAS COMPLETAS) — igual ao de Produtos */}
+        <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl p-5 shadow-sm space-y-3">
+          <div className="flex items-center gap-2">
+            <h4 className="text-sm font-black uppercase tracking-wider text-gray-900 dark:text-white">Ajuste em Massa (Colunas Completas)</h4>
+            <ContextualHelp testId="combos-help-bulk" title="Ajuste em massa dos combos" text="Escolha a coluna, digite o novo valor e aplique: todos os combos são atualizados de uma vez, igual na tabela de Produtos. Ex.: subir o lucro de todos os combos de 15% para 22%, ou mudar a taxa total do iFood de todos." />
+          </div>
+          <p className="text-xs text-gray-500 dark:text-gray-400">Quer alterar o lucro ou uma taxa de <strong>todos os combos</strong> simultaneamente? Selecione a coluna, preencha o novo valor e clique em aplicar. Também dá para editar direto nas caixinhas da tabela abaixo.</p>
+          <div className="flex flex-col sm:flex-row gap-3">
+            <select value={comboBulkKey} onChange={(e) => setComboBulkKey(e.target.value)} aria-label="Coluna do ajuste em massa dos combos" className="flex-1 bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-xl p-2.5 text-sm font-bold text-gray-900 dark:text-white outline-none cursor-pointer">
+              {COMBO_BULK_COLUMNS.map((col) => (<option key={col.key} value={col.key}>{col.label}</option>))}
+            </select>
+            <input type="text" inputMode="decimal" placeholder="Novo valor (ex.: 22 ou 22,50)" value={comboBulkValue} onChange={(e) => setComboBulkValue(e.target.value)} aria-label="Novo valor para todos os combos" className="sm:w-56 bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-xl p-2.5 text-sm font-bold text-gray-900 dark:text-white outline-none" />
+            <button type="button" title="Aplicar este valor na coluna inteira, em todos os combos" onClick={() => {
+              const parsed = parseFloat(comboBulkValue.replace(',', '.'));
+              if (!Number.isFinite(parsed) || parsed < 0) { setComboBulkMsg('Digite um valor válido, maior ou igual a zero.'); return; }
+              const label = COMBO_BULK_COLUMNS.find((c) => c.key === comboBulkKey)?.label || comboBulkKey;
+              if (!window.confirm(`Aplicar ${parsed.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} em "${label}" para TODOS os ${(combos || []).length} combos?`)) return;
+              bulkUpdateCombosPricing(comboBulkKey, parsed);
+              setComboBulkMsg(`Pronto: "${label}" atualizado em todos os combos.`);
+            }} className="bg-brand-red hover:bg-red-700 text-white px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition cursor-pointer">Aplicar em todos</button>
+          </div>
+          {comboBulkMsg && <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400">{comboBulkMsg}</p>}
+        </div>
+
         <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl overflow-hidden shadow-xl">
             <div className="overflow-x-auto">
               <table className="w-full text-left">
@@ -678,6 +707,9 @@ export const CombosWorkspace: React.FC<CombosWorkspaceProps> = ({
                           <ContextualHelp size="sm" testId="combos-help-col-margin" title="Lucro Meta (%)" text="Margem de lucro líquido configurada para calcular o preço sugerido do combo na loja." />
                         </div>
                       </th>
+                      <th className="px-3 py-4 text-center">iFood %</th>
+                      <th className="px-3 py-4 text-center">99 %</th>
+                      <th className="px-3 py-4 text-center">Keeta %</th>
                       <th className="px-6 py-4 text-right">
                         <div className="inline-flex items-center justify-end gap-1">
                           <span>CMV Combo</span>
@@ -745,7 +777,7 @@ export const CombosWorkspace: React.FC<CombosWorkspaceProps> = ({
                     if ((combos || []).length === 0) {
                       return (
                         <tr>
-                            <td colSpan={11} className="px-6 py-8 text-center text-gray-500 font-medium">Nenhum combo cadastrado. Clique em &quot;NOVO COMBO&quot; para montar o seu primeiro combo!</td>
+                            <td colSpan={14} className="px-6 py-8 text-center text-gray-500 font-medium">Nenhum combo cadastrado. Clique em &quot;NOVO COMBO&quot; para montar o seu primeiro combo!</td>
                         </tr>
                       );
                     }
@@ -753,7 +785,7 @@ export const CombosWorkspace: React.FC<CombosWorkspaceProps> = ({
                     if (displayedCombosCount === 0) {
                       return (
                         <tr>
-                            <td colSpan={11} className="px-6 py-8 text-center text-gray-500 font-medium">Nenhum combo encontrado para os filtros selecionados.</td>
+                            <td colSpan={14} className="px-6 py-8 text-center text-gray-500 font-medium">Nenhum combo encontrado para os filtros selecionados.</td>
                         </tr>
                       );
                     }
@@ -770,7 +802,7 @@ export const CombosWorkspace: React.FC<CombosWorkspaceProps> = ({
                       return (
                         <React.Fragment key={cat}>
                           <tr className={`${catColorInfo.lightBg} border-y ${catColorInfo.border} select-none`}>
-                            <td colSpan={11} className={`px-6 py-2 font-bold text-xs uppercase tracking-wider ${catColorInfo.highlight}`}>
+                            <td colSpan={14} className={`px-6 py-2 font-bold text-xs uppercase tracking-wider ${catColorInfo.highlight}`}>
                               <div className="flex items-center gap-3">
                                 {selectedViewCategory === 'Todos' && searchQuery === '' && (
                                   <div className="flex flex-col opacity-50 hover:opacity-100 transition-opacity">
@@ -881,7 +913,14 @@ export const CombosWorkspace: React.FC<CombosWorkspaceProps> = ({
                                       </div>
                                     )}
                                   </td>
-                                  <td className="px-6 py-4 text-center text-gray-500 dark:text-gray-400">{formatPercent(combo.profitMargin)}</td>
+                                  <td className="px-3 py-4 text-center">
+                                    <input type="text" inputMode="decimal" aria-label={`Lucro % de ${combo.name}`} title="Meta de lucro deste combo (%). Edite e saia do campo para salvar." defaultValue={resolvedMargin.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} key={`margin-${combo.id}-${resolvedMargin}`} onBlur={(e) => { const v = parseFloat(e.target.value.replace(',', '.')); if (Number.isFinite(v) && v >= 0 && v !== resolvedMargin) { const patched = applyComboBulkValue(combo, 'profitMargin', v); updateCombo(combo.id, { profitMargin: patched.profitMargin, pricing: patched.pricing }); } }} className="w-20 bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-lg py-1.5 px-2 text-center text-sm font-bold text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-brand-red" />
+                                  </td>
+                                  {(['ifoodFee','food99Fee','keetaFee'] as const).map((feeKey) => (
+                                    <td key={feeKey} className="px-3 py-4 text-center">
+                                      <input type="text" inputMode="decimal" aria-label={`${feeKey} de ${combo.name}`} title="Taxa total deste canal neste combo (%). Edite e saia do campo para salvar." defaultValue={(Number(combo[feeKey]) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} key={`${feeKey}-${combo.id}-${combo[feeKey]}`} onBlur={(e) => { const v = parseFloat(e.target.value.replace(',', '.')); if (Number.isFinite(v) && v >= 0 && v !== combo[feeKey]) { const patched = applyComboBulkValue(combo, feeKey, v); updateCombo(combo.id, { [feeKey]: patched[feeKey], pricing: patched.pricing } as Partial<Combo>); } }} className="w-20 bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-lg py-1.5 px-2 text-center text-sm font-bold text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-brand-red" />
+                                    </td>
+                                  ))}
                                   <td className="px-6 py-4 text-right font-mono text-gray-600 dark:text-gray-300">{formatMoney(cmv)}</td>
                                   <td className="px-6 py-4 text-right font-mono">
                                     <div className="flex flex-col items-end">

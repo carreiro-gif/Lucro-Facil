@@ -203,6 +203,7 @@ export const SYSTEM_GUIDE: GuideSection[] = [
         steps: [
           'Abra Precificação e escolha o produto ou combo.',
           'Confira CMV, CFI e lucro desejado; ajuste o lucro e veja o preço mudar.',
+          'Barra de lucro: dentro do produto, em qualquer canal (loja, iFood, 99Food e Keeta), arraste a barra de lucro desejado % e veja em tempo real o preço sugerido, o lucro em R$ e o lucro %. Também dá para digitar a % no campo ao lado. Arrastar só simula: nada é salvo até você clicar em aplicar/salvar o preço.',
           'Compare os canais: loja, iFood, 99Food e Keeta, cada um com suas taxas.',
           'Se rodar cupom do seu bolso, informe o valor do cupom para o preço compensar.',
           'Salve o preço praticado e confira depois no Lucro Atual.'
@@ -223,9 +224,11 @@ export const SYSTEM_GUIDE: GuideSection[] = [
         steps: [
           'Monte o combo escolhendo os produtos do cardápio.',
           'Confira custo do combo, preço sugerido e lucro antes de publicar.',
-          'Compare com o preço que você pratica hoje e ajuste se estiver abaixo.'
+          'Compare com o preço que você pratica hoje e ajuste se estiver abaixo.',
+          'Tabela de combos: na lista de combos você edita direto nas caixinhas o lucro % e a taxa total de iFood, 99Food e Keeta de cada combo.',
+          'Ajuste em massa (colunas completas), igual ao de Produtos: acima da tabela de combos, escolha a coluna (ex.: Meta de Lucro ou Taxa Total do iFood), digite o novo valor e clique em Aplicar em todos para mudar todos os combos de uma vez — por exemplo, subir o lucro de todos de 15% para 22%. O sistema pede confirmação antes.'
         ],
-        keywords: 'combo kit conjunto preço custo'
+        keywords: 'combo kit conjunto preço custo tabela ajuste em massa colunas completas lucro taxa ifood'
       },
       {
         id: 'buffet',
