@@ -47,11 +47,11 @@ export interface BidirectionalMarginSliderProps {
 
 const SLIDER_TICKS: Array<{ pct: number; label: string }> = [
   { pct: 0, label: 'Não rec.' },
-  { pct: 10, label: 'Média' },
   { pct: 20, label: 'Acima' },
-  { pct: 30, label: 'Magnífico' },
   { pct: 40, label: 'Esplêndido' },
-  { pct: 50, label: '50%+' },
+  { pct: 60, label: 'Muito alto' },
+  { pct: 80, label: 'Altíssimo' },
+  { pct: 100, label: 'Máximo' },
 ];
 
 export const BidirectionalMarginSlider: React.FC<BidirectionalMarginSliderProps> = ({
@@ -519,17 +519,17 @@ export const BidirectionalMarginSlider: React.FC<BidirectionalMarginSliderProps>
         </div>
       </div>
 
-      {/* SLIDER DE MARGEM (0% A 50%) + MARGEM DESEJADA / OBTIDA / DIFERENÇA / LUCRO R$ */}
+      {/* SLIDER DE MARGEM (0% A 100%) + MARGEM DESEJADA / OBTIDA / DIFERENÇA / LUCRO R$ */}
       <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
             <span className="text-sm font-extrabold text-slate-800 dark:text-slate-100">
-              👉 Arraste para ajustar seu lucro (0% a 50%)
+              👉 Arraste para ajustar seu lucro (0% a 100%)
             </span>
             <ContextualHelp
               testId={`${resolvedHelpPrefix}-help-margin-slider`}
               title="Slider de margem desejada"
-              text="Arraste entre 0% e 50% para calcular o preço ideal automaticamente, ou digite qualquer percentual no campo ao lado (inclusive negativo ou acima de 50%). Ao editar o preço de venda acima, o slider acompanha a margem obtida."
+              text="Arraste entre 0% e 100% para calcular o preço ideal automaticamente. Atenção: lucro de 100% sobre o preço é o limite matemático — como CFI e taxas também saem do preço, margens muito altas podem ser inviáveis e o sistema avisa o máximo possível sem quebrar a conta. Ao editar o preço de venda acima, o slider acompanha a margem obtida."
             />
           </div>
 
@@ -576,7 +576,7 @@ export const BidirectionalMarginSlider: React.FC<BidirectionalMarginSliderProps>
           </p>
         </div>
 
-        {/* Slider visual 0%–50% */}
+        {/* Slider visual 0%–100% */}
         <div className="space-y-2">
           <div className="flex items-center gap-2.5">
             <button
@@ -610,7 +610,7 @@ export const BidirectionalMarginSlider: React.FC<BidirectionalMarginSliderProps>
                 step="0.1"
                 value={snapshot.sliderVisualValue}
                 onChange={(e) => handleDesiredMarginChange(parseFloat(e.target.value))}
-                aria-label="Slider de margem desejada de 0% a 50% — arraste para ajustar seu lucro"
+                aria-label="Slider de margem desejada de 0% a 100% — arraste para ajustar seu lucro"
                 title="Arraste para ajustar seu lucro"
                 className="margin-profit-slider w-full cursor-grab active:cursor-grabbing"
                 style={{
@@ -683,7 +683,7 @@ export const BidirectionalMarginSlider: React.FC<BidirectionalMarginSliderProps>
               value={snapshot.desiredMarginPct}
               step="0.5"
               min={-95}
-              max={99.9}
+              max={100}
               suffix="%"
               focusRingClass={theme.focusRingClass}
               onChangeValue={handleDesiredMarginChange}

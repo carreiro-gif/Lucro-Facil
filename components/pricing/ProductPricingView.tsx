@@ -552,7 +552,7 @@ export const ProductPricingView: React.FC<ProductPricingViewProps> = ({
                           key={product.id}
                           type="button"
                           onClick={() => setSelectedProductId(product.id)}
-                          className="w-full text-left p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/50 hover:bg-white dark:hover:bg-slate-800/70 hover:border-slate-300 dark:hover:border-slate-700 transition-all cursor-pointer flex items-start gap-3.5"
+                          className="w-full text-left p-4 rounded-xl border-2 border-emerald-600/60 dark:border-emerald-500/50 bg-white dark:bg-slate-950/50 shadow-sm hover:bg-emerald-50/60 dark:hover:bg-slate-800/70 hover:border-emerald-600 dark:hover:border-emerald-400 hover:shadow-md transition-all cursor-pointer flex items-start gap-3.5"
                         >
                           <div className="w-12 h-12 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 overflow-hidden flex items-center justify-center shrink-0">
                             {photoUrl ? (

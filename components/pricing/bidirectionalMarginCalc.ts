@@ -11,7 +11,7 @@ export type BidirectionalEditSource = 'margin' | 'price' | 'profit_reais' | 'ext
 export type MarginBasis = 'sale_price' | 'net_transfer';
 
 export const BIDIRECTIONAL_SLIDER_MIN = 0;
-export const BIDIRECTIONAL_SLIDER_MAX = 50;
+export const BIDIRECTIONAL_SLIDER_MAX = 100;
 
 export interface BidirectionalMarginSnapshot {
   marginBasis: MarginBasis;
@@ -94,7 +94,7 @@ function buildMarginBasisLabel(
 }
 
 /**
- * Limita apenas a posição visual do thumb do slider entre 0% e 50%,
+ * Limita apenas a posição visual do thumb do slider entre 0% e 100%,
  * preservando integralmente o valor numérico real fora dessa faixa.
  */
 export function clampSliderVisualMargin(marginPct: number): number {
@@ -362,11 +362,11 @@ export function buildBidirectionalMarginSnapshot(params: {
 
   let sliderRangeNotice: string | null = null;
   if (activeVisualMargin < BIDIRECTIONAL_SLIDER_MIN) {
-    sliderRangeNotice = `Escala visual do slider limitada a 0%–50% · Margem atual em ${activeVisualMargin
+    sliderRangeNotice = `Escala visual do slider limitada a 0%–100% · Margem atual em ${activeVisualMargin
       .toFixed(2)
       .replace('.', ',')}% (negativa).`;
   } else if (activeVisualMargin > BIDIRECTIONAL_SLIDER_MAX) {
-    sliderRangeNotice = `Escala visual do slider limitada a 0%–50% · Valor real preservado em ${activeVisualMargin
+    sliderRangeNotice = `Escala visual do slider limitada a 0%–100% · Valor real preservado em ${activeVisualMargin
       .toFixed(2)
       .replace('.', ',')}%.`;
   }
