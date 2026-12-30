@@ -6,6 +6,7 @@ import { useAuth } from './AuthContext';
 import { onSnapshot, doc } from 'firebase/firestore';
 import { db } from '../firebase';
 import { BrendiConsolidatedReport, isCorruptedBrendiImportTransaction } from '../utils/brendiReportParser';
+import { bulkUpdateCombos } from '../utils/comboBulkPricing';
 import { getExpenseEffectiveMonth, isJuridicaExpense } from '../utils/expenseUtils';
 import { totalCfiPercent } from '../utils/cfiCalc';
 import { calculateRealSalesPeriodCmv } from '../services/realSalesCmvService';
@@ -35,6 +36,10 @@ import {
   isValidDateKey,
   isValidMonthKey,
 } from '../utils/brendiDate';
+import {
+  filterBrendiOrdersByMonthForStore,
+  resolveStoreBrendiUuid,
+} from '../utils/storeIsolation';
 
 export function computeContextIngredientRealCost(
   ing: Ingredient,
@@ -166,6 +171,7 @@ interface AppContextType extends GlobalState {
   addProduct: (prod: Product) => void;
   updateProduct: (id: string, prod: Partial<Product>) => void;
   bulkUpdateProductsPricing: (key: string, value: number) => void;
+  bulkUpdateCombosPricing: (key: string, value: number) => void;
   deleteProduct: (id: string) => void;
   reorderProduct: (id: string, direction: 'up' | 'down') => void;
 
@@ -351,6 +357,7 @@ interface StoreSaveScope<T> {
   pending: StoreSaveJob<T> | null;
   ready: StoreSaveJob<T> | null;
   running: boolean;
+  idleWaiters: Array<() => void>;
 }
 
 export interface StoreSaveQueueOptions<T> {
@@ -396,7 +403,10 @@ export function createDebouncedStoreSaveQueue<T>(options: StoreSaveQueueOptions<
       }
     } finally {
       scope.running = false;
-      if (!scope.pending && !scope.ready) scopes.delete(scope.key);
+      if (!scope.pending && !scope.ready) {
+        scope.idleWaiters.splice(0).forEach((resolve) => resolve());
+        scopes.delete(scope.key);
+      }
     }
   };
 
@@ -410,7 +420,10 @@ export function createDebouncedStoreSaveQueue<T>(options: StoreSaveQueueOptions<
     settle(scope.ready, result);
     scope.pending = null;
     scope.ready = null;
-    if (!scope.running) scopes.delete(scope.key);
+    if (!scope.running) {
+      scope.idleWaiters.splice(0).forEach((resolve) => resolve());
+      scopes.delete(scope.key);
+    }
   };
 
   const schedule = (params: { userId: string | null; storeId: string | null; state: T }): Promise<StoreSaveResult> => {
@@ -426,7 +439,7 @@ export function createDebouncedStoreSaveQueue<T>(options: StoreSaveQueueOptions<
     const key = makeKey(userId, storeId);
     let scope = scopes.get(key);
     if (!scope) {
-      scope = { key, userId, storeId, timer: null, pending: null, ready: null, running: false };
+      scope = { key, userId, storeId, timer: null, pending: null, ready: null, running: false, idleWaiters: [] };
       scopes.set(key, scope);
     }
     const currentScope = scope;
@@ -482,6 +495,20 @@ export function createDebouncedStoreSaveQueue<T>(options: StoreSaveQueueOptions<
     },
     cancelOutsideScope,
     cancelAll,
+    /**
+     * Descarta gravações ainda não iniciadas da loja e espera a gravação
+     * em andamento terminar. Obrigatório antes de uma escrita direta no
+     * documento da loja (ex.: replicação entre lojas): sem isso, uma
+     * gravação antiga em fila sobrescreve a escrita nova e a alteração
+     * "some" (bug da replicação perdida em 2026-12-30).
+     */
+    discardPendingAndWaitIdle: (userId: string, storeId: string): Promise<void> => {
+      const scope = scopes.get(makeKey(userId, storeId));
+      if (!scope) return Promise.resolve();
+      cancelScope(scope, 'superseded-by-direct-write');
+      if (!scope.running) return Promise.resolve();
+      return new Promise<void>((resolve) => scope.idleWaiters.push(resolve));
+    },
     getPendingCount: () =>
       [...scopes.values()].filter((scope) => scope.pending || scope.ready).length,
     hasPending: (userId: string, storeId: string) => {
@@ -559,8 +586,9 @@ export const AppProvider: React.FC<{
   userId?: string | null;
   storeId: string;
   initialData?: GlobalState;
+  accountStoreCount?: number;
   onStateChange?: (newState: GlobalState, sourceStoreId?: string) => Promise<StoreSaveResult> | StoreSaveResult | void;
-}> = ({ children, userId = null, storeId, initialData, onStateChange }) => {
+}> = ({ children, userId = null, storeId, initialData, accountStoreCount = 1, onStateChange }) => {
   
   const [state, setState] = useState<GlobalState>(() => {
     if (initialData) {
@@ -653,9 +681,41 @@ export const AppProvider: React.FC<{
   const brendiMonthsMetaRef = useRef<Record<string, BrendiMonthCacheMeta>>({});
   const brendiInFlightRef = useRef<Map<string, Promise<BrendiRangeQueryResult>>>(new Map());
 
+const [userIntegrationBrendi, setUserIntegrationBrendi] = useState<UserIntegrationBrendi | null>(null);
+
+  // Listen to user integrations config
+  useEffect(() => {
+    if (!activeUserId) {
+      setUserIntegrationBrendi(null);
+      return;
+    }
+    const userDocRef = doc(db, 'users', activeUserId);
+    const unsub = onSnapshot(userDocRef, (snap) => {
+      if (snap.exists()) {
+        const d = snap.data() || {};
+        setUserIntegrationBrendi(d.integrations?.brendi || null);
+      }
+    }, (err) => {
+      console.warn('[AppContext] User integrations listener warning:', err);
+    });
+    return () => unsub();
+  }, [activeUserId]);
+
+  // ISOLAMENTO ENTRE LOJAS: pedidos Brendi são gravados por usuário, mas
+  // esta loja só enxerga os do merchant ligado a ela. Loja sem ligação
+  // (ex.: JK sem Brendi) enxerga zero pedidos — nunca os de outra loja.
+  const linkedBrendiUuid = resolveStoreBrendiUuid({
+    storeInfo: state.storeInfo,
+    integrationStoreUuid: userIntegrationBrendi?.storeUuid,
+    accountStoreCount,
+  });
+  const visibleBrendiOrdersByMonth = useMemo(
+    () => filterBrendiOrdersByMonthForStore(brendiOrdersByMonth, linkedBrendiUuid),
+    [brendiOrdersByMonth, linkedBrendiUuid]
+  );
   const brendiOrders = useMemo(
-    () => flattenBrendiOrdersByMonth(brendiOrdersByMonth),
-    [brendiOrdersByMonth]
+    () => flattenBrendiOrdersByMonth(visibleBrendiOrdersByMonth),
+    [visibleBrendiOrdersByMonth]
   );
 
   const updateBrendiMonthOrdersState = useCallback(
@@ -1046,25 +1106,6 @@ export const AppProvider: React.FC<{
     updateBrendiMonthMetaState,
   ]);
 
-  const [userIntegrationBrendi, setUserIntegrationBrendi] = useState<UserIntegrationBrendi | null>(null);
-
-  // Listen to user integrations config
-  useEffect(() => {
-    if (!activeUserId) {
-      setUserIntegrationBrendi(null);
-      return;
-    }
-    const userDocRef = doc(db, 'users', activeUserId);
-    const unsub = onSnapshot(userDocRef, (snap) => {
-      if (snap.exists()) {
-        const d = snap.data() || {};
-        setUserIntegrationBrendi(d.integrations?.brendi || null);
-      }
-    }, (err) => {
-      console.warn('[AppContext] User integrations listener warning:', err);
-    });
-    return () => unsub();
-  }, [activeUserId]);
 
   const syncIfoodSubscriptionAndCampaign = useCallback((brendiOverride?: UserIntegrationBrendi) => {
     const brendi = brendiOverride || userIntegrationBrendi;
@@ -1435,6 +1476,10 @@ export const AppProvider: React.FC<{
     });
   };
   const deleteCombo = (id: string) => setState(s => ({ ...s, combos: s.combos.filter(c => c.id !== id) }));
+
+  const bulkUpdateCombosPricing = (key: string, value: number) => {
+    setState(s => ({ ...s, combos: bulkUpdateCombos(s.combos || [], key, value) }));
+  };
 
   const setComboCategories = (categories: string[]) => {
     setState(s => ({
@@ -3267,7 +3312,7 @@ export const AppProvider: React.FC<{
       addIngredientCategory, updateIngredientCategory, deleteIngredientCategory, reorderIngredientCategory,
       addProduct, updateProduct, bulkUpdateProductsPricing, deleteProduct, reorderProduct,
       addMenuCategory, updateMenuCategory, deleteMenuCategory, reorderMenuCategory,
-      addCombo, updateCombo, deleteCombo,
+      addCombo, updateCombo, deleteCombo, bulkUpdateCombosPricing,
       setComboCategories, addComboCategory, renameComboCategory, deleteComboCategory, reorderComboCategory,
       updateDefaultMargins,
       addExpense, updateExpense, updateExpenseAndFutureInstallments, deleteExpense, addExpenseWithInstallments,
@@ -3295,7 +3340,7 @@ export const AppProvider: React.FC<{
       calculateBreakEven,
       getOfficialFinancialMetrics,
       brendiOrders,
-      brendiOrdersByMonth,
+      brendiOrdersByMonth: visibleBrendiOrdersByMonth,
       brendiMonthsMeta,
       activeBrendiMonthKey,
       ensureBrendiMonthLoaded,

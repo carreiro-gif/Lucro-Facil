@@ -469,7 +469,7 @@ test('Entrega B — AppContext e BrendiRealtimeTab preservam isolamento de loja,
   assert.match(appContextSrc, /brendiOrdersByMonth/);
   assert.match(appContextSrc, /ensureBrendiMonthLoaded/);
   assert.match(appContextSrc, /loadMoreBrendiOrdersForMonth/);
-  assert.match(appContextSrc, /flattenBrendiOrdersByMonth\(brendiOrdersByMonth\)/);
+  assert.match(appContextSrc, /flattenBrendiOrdersByMonth\(visibleBrendiOrdersByMonth\)/);
   assert.match(appContextSrc, /brendiScopeRef\.current = nextScope/);
   assert.match(appContextSrc, /\[[\s\S]*activeUserId,[\s\S]*storeId,/);
 

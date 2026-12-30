@@ -23,7 +23,7 @@ export interface KnowledgeBaseVersion {
 }
 
 export const KNOWLEDGE_BASE_VERSION: KnowledgeBaseVersion = {
-  version: '2.1.0',
+  version: '2.2.0',
   systemName: 'Cardápio Blindado',
   createdAt: '2026-11-13',
   lastReviewedAt: '2026-12-30',
@@ -57,6 +57,12 @@ export const KNOWLEDGE_BASE_VERSION: KnowledgeBaseVersion = {
       'As ocorrências de "15 dias" em pages/SmartSimulator.tsx (linhas 569 e 648) e pages/Help.tsx (linha 732) referem-se exclusivamente ao prazo sugerido para monitorar resultados da Campanha Inteligente do iFood, e NÃO ao período de teste gratuito (trial) do Cardápio Blindado.'
   },
   changelog: [
+    {
+      version: '2.2.0',
+      date: '2026-12-30',
+      summary:
+        'Isolamento entre lojas e replicação confiável: pedidos Brendi só aparecem na loja ligada àquela Brendi em Integrações (loja sem ligação enxerga zero pedidos, nunca os de outra loja); replicar dados entre lojas lê origem e destino frescos do servidor, grava em transação, confere a persistência e só mostra sucesso depois de confirmar. Base do Xande/Ajuda atualizada na mesma entrega.'
+    },
     {
       version: '2.1.0',
       date: '2026-12-30',

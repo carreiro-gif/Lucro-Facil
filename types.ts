@@ -372,6 +372,9 @@ export interface StoreInfo {
   name: string;
   logo?: string;
   address?: string;
+  /** UUID da loja Brendi ligada a ESTA loja. Sem ligação, a loja não
+   * enxerga pedidos Brendi de nenhuma outra loja (isolamento). */
+  brendiStoreUuid?: string;
 }
 
 export type FixedCostMode = 'AVERAGE' | 'CURRENT_MONTH';

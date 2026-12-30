@@ -57,7 +57,7 @@ interface IntegrationsProps {
 
 export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
   const { user, profile, emulatedUser } = useAuth();
-  const { platformConfig, products, syncIfoodSubscriptionAndCampaign } = useApp();
+  const { platformConfig, products, syncIfoodSubscriptionAndCampaign, updateStoreInfo } = useApp();
   const activeUserId = emulatedUser ? emulatedUser.userId : (user ? user.uid : null);
   const activeEmail = emulatedUser ? emulatedUser.email : (user ? user.email : '');
   const isAdminUser = activeEmail?.toLowerCase().trim() === 'espacocarreiro@gmail.com';
@@ -328,6 +328,9 @@ export const Integrations: React.FC<IntegrationsProps> = ({ setActiveTab }) => {
       }
 
       saveChannelFeesToStorage(calculatedTotals, activeUserId);
+      // Liga o UUID Brendi a ESTA loja: só ela enxerga os pedidos desse
+      // merchant. Outras lojas da conta nunca veem esses pedidos.
+      updateStoreInfo({ brendiStoreUuid: updatedCreds.storeUuid });
       setBrendiConfig(updatedCreds);
       setChannelFees(calculatedTotals);
       syncIfoodSubscriptionAndCampaign(updatedCreds);

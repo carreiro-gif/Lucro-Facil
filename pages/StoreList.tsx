@@ -33,7 +33,7 @@ export interface StoreListProps {
   onAddStore: (store: StoreInfo) => void;
   onUpdateStore: (store: StoreInfo) => void;
   onDeleteStore?: (storeId: string) => void;
-  onReplicate?: (sourceId: string, targetId: string, type: string) => void;
+  onReplicate?: (sourceId: string, targetId: string, type: string) => Promise<boolean>;
   bgPatternEnabled?: boolean;
   onBgPatternToggle?: (enabled: boolean) => void;
   userEmail?: string | null;
@@ -201,14 +201,16 @@ const StoreList: React.FC<StoreListProps> = ({
     setShowSuccess(false);
   };
 
-  const handleReplicateSubmit = (e: React.FormEvent) => {
+  const handleReplicateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!sourceId || !targetId || !onReplicate) return;
     if (sourceId === targetId) {
       alert('A loja de origem e destino não podem ser a mesma.');
       return;
     }
-    onReplicate(sourceId, targetId, replicationType);
+    // Sucesso só depois da gravação confirmada no servidor.
+    const ok = await onReplicate(sourceId, targetId, replicationType);
+    if (!ok) return;
     setShowSuccess(true);
     setTimeout(() => {
       setIsReplicateOpen(false);

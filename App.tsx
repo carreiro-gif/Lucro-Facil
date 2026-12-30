@@ -54,11 +54,12 @@ import {
   canLoadTenantStores
 } from './utils/subscriptionDates';
 import { db } from './firebase';
-import { collection, doc, getDocs, setDoc, deleteDoc } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, runTransaction, setDoc, deleteDoc } from 'firebase/firestore';
 import { AuthScreen } from './components/AuthScreen';
 import { LogOut, Users, Shield, ArrowLeftRight, Loader, Menu, AlertTriangle, ShieldCheck, Trash2 } from 'lucide-react';
 import { purgeAllSalesDataAndBrendiOrders } from './services/salesDataService';
 import { migrateStoresData, resolveComboCategories, sanitizeGlobalState } from './utils/stateSanitizer';
+import { buildReplicatedStoreData, replicatedSections } from './utils/storeIsolation';
 import {
   STORES_LIST_PATH,
   SalesImportSubTab,
@@ -536,6 +537,7 @@ const StoreRouteEntry: React.FC<StoreRouteEntryProps> = ({
       userId={userId}
       storeId={storeId}
       initialData={storeData}
+      accountStoreCount={stores.length}
       onStateChange={onStateChange}
     >
       <AppContent
@@ -1188,54 +1190,59 @@ const App: React.FC = () => {
     }
   };
 
-  const handleReplicate = async (sourceId: string, targetId: string, type: string) => {
-    if (!activeUserId) return;
-    const source = storesData[sourceId];
-    const target = storesData[targetId] || { ...EMPTY_STATE, storeInfo: stores.find(s => s.id === targetId)! };
-    
-    let newData = { ...target };
-
-    if (type === 'all') {
-       newData = { 
-         ...source, 
-         storeInfo: target.storeInfo 
-       };
-    } else {
-        switch (type) {
-            case 'ingredients': newData.ingredients = [...source.ingredients]; break;
-            case 'products': newData.products = [...source.products]; break;
-            case 'combos':
-              newData.combos = [...source.combos];
-              newData.comboCategories = resolveComboCategories({
-                stateCategories: source.comboCategories || newData.comboCategories,
-                combos: source.combos,
-              });
-              break;
-            case 'expenses': newData.expenses = [...source.expenses]; break;
-            case 'categories': 
-                newData.categories = [...source.categories];
-                newData.suppliers = [...source.suppliers];
-                break;
-            case 'cfi': newData.cfi = { ...source.cfi }; break;
-            case 'platform': newData.platformConfig = { ...source.platformConfig }; break;
-        }
-    }
-
+  const handleReplicate = async (sourceId: string, targetId: string, type: string): Promise<boolean> => {
+    if (!activeUserId || sourceId === targetId) return false;
     setDbLoading(true);
     try {
-      const docRef = doc(db, 'users', activeUserId, 'stores', targetId);
-      await setDoc(docRef, cleanUndefined({
-        ...newData,
-        userId: activeUserId,
-        updatedAt: new Date().toISOString()
-      }));
+      // 1) Nenhuma gravação antiga da loja de destino pode sobrescrever a
+      // replicação depois (causa da replicação perdida em 2026-12-30).
+      await saveQueueRef.current?.discardPendingAndWaitIdle(activeUserId, targetId);
 
-      setStoresData(prev => ({
-          ...prev,
-          [targetId]: newData
-      }));
+      const sourceRef = doc(db, 'users', activeUserId, 'stores', sourceId);
+      const targetRef = doc(db, 'users', activeUserId, 'stores', targetId);
+
+      // 2) Lê origem e destino frescos do servidor dentro de transação —
+      // nunca do estado local, que pode estar velho.
+      const newData = await runTransaction(db, async (tx) => {
+        const [sourceSnap, targetSnap] = await Promise.all([tx.get(sourceRef), tx.get(targetRef)]);
+        if (!sourceSnap.exists()) throw new Error('Loja de origem não encontrada no servidor.');
+        const source = sanitizeGlobalState(sourceSnap.data() as GlobalState);
+        const target = targetSnap.exists()
+          ? sanitizeGlobalState(targetSnap.data() as GlobalState)
+          : { ...EMPTY_STATE, storeInfo: stores.find(s => s.id === targetId)! };
+        const replicated = buildReplicatedStoreData(source, target, type);
+        tx.set(targetRef, cleanUndefined({
+          ...replicated,
+          userId: activeUserId,
+          updatedAt: new Date().toISOString()
+        }));
+        return replicated;
+      });
+
+      // 3) Confere no servidor que as seções replicadas persistiram.
+      const verifySnap = await getDoc(targetRef);
+      const persisted = verifySnap.exists() ? (verifySnap.data() as any) : null;
+      const sectionsOk = replicatedSections(type).every(
+        (section) => JSON.stringify(persisted?.[section] ?? null) === JSON.stringify((newData as any)[section] ?? null)
+      );
+      if (!sectionsOk) {
+        throw new Error('A replicação não persistiu no servidor. Nada foi dado como concluído.');
+      }
+
+      setStoresData(prev => {
+        const nextData = { ...prev, [targetId]: newData };
+        try {
+          localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(nextData));
+        } catch (storageErr) {
+          console.warn("LocalStorage caching sync warning:", storageErr);
+        }
+        return nextData;
+      });
+      return true;
     } catch (err) {
       console.error("Replication error: ", err);
+      alert('A replicação NÃO foi concluída: ' + ((err as Error)?.message || 'erro ao gravar no servidor.'));
+      return false;
     } finally {
       setDbLoading(false);
     }

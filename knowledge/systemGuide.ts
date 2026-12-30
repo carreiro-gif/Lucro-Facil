@@ -74,10 +74,16 @@ export const SYSTEM_GUIDE: GuideSection[] = [
           'Ao entrar, clique em "Acessar loja" na loja que quer abrir.',
           'Para trocar de loja, volte à seleção de lojas pelo menu.',
           'Para criar outra, use "Adicionar nova loja".',
-          'Confira sempre o nome da loja atual no topo do menu lateral antes de lançar números.'
+          'Confira sempre o nome da loja atual no topo do menu lateral antes de lançar números.',
+          'Para copiar uma aba de uma loja para outra (ex.: CFI & Taxas ou Despesas Fixas), na tela de lojas clique em "Replicar dados", escolha origem, destino e a aba, e confirme. A cópia substitui aquela aba no destino e só mostra sucesso depois de gravar e conferir no servidor.',
+          'Pedidos Brendi são isolados por loja: cada loja só enxerga os pedidos da Brendi ligada a ela em Integrações. Loja sem Brendi ligada não mostra pedido de outra loja, nunca.'
         ],
-        alerts: ['Lançou na loja errada? Troque de loja e confira: os dados são separados por loja.'],
-        keywords: 'loja lojas trocar selecionar adicionar multi unidade filial'
+        alerts: [
+          'Lançou na loja errada? Troque de loja e confira: os dados são separados por loja.',
+          'Replicar substitui a aba inteira no destino. Confira origem e destino antes de confirmar.',
+          'Se uma loja com Brendi parar de mostrar pedidos, abra Integrações dentro dela e salve de novo para religar a loja à Brendi.'
+        ],
+        keywords: 'loja lojas trocar selecionar adicionar multi unidade filial replicar copiar dados isolamento vazamento brendi'
       },
       {
         id: 'identidade-numeros-hover',
@@ -260,7 +266,7 @@ export const SYSTEM_GUIDE: GuideSection[] = [
         summary:
           'Com a Brendi conectada, cada pedido entra sozinho e o sistema cruza o item vendido com a ficha técnica para calcular CMV real, faturamento e lucro. Também dá para importar vendas por planilha ou lançamento manual.',
         steps: [
-          'Em Integrações, conecte a Brendi com os dados da sua loja e salve.',
+          'Em Integrações, conecte a Brendi com os dados da sua loja e salve. Salvar liga aquela Brendi à loja aberta: só ela enxerga esses pedidos, as outras lojas da conta não veem nada dela.',
           'Em Integrar Vendas, acompanhe os pedidos e processe o período que quiser.',
           'Item vendido sem correspondência: iguale o nome no Cardápio (renomear central) para o custo fechar.',
           'Sem integração, importe a planilha de vendas ou lance manualmente: o restante do sistema usa do mesmo jeito.',
