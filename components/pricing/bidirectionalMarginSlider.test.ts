@@ -231,7 +231,7 @@ test('5. Margem negativa (< 0%) preserva valor real e limita apenas visual do sl
   assert.equal(view.deltaStatus, 'loss');
 });
 
-test('6. Margem superior a 50% preserva valor real (slider em 50%) e bloqueia margem inviável (>= 100% - CFI)', () => {
+test('6. Margem superior a 50% preserva valor real (slider 0-100%) e bloqueia margem inviável (>= 100% - CFI)', () => {
   const product = makeProduct();
   const { simulation } = runDirectSaleSimulation({
     product,
@@ -256,9 +256,9 @@ test('6. Margem superior a 50% preserva valor real (slider em 50%) e bloqueia ma
     activeSource: 'margin',
   });
   assert.equal(viewOver50.desiredMarginPct, 55);
-  assert.equal(viewOver50.sliderVisualValue, 50);
-  assert.equal(clampSliderVisualMargin(55), 50);
-  assert.equal(viewOver50.isSliderOutOfVisualRange, true);
+  assert.equal(viewOver50.sliderVisualValue, 55);
+  assert.equal(clampSliderVisualMargin(55), 55);
+  assert.equal(viewOver50.isSliderOutOfVisualRange, false);
   assert.ok(Math.abs(viewOver50.obtainedMarginPct - 55) < 0.05);
 
   // 70% com CFI 30% = 100% -> matematicamente inviável, sem NaN/Infinity
@@ -513,7 +513,10 @@ test('12. Motor oficial + renderização UI com ContextualHelp, base explícita 
     })
   );
   assert.equal(ifoodControlsHtml.includes('bidirectional-margin-slider'), false);
+  // Meta % do marketplace só no ajuste avançado recolhido (details sem open)
+  assert.ok(ifoodControlsHtml.includes('advanced-profit-adjustment'));
   assert.ok(ifoodControlsHtml.includes('desired-profit-controls'));
+  assert.equal(ifoodControlsHtml.includes('<details open'), false);
 
   // Garante ausência estrita de termos proibidos nos novos arquivos
   const files = ['bidirectionalMarginCalc.ts', 'BidirectionalMarginSlider.tsx'];

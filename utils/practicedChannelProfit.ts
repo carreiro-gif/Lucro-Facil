@@ -17,6 +17,8 @@ export interface PracticedChannelProfit {
   channel: PracticedChannelKey;
   label: string;
   practicedPrice: number | null;
+  /** Preço sugerido p/ mesmo lucro R$ da venda direta (null = sem base/Hits). */
+  suggestedPrice: number | null;
   isConfigured: boolean;
   profitReais: number | null;
   profitPct: number | null;
@@ -117,9 +119,16 @@ export function buildPracticedChannelProfits(params: {
   ): PracticedChannelProfit => {
     const r = rates[ratesKey];
     const feesPct = r.feePct + r.onlinePaymentPct + r.anticipationPct;
+    // Sugerido mesmo lucro: (referência venda direta + entrega + cupom + campanha) / (1 − taxas).
+    // Hits tem mecânica própria (cupom/faixas): sugerido fica no consultor Hits.
+    const suggestedPrice =
+      channel !== 'ifoodHits' && storeReference > 0 && feesPct < 100
+        ? (storeReference + r.deliveryReais + r.couponReais + campaignReais) /
+          (1 - feesPct / 100)
+        : null;
     if (price === null) {
       return {
-        channel, label, practicedPrice: null, isConfigured: false,
+        channel, label, practicedPrice: null, suggestedPrice, isConfigured: false,
         profitReais: null, profitPct: null, netTransferReais: null,
         feesReais: 0, deliveryReais: r.deliveryReais, couponReais: r.couponReais,
         campaignReais, cfiReais: marketplaceCfi, cmvReais: cmv,
@@ -130,7 +139,7 @@ export function buildPracticedChannelProfits(params: {
     const net = price - feesReais - r.deliveryReais - r.couponReais - campaignReais;
     const profit = net - cmv - marketplaceCfi;
     return {
-      channel, label, practicedPrice: price, isConfigured: true,
+      channel, label, practicedPrice: price, suggestedPrice, isConfigured: true,
       profitReais: profit,
       profitPct: price > 0 ? (profit / price) * 100 : null,
       netTransferReais: net, feesReais,
@@ -149,6 +158,10 @@ export function buildPracticedChannelProfits(params: {
     loja: {
       channel: 'loja', label: 'Venda Direta',
       practicedPrice: storePracticed,
+      suggestedPrice:
+        params.storeSuggestedPrice && params.storeSuggestedPrice > 0
+          ? params.storeSuggestedPrice
+          : null,
       isConfigured: storePracticed !== null,
       profitReais: lojaProfit,
       profitPct:

@@ -98,6 +98,11 @@ export const PracticedProfitPanel: React.FC<{
                 <span className="block text-xs text-slate-500 tabular-nums">
                   Praticado {formatMoney(p.practicedPrice)}
                 </span>
+                {p.suggestedPrice !== null && (
+                  <span className="block text-xs font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
+                    Sugerido mesmo lucro {formatMoney(p.suggestedPrice)}
+                  </span>
+                )}
                 <span
                   className={`block text-lg font-black tabular-nums ${
                     negative ? 'text-red-600' : 'text-emerald-700 dark:text-emerald-400'
@@ -117,16 +122,24 @@ export const PracticedProfitPanel: React.FC<{
                 </span>
               </>
             ) : (
-              <span className="block text-sm font-semibold text-slate-400">Sem preço praticado</span>
+              <>
+                <span className="block text-sm font-semibold text-slate-400">Sem preço praticado</span>
+                {p.suggestedPrice !== null && (
+                  <span className="block text-xs font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
+                    Sugerido mesmo lucro {formatMoney(p.suggestedPrice)}
+                  </span>
+                )}
+              </>
             )}
           </div>
         );
       })}
     </div>
     <p className="text-[11px] text-emerald-900/70 dark:text-emerald-200/70">
-      Conta: preço praticado − taxas do canal − entrega − cupom − Campanha Inteligente (só nos itens
-      marcados SIM) − CMV − CFI. É o mesmo preço praticado do Cardápio e da Precificação: mudou em
-      um lugar, muda em todos.
+      A venda direta manda: você define o lucro nela (barra de % só na venda direta) e o sugerido de
+      cada marketplace é o preço para ganhar o mesmo lucro em R$, já com taxas, entrega, cupom e
+      Campanha Inteligente (só nos itens marcados SIM). Lucro real: praticado − taxas − entrega −
+      cupom − campanha − CMV − CFI. É o mesmo preço praticado do Cardápio e da Precificação.
     </p>
   </section>
 );

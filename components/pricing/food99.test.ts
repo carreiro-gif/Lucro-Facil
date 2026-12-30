@@ -680,8 +680,9 @@ test('10. Regressão: Venda direta, iFood, iFood Hits e Keeta permanecem 100% is
     makePdfBenchmarkFixtures();
 
   const expectedStorePrice = calculateStorePrice(cmv, totalCfiCost, product.pricing.profitMargin);
+  // Sugerido marketplace deriva da venda direta mestra (praticado, se houver)
   const expectedIfoodPrice = calculateMarketplacePrice(
-    expectedStorePrice,
+    snapshot.activeReferencePrice,
     17.1,
     platformConfig.ifood.delivery,
     0,

@@ -535,7 +535,8 @@ export function computeComboPricingSnapshot(
     platformConfig
   );
 
-  // Preços sugeridos puros (sempre sobre storePrice sugerido, igual aos produtos)
+  // Sugeridos marketplace derivam da venda direta mestra (praticado, ou
+  // sugerido direto sem praticado), igual aos produtos: mesmo lucro em R$.
   const suggestedMarketplacePrices = {
     ifood: baseSnapshot.ifood.price,
     ifoodCi: baseSnapshot.ifood.ciPrice,
@@ -547,8 +548,7 @@ export function computeComboPricingSnapshot(
   // o cálculo de PV Marketplace usa o preço praticado da loja como base.
   const practicedPrice =
     combo.fixedPriceStore && combo.fixedPriceStore > 0 ? combo.fixedPriceStore : 0;
-  const marketplaceBasePrice =
-    isLegacy && practicedPrice > 0 ? practicedPrice : baseSnapshot.storePrice;
+  const marketplaceBasePrice = baseSnapshot.activeReferencePrice;
 
   if (isLegacy && practicedPrice > 0) {
     const ifoodPrice = calculateMarketplacePrice(

@@ -30,6 +30,7 @@ import {
 } from './ifoodHitsCalc';
 import { SyncedNumberInput } from './SyncedNumberInput';
 import { ContextualHelp } from './ContextualHelp';
+import { AdvancedProfitAdjustment } from './MarketplaceSameProfitCard';
 
 interface IfoodHitsConsultantPanelProps {
   snapshot: ProductPricingSnapshot;
@@ -451,7 +452,9 @@ export const IfoodHitsConsultantPanel: React.FC<IfoodHitsConsultantPanelProps> =
           )}
       </div>
 
-      {/* 2. OPÇÕES DE LUCRATIVIDADE + PREÇO MANUAL */}
+      {/* 2. AJUSTE AVANÇADO OPCIONAL: padrão Hits é mesmo lucro da venda direta;
+          preço recomendado e lucro já aparecem no topo deste consultor. */}
+      <AdvancedProfitAdjustment channelLabel="iFood Hits">
       <div
         data-testid="hits-profit-goal-controls"
         className="space-y-4 pt-4 border-t border-slate-100 dark:border-slate-800"
@@ -752,6 +755,8 @@ export const IfoodHitsConsultantPanel: React.FC<IfoodHitsConsultantPanelProps> =
           </div>
         </div>
       </div>
+
+      </AdvancedProfitAdjustment>
 
       {/* 3. CONSULTOR DE ENTREGA */}
       <div

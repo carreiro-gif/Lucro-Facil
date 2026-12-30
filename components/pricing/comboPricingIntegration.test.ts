@@ -330,7 +330,9 @@ test('1 e 2. Combo nos canais Venda Direta e iFood Convencional delegando ao mot
   assert.equal(ifoodSim.channel, 'ifood');
   assert.equal(ifoodSim.promoType, 'none');
   assert.ok(Math.abs(ifoodSim.totalMarketplaceFeesPct - 17.1) < 0.001);
-  assert.ok(Math.abs(ifoodSim.profitReais - lojaSim.profitReais) < 0.25);
+  // Marketplace deriva da venda direta mestra: mesmo lucro do praticado direto
+  // (fixedPriceStore 42), não do sugerido direto da simulação da loja.
+  assert.ok(Math.abs(ifoodSim.profitReais - context.snapshot.practicedProfitReais) < 0.25);
 });
 
 test('3. Combo no iFood Hits respeita faixas descontínuas sem suavização', () => {
@@ -970,7 +972,10 @@ test('20. Não regressão de produtos, smoke SSR da interface integrada e zero t
   assert.ok(workspaceHtml.includes('Combo Clássico'));
   assert.ok(workspaceHtml.includes('iFood Hits'));
   assert.ok(workspaceHtml.includes('Estratégia Combo Turbinado'));
-  assert.ok(workspaceHtml.includes('Controle bidirecional de preço e margem'));
+  // Sem barra de % no marketplace: mesmo lucro da venda direta + avançado recolhido
+  assert.equal(workspaceHtml.includes('Controle bidirecional de preço e margem'), false);
+  assert.ok(workspaceHtml.includes('marketplace-same-profit-card'));
+  assert.ok(workspaceHtml.includes('advanced-profit-adjustment'));
 
   const ctx = buildComboSimulationContext({
     combo,

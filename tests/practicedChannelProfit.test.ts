@@ -57,3 +57,47 @@ test('cards da Precificação mostram praticado do canal, não sugerido nem prat
   assert.match(src, /Praticado \{CHANNEL_THEMES\[activeChannel\]\.label\}/);
   assert.doesNotMatch(src, /snapshot\.practicedPrice > 0 \? 'Praticado' : 'Meta'/);
 });
+
+test('sugerido marketplace deriva da venda direta mestra: mesmo lucro em R$', () => {
+  const base = {
+    cmv: 6, totalCfiCostPct: 28.5, storeSuggestedPrice: 20, rates,
+    practicedPrices: resolveProductPracticedPrices(item(true) as any),
+  };
+  const yes = buildPracticedChannelProfits({ ...base, smartCampaign: 'yes' });
+  const no = buildPracticedChannelProfits({ ...base, smartCampaign: 'no' });
+  // Praticado direto 14,90 manda (não o sugerido 20): (14,90+4 entrega+5 campanha)/0,83
+  assert.ok(Math.abs(yes.ifood.suggestedPrice! - (14.9 + 4 + 5) / 0.83) < 1e-9);
+  assert.ok(Math.abs(no.ifood.suggestedPrice! - (14.9 + 4) / 0.83) < 1e-9);
+  // Vendendo pelo sugerido, lucro iFood = lucro da venda direta praticada
+  const profitAtSuggested =
+    yes.ifood.suggestedPrice! * 0.83 - 4 - 5 - 6 - 14.9 * 0.285;
+  assert.ok(Math.abs(profitAtSuggested - yes.loja.profitReais!) < 1e-9);
+  assert.equal(yes.loja.suggestedPrice, 20);
+  assert.equal(yes.ifoodHits.suggestedPrice, null);
+});
+
+test('marketplace sem barra de %: slider só na venda direta, metas no avançado recolhido', () => {
+  const read = (p: string) =>
+    readFileSync(new URL(p, import.meta.url), 'utf8');
+  const product = read('../components/pricing/ProductPricingView.tsx');
+  const combo = read('../components/pricing/ComboSimulatorModal.tsx');
+  const controls = read('../components/pricing/ChannelSimulatorControls.tsx');
+  assert.doesNotMatch(product, /BidirectionalMarginSlider/);
+  assert.doesNotMatch(combo, /BidirectionalMarginSlider/);
+  assert.match(product, /MarketplaceSameProfitCard/);
+  assert.match(combo, /MarketplaceSameProfitCard/);
+  // Barra continua existindo, só no canal loja
+  assert.match(controls, /channel === 'loja' \? \(\s*<BidirectionalMarginSlider/);
+  for (const p of [
+    '../components/pricing/ChannelSimulatorControls.tsx',
+    '../components/pricing/IfoodHitsConsultantPanel.tsx',
+    '../components/pricing/Food99ConsultantPanel.tsx',
+    '../components/pricing/KeetaConsultantPanel.tsx',
+  ]) {
+    assert.match(read(p), /AdvancedProfitAdjustment/, p);
+  }
+  const guide = read('../knowledge/systemGuide.ts');
+  assert.match(guide, /Barra de lucro só na venda direta/);
+  assert.match(guide, /Marketplace não tem barra de %/);
+  assert.match(guide, /Ajuste avançado opcional/);
+});

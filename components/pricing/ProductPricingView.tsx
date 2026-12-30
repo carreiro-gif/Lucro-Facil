@@ -46,8 +46,7 @@ import {
 import { CHANNEL_THEMES, ChannelTheme } from './channelTheme';
 import { SyncedNumberInput } from './SyncedNumberInput';
 import { ChannelSimulatorControls } from './ChannelSimulatorControls';
-import { BidirectionalMarginSlider } from './BidirectionalMarginSlider';
-import { MarginBasis } from './bidirectionalMarginCalc';
+import { MarketplaceSameProfitCard } from './MarketplaceSameProfitCard';
 import { ChannelResultPanel, MainIndicatorsPanel } from './ChannelResultPanel';
 import { FinancialSummaryExtract } from './FinancialSummaryExtract';
 import { ContextualHelp } from './ContextualHelp';
@@ -318,31 +317,6 @@ export const ProductPricingView: React.FC<ProductPricingViewProps> = ({
       delete nextMap[activeSimKey];
       return nextMap;
     });
-  };
-
-  const activeMarketplaceMarginBasis: MarginBasis =
-    activeChannel === 'food99' &&
-    activeSimOptions?.food99ProfitPctBasis === 'on_net_transfer'
-      ? 'net_transfer'
-      : activeChannel === 'keeta' &&
-        activeSimOptions?.keetaProfitPctBasis === 'on_net_transfer'
-      ? 'net_transfer'
-      : 'sale_price';
-
-  const handleChangeMarketplaceMarginBasis = (nextBasis: MarginBasis) => {
-    if (activeChannel === 'food99') {
-      updateActiveSimOptions((prev) => ({
-        ...prev,
-        food99ProfitPctBasis:
-          nextBasis === 'net_transfer' ? 'on_net_transfer' : 'on_price',
-      }));
-    } else if (activeChannel === 'keeta') {
-      updateActiveSimOptions((prev) => ({
-        ...prev,
-        keetaProfitPctBasis:
-          nextBasis === 'net_transfer' ? 'on_net_transfer' : 'on_price',
-      }));
-    }
   };
 
   const activeSimulation = useMemo(() => {
@@ -833,37 +807,36 @@ export const ProductPricingView: React.FC<ProductPricingViewProps> = ({
           onOpenGlobalConfig={onOpenGlobalConfig}
         />
 
-        {/* BARRA DE LUCRO: arrastar mostra preço sugerido, lucro R$ e % em tempo real.
-            Só simula; salvar exige clicar em aplicar no próprio controle. */}
+        {/* Marketplace sem barra de %: venda direta mestra, mesmo lucro em R$. */}
         {activeChannel !== 'loja' && (
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6">
-            <BidirectionalMarginSlider
-              channel={activeChannel}
-              productId={product.id}
-              simulation={activeSimulation}
-              theme={theme}
-              targetMarginPct={snapshot.profitMargin}
-              hasCustomSimulatedPrice={activeSimOptions.simulatedProductPrice !== null}
-              marginBasis={activeMarketplaceMarginBasis}
-              savedChannelPrice={
-                product.pricing?.[activeChannel]?.practicedPrice
-              }
-              supportsNetTransferBasis={
-                activeChannel === 'food99' || activeChannel === 'keeta'
-              }
-              helpIdPrefix={`product-${activeChannel}`}
-              onMarginBasisChange={handleChangeMarketplaceMarginBasis}
-              onChangeSimulatedPrice={(nextPrice) =>
-                updateActiveSimOptions((prev) => ({
-                  ...prev,
-                  simulatedProductPrice: nextPrice,
-                }))
-              }
-              onSaveChannelPrice={(price) =>
-                onUpdatePricing(product.id, `${activeChannel}.practicedPrice`, price)
-              }
-            />
-          </div>
+          <MarketplaceSameProfitCard
+            channelLabel={
+              activeChannel === 'ifood' && activeSimOptions.promoType === 'ifood_hits'
+                ? 'iFood Hits'
+                : theme.label
+            }
+            practicedPrice={
+              activeChannel === 'ifood' && activeSimOptions.promoType === 'ifood_hits'
+                ? profits.ifoodHits.practicedPrice
+                : profits[activeChannel].practicedPrice
+            }
+            suggestedPrice={
+              activeChannel === 'ifood' && activeSimOptions.promoType === 'ifood_hits'
+                ? activeSimulation.productPrice
+                : profits[activeChannel].suggestedPrice
+            }
+            profitReais={
+              activeChannel === 'ifood' && activeSimOptions.promoType === 'ifood_hits'
+                ? activeSimulation.profitReais
+                : profits[activeChannel].profitReais
+            }
+            onUseSuggestedAsPracticed={
+              activeChannel === 'ifood' && activeSimOptions.promoType === 'ifood_hits'
+                ? undefined
+                : (price) =>
+                    onUpdatePricing(product.id, `${activeChannel}.practicedPrice`, price)
+            }
+          />
         )}
 
         {/* Parâmetros oficiais salvos (recolhível, sincronizado com a Tabela) */}

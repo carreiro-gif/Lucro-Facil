@@ -35,6 +35,7 @@ import {
 } from './keetaCalc';
 import { SyncedNumberInput } from './SyncedNumberInput';
 import { ContextualHelp } from './ContextualHelp';
+import { AdvancedProfitAdjustment } from './MarketplaceSameProfitCard';
 
 interface KeetaConsultantPanelProps {
   snapshot: ProductPricingSnapshot;
@@ -1635,7 +1636,8 @@ export const KeetaConsultantPanel: React.FC<KeetaConsultantPanelProps> = ({
         )}
       </section>
 
-      {/* 5. METAS DE LUCRO (R$ E %) */}
+      {/* 5. AJUSTE AVANÇADO OPCIONAL: padrão é mesmo lucro da venda direta. */}
+      <AdvancedProfitAdjustment channelLabel="Keeta">
       <section
         data-testid="keeta-profit-goals"
         className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-3"
@@ -1798,6 +1800,7 @@ export const KeetaConsultantPanel: React.FC<KeetaConsultantPanelProps> = ({
           </div>
         </div>
       </section>
+      </AdvancedProfitAdjustment>
     </div>
   );
 };

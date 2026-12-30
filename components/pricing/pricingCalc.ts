@@ -239,8 +239,10 @@ export function computeProductPricingSnapshot(
   const ifoodCoupon = pricing.ifood?.coupon ?? 0;
   const ciVal = pricing.ifood?.ciValue ?? platformConfig.ifood.ciValue;
   const ifoodFeesPct = ifoodFee + ifoodOnline + ifoodAntic;
-  const ifoodPrice = calculateMarketplacePrice(storePrice, ifoodFeesPct, ifoodDel, 0, ifoodCoupon);
-  const ifoodCIPrice = calculateMarketplacePrice(storePrice, ifoodFeesPct, ifoodDel, ciVal, ifoodCoupon);
+  // Venda direta é a mestra: sugerido marketplace deriva do praticado direto
+  // (ou do sugerido direto, sem praticado) para entregar o mesmo lucro em R$.
+  const ifoodPrice = calculateMarketplacePrice(activeReferencePrice, ifoodFeesPct, ifoodDel, 0, ifoodCoupon);
+  const ifoodCIPrice = calculateMarketplacePrice(activeReferencePrice, ifoodFeesPct, ifoodDel, ciVal, ifoodCoupon);
 
   // 99Food
   const food99Fee = pricing.food99?.fee ?? platformConfig.food99.fee;
@@ -249,7 +251,7 @@ export function computeProductPricingSnapshot(
   const food99Antic = pricing.food99?.anticipation ?? platformConfig.food99.anticipation;
   const food99Coupon = pricing.food99?.coupon ?? 0;
   const food99FeesPct = food99Fee + food99Online + food99Antic;
-  const food99Price = calculateMarketplacePrice(storePrice, food99FeesPct, food99Del, 0, food99Coupon);
+  const food99Price = calculateMarketplacePrice(activeReferencePrice, food99FeesPct, food99Del, 0, food99Coupon);
 
   // Keeta
   const keetaFee = pricing.keeta?.fee ?? platformConfig.keeta.fee;
@@ -258,7 +260,7 @@ export function computeProductPricingSnapshot(
   const keetaAntic = pricing.keeta?.anticipation ?? platformConfig.keeta.anticipation;
   const keetaCoupon = pricing.keeta?.coupon ?? 0;
   const keetaFeesPct = keetaFee + keetaOnline + keetaAntic;
-  const keetaPrice = calculateMarketplacePrice(storePrice, keetaFeesPct, keetaDel, 0, keetaCoupon);
+  const keetaPrice = calculateMarketplacePrice(activeReferencePrice, keetaFeesPct, keetaDel, 0, keetaCoupon);
 
   const lojaExtrato: ChannelExtrato = {
     channelKey: 'loja',
@@ -318,10 +320,10 @@ export function computeProductPricingSnapshot(
         deliveryReais: ifoodDel,
         couponReais: ifoodCoupon,
         ciReais: 0,
-        storePrice,
+        storePrice: activeReferencePrice,
         cmv,
         totalCfiCost,
-        profitMargin,
+        profitMargin: practicedPrice > 0 ? practicedProfitPct : profitMargin,
       }),
       extratoCi: buildMarketplaceExtrato({
         channelKey: 'ifood',
@@ -333,10 +335,10 @@ export function computeProductPricingSnapshot(
         deliveryReais: ifoodDel,
         couponReais: ifoodCoupon,
         ciReais: ciVal,
-        storePrice,
+        storePrice: activeReferencePrice,
         cmv,
         totalCfiCost,
-        profitMargin,
+        profitMargin: practicedPrice > 0 ? practicedProfitPct : profitMargin,
       }),
     },
     food99: {
@@ -357,10 +359,10 @@ export function computeProductPricingSnapshot(
         deliveryReais: food99Del,
         couponReais: food99Coupon,
         ciReais: 0,
-        storePrice,
+        storePrice: activeReferencePrice,
         cmv,
         totalCfiCost,
-        profitMargin,
+        profitMargin: practicedPrice > 0 ? practicedProfitPct : profitMargin,
       }),
     },
     keeta: {
@@ -381,10 +383,10 @@ export function computeProductPricingSnapshot(
         deliveryReais: keetaDel,
         couponReais: keetaCoupon,
         ciReais: 0,
-        storePrice,
+        storePrice: activeReferencePrice,
         cmv,
         totalCfiCost,
-        profitMargin,
+        profitMargin: practicedPrice > 0 ? practicedProfitPct : profitMargin,
       }),
     },
   };

@@ -36,8 +36,7 @@ import {
 import { MainIndicatorsPanel, ChannelResultPanel } from './ChannelResultPanel';
 import { ChannelSimulatorControls } from './ChannelSimulatorControls';
 import { FinancialSummaryExtract } from './FinancialSummaryExtract';
-import { BidirectionalMarginSlider } from './BidirectionalMarginSlider';
-import { MarginBasis } from './bidirectionalMarginCalc';
+import { MarketplaceSameProfitCard } from './MarketplaceSameProfitCard';
 import { ContextualHelp } from './ContextualHelp';
 import {
   ComboFreeChoiceScenario,
@@ -283,33 +282,6 @@ export const ComboSimulatorWorkspace: React.FC<ComboSimulatorWorkspaceProps> = (
       packagingDeductionMode: migrated.packagingDeductionMode,
     });
     showNotice('Combo sincronizado explicitamente com as taxas globais atuais.');
-  };
-
-  const activeMarketplaceMarginBasis: MarginBasis =
-    activeChannel === 'food99' &&
-    activeOptions.food99ProfitPctBasis === 'on_net_transfer'
-      ? 'net_transfer'
-      : activeChannel === 'keeta' &&
-        activeOptions.keetaProfitPctBasis === 'on_net_transfer'
-      ? 'net_transfer'
-      : 'sale_price';
-
-  const handleChangeMarketplaceMarginBasis = (nextBasis: MarginBasis) => {
-    if (activeChannel === 'food99') {
-      handleUpdateActiveOptions((prev) => ({
-        ...prev,
-        food99ProfitPctBasis:
-          nextBasis === 'net_transfer' ? 'on_net_transfer' : 'on_price',
-      }));
-      return;
-    }
-    if (activeChannel === 'keeta') {
-      handleUpdateActiveOptions((prev) => ({
-        ...prev,
-        keetaProfitPctBasis:
-          nextBasis === 'net_transfer' ? 'on_net_transfer' : 'on_price',
-      }));
-    }
   };
 
   const comboTypeLabel =
@@ -766,34 +738,27 @@ export const ComboSimulatorWorkspace: React.FC<ComboSimulatorWorkspaceProps> = (
           }
         />
 
-        {/* CONTROLE BIDIRECIONAL INTEGRADO TAMBÉM NOS CANAIS DE MARKETPLACE */}
+        {/* Marketplace sem barra de %: venda direta mestra, mesmo lucro em R$. */}
         {activeChannel !== 'loja' && (
-          <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6">
-            <BidirectionalMarginSlider
-              channel={activeChannel}
-              productId={combo.id}
-              simulation={activeSimulation}
-              theme={theme}
-              targetMarginPct={context.snapshot.profitMargin}
-              hasCustomSimulatedPrice={activeOptions.simulatedProductPrice !== null}
-              marginBasis={activeMarketplaceMarginBasis}
-              savedChannelPrice={context.practicedPrices[activeChannel]}
-              supportsNetTransferBasis={
-                activeChannel === 'food99' || activeChannel === 'keeta'
-              }
-              helpIdPrefix={`combo-${activeChannel}`}
-              onMarginBasisChange={handleChangeMarketplaceMarginBasis}
-              onChangeSimulatedPrice={(nextPrice) =>
-                handleUpdateActiveOptions((prev) => ({
-                  ...prev,
-                  simulatedProductPrice: nextPrice,
-                }))
-              }
-              onSaveChannelPrice={(price) =>
-                handleSaveChannelPrice(activeChannel, price)
-              }
-            />
-          </div>
+          <MarketplaceSameProfitCard
+            channelLabel={isHitsActive ? 'iFood Hits' : theme.label}
+            practicedPrice={
+              !isHitsActive && context.practicedPrices[activeChannel] > 0
+                ? context.practicedPrices[activeChannel]
+                : null
+            }
+            suggestedPrice={
+              isHitsActive
+                ? activeSimulation.productPrice
+                : context.snapshot[activeChannel].price
+            }
+            profitReais={isHitsActive ? activeSimulation.profitReais : undefined}
+            onUseSuggestedAsPracticed={
+              isHitsActive
+                ? undefined
+                : (price) => handleSaveChannelPrice(activeChannel, price)
+            }
+          />
         )}
 
         {/* RESULTADO FINANCEIRO CONSOLIDADO */}

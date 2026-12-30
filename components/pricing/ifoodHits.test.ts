@@ -1297,7 +1297,7 @@ test('14. Preservação integral do motor oficial e política de subsídio apena
   assert.equal(snapshot.storePrice, calculateStorePrice(cmv, totalCfiCost, 20));
   assert.equal(
     snapshot.ifood.price,
-    calculateMarketplacePrice(snapshot.storePrice, 17.1, platformConfig.ifood.delivery, 0, 0)
+    calculateMarketplacePrice(snapshot.activeReferencePrice, 17.1, platformConfig.ifood.delivery, 0, 0)
   );
 });
 

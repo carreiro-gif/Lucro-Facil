@@ -33,6 +33,7 @@ import { Food99ConsultantPanel } from './Food99ConsultantPanel';
 import { KeetaConsultantPanel } from './KeetaConsultantPanel';
 import { ContextualHelp } from './ContextualHelp';
 import { BidirectionalMarginSlider } from './BidirectionalMarginSlider';
+import { AdvancedProfitAdjustment } from './MarketplaceSameProfitCard';
 
 interface ChannelSimulatorControlsProps {
   channel: PricingChannelKey;
@@ -1145,8 +1146,10 @@ export const ChannelSimulatorControls: React.FC<ChannelSimulatorControlsProps> =
         )}
       </div>
 
-      {/* 5. SIMULAÇÃO POR LUCRO DESEJADO (R$ E % — CANAIS CONVENCIONAIS EXCETO LOJA COM SLIDER BIDIRECIONAL) */}
+      {/* 5. AJUSTE AVANÇADO OPCIONAL: lucro diferente da venda direta.
+          Padrão do marketplace é derivar o mesmo lucro da venda direta mestra. */}
       {!isHitsActive && channel !== 'loja' && (
+      <AdvancedProfitAdjustment channelLabel={theme.label}>
       <div
         data-testid="desired-profit-controls"
         className="space-y-3 pt-4 border-t border-slate-100 dark:border-slate-800"
@@ -1270,6 +1273,7 @@ export const ChannelSimulatorControls: React.FC<ChannelSimulatorControlsProps> =
           </div>
         </div>
       </div>
+      </AdvancedProfitAdjustment>
       )}
     </section>
   );

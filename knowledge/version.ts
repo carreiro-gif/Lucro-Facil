@@ -23,12 +23,12 @@ export interface KnowledgeBaseVersion {
 }
 
 export const KNOWLEDGE_BASE_VERSION: KnowledgeBaseVersion = {
-  version: '2.0.0',
+  version: '2.1.0',
   systemName: 'Cardápio Blindado',
   createdAt: '2026-11-13',
-  lastReviewedAt: '2026-12-23',
+  lastReviewedAt: '2026-12-30',
   validationStatus: 'VALIDADA_CONTRA_CODIGO_PENDENTE_CONEXAO',
-  verifiedAgainstCodebase: 'Base única knowledge/systemGuide.ts ligada ao Xande (FloatingChat) e à tela de Ajuda em 2026-12-23, refletindo o sistema atual',
+  verifiedAgainstCodebase: 'Base única knowledge/systemGuide.ts ligada ao Xande (FloatingChat) e à tela de Ajuda atualizada em 2026-12-30, refletindo o sistema atual',
   trialPolicy: {
     officialTrialDays: 14,
     sources: [
@@ -57,6 +57,12 @@ export const KNOWLEDGE_BASE_VERSION: KnowledgeBaseVersion = {
       'As ocorrências de "15 dias" em pages/SmartSimulator.tsx (linhas 569 e 648) e pages/Help.tsx (linha 732) referem-se exclusivamente ao prazo sugerido para monitorar resultados da Campanha Inteligente do iFood, e NÃO ao período de teste gratuito (trial) do Cardápio Blindado.'
   },
   changelog: [
+    {
+      version: '2.1.0',
+      date: '2026-12-30',
+      summary:
+        'Precificação: preço praticado igual no Cardápio e na Precificação, lucro no preço praticado por canal, selo de Campanha Inteligente por item e barra de lucro só na venda direta (mestra), com marketplaces derivando o mesmo lucro e ajuste avançado opcional. Base do Xande/Ajuda atualizada na mesma entrega.'
+    },
     {
       version: '2.0.0',
       date: '2026-12-23',

@@ -754,7 +754,12 @@ export function computeChannelSimulation(params: {
       ? snapshot.ifood.price
       : snapshot.keeta.price;
 
-  const baseRequiredStoreRevenue = calculateStorePrice(cmvReais, totalCfiCostPct, targetMarginPct);
+  // Marketplace deriva da venda direta mestra: praticado direto (ou sugerido
+  // direto sem praticado) = mesmo lucro em R$. Loja segue pela meta %.
+  const baseRequiredStoreRevenue =
+    channel === 'loja'
+      ? calculateStorePrice(cmvReais, totalCfiCostPct, targetMarginPct)
+      : snapshot.activeReferencePrice;
   const netFreightImpact = deliveryCostPaidToCourier + freightFeesReais - freightChargedToCustomer;
 
   const requiredPriceForConfiguredMargin =

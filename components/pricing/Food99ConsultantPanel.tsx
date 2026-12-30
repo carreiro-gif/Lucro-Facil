@@ -42,6 +42,7 @@ import {
 } from './food99Calc';
 import { SyncedNumberInput } from './SyncedNumberInput';
 import { ContextualHelp } from './ContextualHelp';
+import { AdvancedProfitAdjustment } from './MarketplaceSameProfitCard';
 
 interface Food99ConsultantPanelProps {
   snapshot: ProductPricingSnapshot;
@@ -1587,7 +1588,8 @@ export const Food99ConsultantPanel: React.FC<Food99ConsultantPanelProps> = ({
         )}
       </div>
 
-      {/* 5. METAS DE LUCRO (R$ E %) */}
+      {/* 5. AJUSTE AVANÇADO OPCIONAL: padrão é mesmo lucro da venda direta. */}
+      <AdvancedProfitAdjustment channelLabel="99Food">
       <div
         data-testid="desired-profit-controls"
         className="space-y-3 pt-4 border-t border-slate-100 dark:border-slate-800"
@@ -1748,6 +1750,7 @@ export const Food99ConsultantPanel: React.FC<Food99ConsultantPanelProps> = ({
           </div>
         </div>
       </div>
+      </AdvancedProfitAdjustment>
     </section>
   );
 };
