@@ -13,6 +13,9 @@ export const MarketplaceSameProfitCard: React.FC<{
   profitReais?: number | null;
   onUseSuggestedAsPracticed?: (price: number) => void;
 }> = ({ channelLabel, practicedPrice, suggestedPrice, profitReais, onUseSuggestedAsPracticed }) => {
+  const [manual, setManual] = React.useState('');
+  const manualPrice = Number(manual.replace(',', '.'));
+  const canSaveManual = onUseSuggestedAsPracticed && manualPrice > 0;
   const canUseSuggested =
     suggestedPrice !== null &&
     suggestedPrice > 0 &&
@@ -64,6 +67,13 @@ export const MarketplaceSameProfitCard: React.FC<{
             {profitReais !== null && profitReais !== undefined ? formatMoney(profitReais) : '—'}
           </strong>
         </div>
+      </div>
+      <div className="flex flex-wrap items-end gap-2">
+        <label className="text-xs font-bold text-slate-600 dark:text-slate-300">
+          Preço praticado manual no {channelLabel} (R$)
+          <input data-testid="manual-practiced-price" inputMode="decimal" value={manual} onChange={e=>setManual(e.target.value)} placeholder="Ex.: 22,90" className="mt-1 block w-36 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm" />
+        </label>
+        <button type="button" disabled={!canSaveManual} title="Salvar o valor digitado como preço praticado oficial deste canal" onClick={()=>canSaveManual && onUseSuggestedAsPracticed(Number(manualPrice.toFixed(2)))} className="px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold disabled:opacity-40">Salvar praticado manual</button>
       </div>
       {canUseSuggested && (
         <button

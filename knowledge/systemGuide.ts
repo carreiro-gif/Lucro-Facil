@@ -502,3 +502,5 @@ export function buildXandeSystemInstruction(): string {
     buildSystemGuideText()
   ].join('\n');
 }
+
+// 2026-12-30: praticado manual marketplace — no cartão Mesmo lucro, digite o valor real do canal e clique Salvar praticado manual; salva só naquele canal.

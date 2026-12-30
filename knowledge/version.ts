@@ -23,7 +23,7 @@ export interface KnowledgeBaseVersion {
 }
 
 export const KNOWLEDGE_BASE_VERSION: KnowledgeBaseVersion = {
-  version: '2.2.1',
+  version: '2.2.2',
   systemName: 'Cardápio Blindado',
   createdAt: '2026-11-13',
   lastReviewedAt: '2026-12-30',
