@@ -206,7 +206,9 @@ export const SYSTEM_GUIDE: GuideSection[] = [
           'Barra de lucro: dentro do produto, em qualquer canal (loja, iFood, 99Food e Keeta), arraste a bolinha grande da barra colorida de 0% a 100% (vermelho = pouco lucro, verde = muito lucro; está escrito Arraste para ajustar seu lucro com a % bem grande em cima) e veja em tempo real o preço sugerido, o lucro em R$ e o lucro %. Também dá para digitar a % no campo ao lado. Lucro perto de 100% sobre o preço é o limite matemático: como CFI e taxas também saem do preço, o sistema avisa se a margem pedida for inviável e qual é o máximo possível. Arrastar só simula: nada é salvo até você clicar em aplicar/salvar o preço.',
           'Compare os canais: loja, iFood, 99Food e Keeta, cada um com suas taxas.',
           'Se rodar cupom do seu bolso, informe o valor do cupom para o preço compensar.',
-          'Salve o preço praticado e confira depois no Lucro Atual.'
+          'Salve o preço praticado e confira depois no Lucro Atual.',
+          'Lucro no preço praticado: no Cardápio e na Precificação (produto, combo e tabela) cada canal mostra em destaque o preço praticado salvo e o lucro que sobra vendendo por ele (praticado − taxas − entrega − cupom − campanha − CMV − CFI). É o mesmo preço nos dois lugares: mudou em um, muda em todos. Preço sugerido é outra coisa e aparece separado.',
+          'Campanha Inteligente por item: cada produto/combo tem selo SIM, NÃO ou não definida no Cardápio e na Precificação. Toque em Colocar/Tirar da campanha para marcar igual ao Portal do iFood; o lucro praticado do iFood já desconta o valor da campanha só nos itens marcados SIM.'
         ],
         example: 'Exemplo: custo de R$ 15,00, CFI 30% e lucro 15% = preço sugerido de R$ 27,27 na loja. Vender a R$ 24,90 deixa abaixo do sugerido.',
         alerts: [

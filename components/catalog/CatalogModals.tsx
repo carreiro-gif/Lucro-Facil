@@ -48,6 +48,13 @@ import {
   resolveCompositionModeLabel,
   resolveProductStatusDisplay,
 } from './catalogCentralModel';
+import { useApp } from '../../context/AppContext';
+import { PracticedProfitPanel } from '../PracticedProfitPanel';
+import {
+  buildPracticedChannelProfits,
+  resolvePracticedChannelRates,
+  resolveSmartCampaignStatus,
+} from '../../utils/practicedChannelProfit';
 
 const getCompatibleRecipeUnits = (baseUnit: MeasureUnit): MeasureUnit[] => {
   if (baseUnit === MeasureUnit.KG || baseUnit === MeasureUnit.G) {
@@ -1163,6 +1170,7 @@ export const CatalogDetailsModal: React.FC<CatalogDetailsModalProps> = ({
   onEditProduct,
   onEditCombo,
 }) => {
+  const { platformConfig, calculateTotalCfiPercent } = useApp();
   useEffect(() => {
     if (!target) return;
     const onKey = (e: KeyboardEvent) => {
@@ -1279,6 +1287,16 @@ export const CatalogDetailsModal: React.FC<CatalogDetailsModalProps> = ({
               </div>
             ))}
           </div>
+
+          <PracticedProfitPanel
+            profits={buildPracticedChannelProfits({
+              cmv: unitCmv || 0,
+              totalCfiCostPct: calculateTotalCfiPercent(),
+              practicedPrices,
+              rates: resolvePracticedChannelRates(item, platformConfig),
+              smartCampaign: resolveSmartCampaignStatus(item),
+            })}
+          />
 
           {/* Alertas de integridade (somente produto) */}
           {isProduct &&

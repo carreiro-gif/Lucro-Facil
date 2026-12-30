@@ -234,6 +234,9 @@ const sanitizeIfoodProductPricing = (raw: any): ProductPricing['ifood'] | undefi
   if (raw.practicedPrice !== undefined && raw.practicedPrice !== null && raw.practicedPrice !== '') {
     result.practicedPrice = fixMoney(raw.practicedPrice);
   }
+  if (typeof raw.smartCampaign === 'boolean') {
+    result.smartCampaign = raw.smartCampaign;
+  }
   return result;
 };
 

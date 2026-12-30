@@ -85,6 +85,8 @@ export interface ProductPricing {
     ciValue?: number;
     coupon?: number;
     practicedPrice?: number;
+    /** Participa da Campanha Inteligente do iFood neste item (undefined = ainda não definido). */
+    smartCampaign?: boolean;
   };
   ifoodHits?: {
     practicedPrice?: number;

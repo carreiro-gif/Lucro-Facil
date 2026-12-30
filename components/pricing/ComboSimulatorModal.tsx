@@ -49,6 +49,13 @@ import {
   createDefaultComboSimOptions,
   migrateComboToUnifiedPricing,
 } from './comboPricingAdapter';
+import { PracticedProfitPanel } from '../PracticedProfitPanel';
+import { resolveProductPracticedPrices } from '../../services/catalogAdapter';
+import {
+  buildPracticedChannelProfits,
+  resolvePracticedChannelRates,
+  resolveSmartCampaignStatus,
+} from '../../utils/practicedChannelProfit';
 
 export interface ComboSimulatorWorkspaceProps {
   combo: Combo;
@@ -704,6 +711,25 @@ export const ComboSimulatorWorkspace: React.FC<ComboSimulatorWorkspaceProps> = (
             </div>
           </div>
         )}
+
+        <PracticedProfitPanel
+          profits={buildPracticedChannelProfits({
+            cmv: context.appliedCmv,
+            totalCfiCostPct: totalCfiPercent,
+            storeSuggestedPrice: context.snapshot.storePrice,
+            practicedPrices: resolveProductPracticedPrices(combo),
+            rates: resolvePracticedChannelRates(combo, platformConfig),
+            smartCampaign: resolveSmartCampaignStatus(combo),
+          })}
+          onToggleSmartCampaign={(next) =>
+            onSaveComboPatch(combo.id, {
+              pricing: {
+                ...(combo.pricing || {}),
+                ifood: { ...(combo.pricing?.ifood || {}), smartCampaign: next },
+              },
+            })
+          }
+        />
 
         {/* INDICADORES PRINCIPAIS DO MOTOR OFICIAL */}
         <MainIndicatorsPanel

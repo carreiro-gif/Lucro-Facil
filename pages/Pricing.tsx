@@ -27,7 +27,13 @@ import { PlatformDefaultsModal } from '../components/pricing/PlatformDefaultsMod
 import { ContextualHelp } from '../components/pricing/ContextualHelp';
 import { PricingSectionKey } from '../components/pricing/pricingNavigation';
 import { CombosWorkspace } from './Combos';
-import { resolveProductCategory } from '../services/catalogAdapter';
+import { resolveProductCategory, resolveProductPracticedPrices } from '../services/catalogAdapter';
+import { SmartCampaignBadge } from '../components/PracticedProfitPanel';
+import {
+  buildPracticedChannelProfits,
+  resolvePracticedChannelRates,
+  resolveSmartCampaignStatus,
+} from '../utils/practicedChannelProfit';
 
 export interface PricingPageProps {
   activeSection?: PricingSectionKey;
@@ -449,8 +455,9 @@ const Pricing: React.FC<PricingPageProps> = ({
     setTimeout(() => setBulkStatusMsg(''), 7050);
   };
 
-  const handleUpdatePricing = (productId: string, key: string, value: number) => {
-    const safeValue = Number.isFinite(value) && value >= 0 ? value : 0;
+  const handleUpdatePricing = (productId: string, key: string, value: number | boolean) => {
+    const safeValue =
+      typeof value === 'boolean' ? value : Number.isFinite(value) && value >= 0 ? value : 0;
     const product = sortedProducts.find((p) => p.id === productId);
     if (!product) return;
 
@@ -476,7 +483,7 @@ const Pricing: React.FC<PricingPageProps> = ({
     if (!product) return;
     const newPricing = { ...(product.pricing || {}) };
     if (channel === 'ifood' && newPricing.ifood?.practicedPrice !== undefined) {
-      newPricing.ifood = { practicedPrice: newPricing.ifood.practicedPrice };
+      newPricing.ifood = { practicedPrice: newPricing.ifood.practicedPrice, smartCampaign: newPricing.ifood.smartCampaign };
     } else if (channel === 'food99' && newPricing.food99?.practicedPrice !== undefined) {
       newPricing.food99 = { practicedPrice: newPricing.food99.practicedPrice };
     } else if (channel === 'keeta' && newPricing.keeta?.practicedPrice !== undefined) {
@@ -520,6 +527,27 @@ const Pricing: React.FC<PricingPageProps> = ({
                 totalCfiCost,
                 platformConfig
               );
+              const practicedProfits = buildPracticedChannelProfits({
+                cmv,
+                totalCfiCostPct: totalCfiCost,
+                storeSuggestedPrice: snap.storePrice,
+                practicedPrices: resolveProductPracticedPrices(product),
+                rates: resolvePracticedChannelRates(product, platformConfig),
+                smartCampaign: resolveSmartCampaignStatus(product),
+              });
+              const practicedCell = (ch: 'loja' | 'ifood' | 'food99' | 'keeta') => {
+                const pp = practicedProfits[ch];
+                return pp.practicedPrice !== null ? (
+                  <span className="block text-[10px] font-bold leading-tight opacity-95">
+                    Praticado {formatMoney(pp.practicedPrice)} · Lucro{' '}
+                    {pp.profitReais !== null ? formatMoney(pp.profitReais) : '—'}
+                  </span>
+                ) : (
+                  <span className="block text-[10px] font-semibold leading-tight opacity-80">
+                    Sem praticado
+                  </span>
+                );
+              };
 
               const isOdd = pIndex % 2 === 1;
               const rowBgClass = isOdd
@@ -536,6 +564,13 @@ const Pricing: React.FC<PricingPageProps> = ({
                     title={product.name}
                   >
                     {product.name}
+                    <span className="block mt-1 whitespace-normal">
+                      <SmartCampaignBadge
+                        status={practicedProfits.ifood.smartCampaign || 'unknown'}
+                        campaignValueReais={practicedProfits.ifood.campaignReais}
+                        onToggle={(next) => handleUpdatePricing(product.id, 'ifood.smartCampaign', next)}
+                      />
+                    </span>
                   </td>
                   <td className="p-3 text-gray-500 text-center font-mono bg-gray-50/20">
                     {formatMoney(snap.cmv)}
@@ -553,6 +588,7 @@ const Pricing: React.FC<PricingPageProps> = ({
                   </td>
                   <td className="p-3 text-center font-bold text-base text-gray-900 bg-gray-200/40 border-x border-gray-300">
                     {formatMoney(snap.storePrice)}
+                    {practicedCell('loja')}
                   </td>
 
                   {/* iFood */}
@@ -605,7 +641,7 @@ const Pricing: React.FC<PricingPageProps> = ({
                   <td className="p-3 text-center font-bold text-base text-white bg-[#E53935] border-x border-red-300">
                     <div className="flex items-center justify-center gap-1.5">
                       <IFoodLogo className="w-4 h-4 shrink-0 brightness-110" />
-                      <span>{formatMoney(snap.ifood.price)}</span>
+                      <span>{formatMoney(snap.ifood.price)}{practicedCell('ifood')}</span>
                     </div>
                   </td>
                   <td className="p-3 text-center bg-purple-50/30">
@@ -673,7 +709,7 @@ const Pricing: React.FC<PricingPageProps> = ({
                   <td className="p-3 text-center font-bold text-base text-white bg-[#FBC02D] border-x border-yellow-300">
                     <div className="flex items-center justify-center gap-1.5 text-black">
                       <Food99Logo className="w-4 h-4 shrink-0" />
-                      <span>{formatMoney(snap.food99.price)}</span>
+                      <span>{formatMoney(snap.food99.price)}{practicedCell('food99')}</span>
                     </div>
                   </td>
 
@@ -725,7 +761,7 @@ const Pricing: React.FC<PricingPageProps> = ({
                   <td className="p-3 text-center font-bold text-base text-white bg-[#43A047] border-x border-green-300">
                     <div className="flex items-center justify-center gap-1.5">
                       <KeetaLogo className="w-4 h-4 shrink-0" />
-                      <span>{formatMoney(snap.keeta.price)}</span>
+                      <span>{formatMoney(snap.keeta.price)}{practicedCell('keeta')}</span>
                     </div>
                   </td>
                 </tr>

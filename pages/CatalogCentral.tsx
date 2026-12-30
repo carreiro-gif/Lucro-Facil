@@ -58,6 +58,12 @@ import {
   DetailsModalTarget,
   ProductEditorModal,
 } from '../components/catalog/CatalogModals';
+import { SmartCampaignBadge } from '../components/PracticedProfitPanel';
+import {
+  buildPracticedChannelProfits,
+  resolvePracticedChannelRates,
+  resolveSmartCampaignStatus,
+} from '../utils/practicedChannelProfit';
 
 const CHANNEL_STYLE_MAP: Record<
   ChannelDisplaySlot['key'],
@@ -178,6 +184,9 @@ const CatalogCentral: React.FC = () => {
     getProductCMV,
     getComboCMV,
     defaultProductProfitMargin,
+    platformConfig,
+    calculateTotalCfiPercent,
+    updateCombo,
   } = useApp();
 
   const [activeTab, setActiveTab] = useState<CatalogTabKey>('all');
@@ -471,6 +480,21 @@ const CatalogCentral: React.FC = () => {
       cmvIsValid && unitCmv !== null && storePrice !== null && storePrice > 0
         ? (unitCmv / storePrice) * 100
         : null;
+    const profits = buildPracticedChannelProfits({
+      cmv: cmvIsValid && unitCmv !== null ? unitCmv : 0,
+      totalCfiCostPct: calculateTotalCfiPercent(),
+      practicedPrices,
+      rates: resolvePracticedChannelRates(item, platformConfig),
+      smartCampaign: resolveSmartCampaignStatus(item),
+    });
+    const toggleSmartCampaign = (next: boolean) => {
+      const pricing = {
+        ...(item.pricing || {}),
+        ifood: { ...(item.pricing?.ifood || {}), smartCampaign: next },
+      };
+      if ('items' in item) updateCombo(item.id, { pricing });
+      else updateProduct(item.id, { pricing });
+    };
 
     return (
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
@@ -540,13 +564,22 @@ const CatalogCentral: React.FC = () => {
                     ? 'Sem preço Hits'
                     : 'Sem preço'}
                 </span>
-                <span className="text-[11px] text-slate-500 tabular-nums block truncate">
+                <span className="text-[11px] text-slate-500 tabular-nums block">
                   {slot.isConfigured
-                    ? 'Praticado'
+                    ? profits[slot.key].profitReais !== null
+                      ? `Lucro praticado ${formatMoney(profits[slot.key].profitReais!)} (${formatPercent(profits[slot.key].profitPct || 0)})`
+                      : 'Praticado'
                     : slot.referencePrice !== null && slot.referencePrice !== undefined
                     ? `Ref. iFood: ${formatMoney(slot.referencePrice)}`
                     : 'Não definido'}
                 </span>
+                {slot.key === 'ifood' && (
+                  <SmartCampaignBadge
+                    status={profits.ifood.smartCampaign || 'unknown'}
+                    campaignValueReais={profits.ifood.campaignReais}
+                    onToggle={toggleSmartCampaign}
+                  />
+                )}
               </div>
             </div>
           );

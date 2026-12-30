@@ -59,6 +59,12 @@ import {
   resolveProductCost,
   resolveProductPracticedPrices,
 } from '../../services/catalogAdapter';
+import { PracticedProfitPanel, SmartCampaignBadge } from '../PracticedProfitPanel';
+import {
+  buildPracticedChannelProfits,
+  resolvePracticedChannelRates,
+  resolveSmartCampaignStatus,
+} from '../../utils/practicedChannelProfit';
 
 interface ProductPricingViewProps {
   products: Product[];
@@ -71,7 +77,7 @@ interface ProductPricingViewProps {
   getProductCMV: (prod: Product) => number;
   resolveCatalogProductItem?: (prod: Product) => ResolvedCatalogProduct;
   getIngredientRealCost: (ing: Ingredient) => number;
-  onUpdatePricing: (productId: string, key: string, value: number) => void;
+  onUpdatePricing: (productId: string, key: string, value: number | boolean) => void;
   onResetChannelPricing: (productId: string, channel: 'ifood' | 'food99' | 'keeta') => void;
   onUpdateFixedPrice: (productId: string, fixedPriceStore: number) => void;
   onOpenGlobalConfig: () => void;
@@ -160,11 +166,20 @@ export const ProductPricingView: React.FC<ProductPricingViewProps> = ({
         platformConfig
       );
       const health = getProductFinancialHealth(snapshot);
+      const profits = buildPracticedChannelProfits({
+        cmv,
+        totalCfiCostPct: cfiBreakdown.totalCfiCost,
+        storeSuggestedPrice: snapshot.storePrice,
+        practicedPrices,
+        rates: resolvePracticedChannelRates(product, platformConfig),
+        smartCampaign: resolveSmartCampaignStatus(product),
+      });
       return {
         product,
         categoryName: category.categoryName,
         photoUrl: photo.photoUrl || '',
         practicedPrices,
+        profits,
         integrity,
         snapshot,
         health,
@@ -537,7 +552,7 @@ export const ProductPricingView: React.FC<ProductPricingViewProps> = ({
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-                    {group.items.map(({ product, categoryName, photoUrl, snapshot, health }) => {
+                    {group.items.map(({ product, categoryName, photoUrl, snapshot, health, profits }) => {
                       const channelPrice =
                         activeChannel === 'loja'
                           ? snapshot.storePrice
@@ -596,29 +611,44 @@ export const ProductPricingView: React.FC<ProductPricingViewProps> = ({
                               </div>
                               <div>
                                 <span className="block text-[11px] text-slate-400">
-                                  {CHANNEL_THEMES[activeChannel].label}
+                                  Praticado {CHANNEL_THEMES[activeChannel].label}
                                 </span>
                                 <span className="font-bold text-slate-900 dark:text-white">
-                                  {formatMoney(channelPrice)}
+                                  {profits[activeChannel].practicedPrice !== null
+                                    ? formatMoney(profits[activeChannel].practicedPrice!)
+                                    : 'Sem preço'}
+                                </span>
+                                <span className="block text-[10px] text-slate-400">
+                                  Sugerido {formatMoney(channelPrice)}
                                 </span>
                               </div>
                               <div className="text-right">
-                                <span className="block text-[11px] text-slate-400">
-                                  {snapshot.practicedPrice > 0 ? 'Praticado' : 'Meta'}
-                                </span>
+                                <span className="block text-[11px] text-slate-400">Lucro praticado</span>
                                 <span
-                                  className={`font-bold ${
-                                    snapshot.practicedPrice > 0
-                                      ? 'text-emerald-600 dark:text-emerald-400'
-                                      : 'text-slate-900 dark:text-white'
+                                  className={`font-black ${
+                                    profits[activeChannel].profitReais !== null &&
+                                    profits[activeChannel].profitReais! < 0
+                                      ? 'text-red-600'
+                                      : 'text-emerald-600 dark:text-emerald-400'
                                   }`}
                                 >
-                                  {snapshot.practicedPrice > 0
-                                    ? formatMoney(snapshot.practicedPrice)
-                                    : formatPercent(snapshot.profitMargin)}
+                                  {profits[activeChannel].profitReais !== null
+                                    ? formatMoney(profits[activeChannel].profitReais!)
+                                    : '—'}
+                                </span>
+                                <span className="block text-[10px] text-slate-400">
+                                  {profits[activeChannel].profitPct !== null
+                                    ? formatPercent(profits[activeChannel].profitPct!)
+                                    : ''}
                                 </span>
                               </div>
                             </div>
+                            {activeChannel === 'ifood' && (
+                              <SmartCampaignBadge
+                                status={profits.ifood.smartCampaign || 'unknown'}
+                                campaignValueReais={profits.ifood.campaignReais}
+                              />
+                            )}
                           </div>
                         </button>
                       );
@@ -636,7 +666,7 @@ export const ProductPricingView: React.FC<ProductPricingViewProps> = ({
   // =========================================================================
   // MODO 2: TELA DE ANÁLISE DO PRODUTO (HIERARQUIA LIMPA EM 6 ETAPAS)
   // =========================================================================
-  const { product, categoryName, photoUrl, practicedPrices, integrity, snapshot, health } = selectedEntry;
+  const { product, categoryName, photoUrl, practicedPrices, profits, integrity, snapshot, health } = selectedEntry;
   const theme = CHANNEL_THEMES[activeChannel];
 
   const hasChannelOverride = (ch: 'ifood' | 'food99' | 'keeta') => {
@@ -759,6 +789,11 @@ export const ProductPricingView: React.FC<ProductPricingViewProps> = ({
           />
         </div>
       </section>
+
+      <PracticedProfitPanel
+        profits={profits}
+        onToggleSmartCampaign={(next) => onUpdatePricing(product.id, 'ifood.smartCampaign', next)}
+      />
 
       {/* 2. INDICADORES PRINCIPAIS + CLASSIFICAÇÃO DE LUCRATIVIDADE (ESPLÊNDIDO) */}
       <MainIndicatorsPanel
@@ -1276,7 +1311,7 @@ const MarketplaceChannelControls: React.FC<{
   platformConfig: PlatformConfig;
   theme: ChannelTheme;
   hasOverride: boolean;
-  onUpdatePricing: (productId: string, key: string, value: number) => void;
+  onUpdatePricing: (productId: string, key: string, value: number | boolean) => void;
   onResetChannel: () => void;
   onOpenGlobalConfig: () => void;
 }> = ({
