@@ -292,6 +292,12 @@ export const sanitizeGlobalState = (
     name: safeData.storeInfo?.name || 'Nova Loja',
     address: safeData.storeInfo?.address || '',
     logo: safeData.storeInfo?.logo || '',
+    // Ligação Brendi desta loja: sem preservar aqui, o reload apagava a
+    // ligação e a loja dona dos pedidos também zerava (isolamento).
+    ...(typeof safeData.storeInfo?.brendiStoreUuid === 'string' &&
+    safeData.storeInfo.brendiStoreUuid.trim()
+      ? { brendiStoreUuid: safeData.storeInfo.brendiStoreUuid.trim() }
+      : {}),
   };
 
   // 2. Ingredients (Raw)

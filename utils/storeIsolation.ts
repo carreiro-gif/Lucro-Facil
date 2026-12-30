@@ -31,8 +31,9 @@ export function filterBrendiOrdersForStore(
   linkedBrendiUuid: string | null
 ): BrendiOrder[] {
   if (!linkedBrendiUuid) return [];
+  const linked = linkedBrendiUuid.trim().toLowerCase();
   return (orders || []).filter(
-    (order) => (order.merchantId || '').trim() === linkedBrendiUuid
+    (order) => (order.merchantId || '').trim().toLowerCase() === linked
   );
 }
 

@@ -81,7 +81,7 @@ export const SYSTEM_GUIDE: GuideSection[] = [
         alerts: [
           'Lançou na loja errada? Troque de loja e confira: os dados são separados por loja.',
           'Replicar substitui a aba inteira no destino. Confira origem e destino antes de confirmar.',
-          'Se uma loja com Brendi parar de mostrar pedidos, abra Integrações dentro dela e salve de novo para religar a loja à Brendi.'
+          'A ligação da loja com a Brendi fica salva: recarregar a página não desfaz. Se uma loja com Brendi parar de mostrar pedidos, abra Integrações dentro dela e salve de novo para religar a loja à Brendi.'
         ],
         keywords: 'loja lojas trocar selecionar adicionar multi unidade filial replicar copiar dados isolamento vazamento brendi'
       },

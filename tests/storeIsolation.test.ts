@@ -7,6 +7,7 @@ import {
   resolveStoreBrendiUuid,
 } from '../utils/storeIsolation';
 import { createDebouncedStoreSaveQueue } from '../context/AppContext';
+import { sanitizeGlobalState } from '../utils/stateSanitizer';
 
 const order = (id: string, merchantId?: string) => ({ id, merchantId }) as any;
 
@@ -90,4 +91,23 @@ test('fila: discardPendingAndWaitIdle descarta pendente e espera gravação em a
   assert.equal(idle, true);
   assert.equal((await first).status, 'saved');
   assert.deepEqual(persisted, ['antigo-1']); // 'antigo-2' nunca gravou por cima
+});
+
+test('reload: sanitize preserva brendiStoreUuid (loja dona não zera)', () => {
+  const reloaded = sanitizeGlobalState({
+    storeInfo: { id: '1', name: 'Carreiro', brendiStoreUuid: ' uuid-carreiro ' },
+  } as any);
+  assert.equal(reloaded.storeInfo.brendiStoreUuid, 'uuid-carreiro');
+  const linked = resolveStoreBrendiUuid({
+    storeInfo: reloaded.storeInfo,
+    integrationStoreUuid: 'uuid-carreiro',
+    accountStoreCount: 3,
+  });
+  assert.deepEqual(
+    filterBrendiOrdersForStore([order('1', 'UUID-CARREIRO'), order('2', 'uuid-jk')], linked).map((o: any) => o.id),
+    ['1']
+  );
+  // Loja sem ligação continua zerada após reload.
+  const jk = sanitizeGlobalState({ storeInfo: { id: '2', name: 'JK' } } as any);
+  assert.equal(jk.storeInfo.brendiStoreUuid, undefined);
 });
